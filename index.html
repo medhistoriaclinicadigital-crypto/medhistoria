@@ -8656,6 +8656,7 @@ function aprobarDispositivoUI(id){
   sb.rpc('aprobar_dispositivo', {p_dispositivo_id: id}).then(function(r){
     if(r.error || !r.data){ alert('No se pudo aprobar el dispositivo.'); console.error('Error aprobando dispositivo:', r.error); return; }
     renderDispositivosCentro();
+    _trasCambioDeAparato();   // Corrección A (28/11/2026): la pantalla se actualiza sola si cambió ESTA computadora
   });
 }
 
@@ -8664,6 +8665,7 @@ function rechazarDispositivoUI(id, _c){
   sb.rpc('rechazar_dispositivo', {p_dispositivo_id: id}).then(function(r){
     if(r.error || !r.data){ alert('No se pudo actualizar el dispositivo.'); console.error('Error rechazando dispositivo:', r.error); return; }
     renderDispositivosCentro();
+    _trasCambioDeAparato();   // Corrección A (28/11/2026): la pantalla se actualiza sola si cambió ESTA computadora
   });
 }
 
@@ -18334,6 +18336,49 @@ function _avisoCentroSoloComputadoras(){
 function _avisoDuenoSinAprobar(){
   _tarjetaAvisoArriba({ icono: '🔒', titulo: 'Computadora sin aprobar', parrafos: [ 'Esta computadora todavía no está aprobada como aparato del centro. Para ver las historias clínicas, aprobala en Mi Centro Médico → Dispositivos autorizados.' ] });
 }
+// Corrección A de la etapa 3 (28/11/2026): al aprobar o revocar un aparato, la pantalla se actualiza sola (sin recargar).
+// Desde la etapa 3 la lista de aparatos no trae el código de cada uno, así que no se sabe si lo aprobado o revocado es ESTA computadora:
+// se le vuelve a preguntar al servidor (verificar_dispositivo, lo mismo que al entrar) y se actúa solo si el estado de esta computadora cambió.
+function _trasCambioDeAparato(){
+  if(typeof miCentro === 'undefined' || !miCentro || !miCentro.id) return Promise.resolve(null);
+  return Promise.resolve(sb.rpc('verificar_dispositivo', { p_device_token: _deviceToken(), p_descripcion: _descripcionDispositivo() })).then(function(r){
+    var d = (r && !r.error && r.data) ? (Array.isArray(r.data) ? r.data[0] : r.data) : null;
+    if(!d || !d.estado) return null;
+    var antes = window._mhEstadoAparato || null;
+    window._mhEstadoAparato = d.estado;
+    if(d.estado === antes) return d.estado;
+    if(d.estado === 'aprobado'){
+      _cerrarAvisoDuenoSinAprobar();
+      try{ sincronizarPacientesSupabase(); }catch(e){ console.warn('[catch]', e); }
+      try{ sincronizarEvolucionesSupabase(); }catch(e){ console.warn('[catch]', e); }
+    } else if(d.estado === 'dueno_sin_aprobar'){
+      _quitarPacientesDelCentroDePantalla();
+      _avisoDuenoSinAprobar();
+    }
+    return d.estado;
+  }, function(e){ console.warn('[aparato] no se pudo volver a verificar esta computadora', e); return null; });
+}
+// Cierra la tarjeta «Computadora sin aprobar» si está abierta (cualquier otra tarjeta queda como está).
+function _cerrarAvisoDuenoSinAprobar(){
+  try{ var ov = document.getElementById('tarjeta-aviso-overlay'); if(ov && /Computadora sin aprobar/.test(ov.textContent || '')) ov.remove(); }catch(e){ console.warn('[catch]', e); }
+}
+// Esta computadora dejó de estar aprobada: los pacientes del centro (y sus evoluciones, que viven dentro de cada paciente) salen de la pantalla y de la
+// memoria de la pestaña. Si el paciente abierto era del centro, se cierra (sin «Finalizar atención»: no se pasa nada a definitivo ni se marca el turno);
+// se vuelve a Mi Centro Médico, que es donde se revocó. Los pacientes individuales quedan igual (y el abierto, si era individual, sigue abierto).
+function _quitarPacientesDelCentroDePantalla(){
+  var abierto = (pacienteHCActualIdx >= 0 && pacientes[pacienteHCActualIdx]) ? pacientes[pacienteHCActualIdx] : null;
+  if(abierto && abierto.esDeCentro){
+    try{ limpiarFormularioHC(); }catch(e){ console.warn('[catch]', e); }
+    try{ var hp = document.getElementById('hc-plan'); if(hp) hp.value = ''; }catch(e){ console.warn('[catch]', e); }
+    try{ renderEvolucionesHistorial(); }catch(e){ console.warn('[catch]', e); }
+    try{ showPanel('centro-medico'); }catch(e){ console.warn('[catch]', e); }
+    abierto = null;
+  }
+  for(var i = pacientes.length - 1; i >= 0; i--){ if(pacientes[i] && pacientes[i].esDeCentro) pacientes.splice(i, 1); }
+  pacienteHCActualIdx = abierto ? pacientes.indexOf(abierto) : -1;
+  try{ sessionStorage.setItem(_userKey('mhcd_pacientes'), JSON.stringify(pacientes)); }catch(e){ console.warn('[catch]', e); }
+  try{ renderPacientes(); }catch(e){ console.warn('[catch]', e); }
+}
 function guardarDesdeHC(){
   var ga = function(id){ var el=document.getElementById(id); return el?(el.value||'').trim():''; };
   var nombre = ga('hc-paciente');
@@ -21011,6 +21056,7 @@ function mlIngresar(){
         }
         return;
       }
+      window._mhEstadoAparato = estadoDisp.estado;   // Corrección A (28/11/2026): estado de ESTA computadora al entrar
       window._mhAvisoDuenoSinAprobar = (estadoDisp.estado === 'dueno_sin_aprobar');   // Etapa 3: el dueño entra; el aviso sale al terminar de entrar
       continuarLoginTrasDispositivo(authId, u);
     });
@@ -21126,6 +21172,7 @@ function _verificarDispositivoConReintento(session, intento){
         return;
       }
       _ocultarVerificandoSesion();
+      window._mhEstadoAparato = estadoDisp.estado;   // Corrección A (28/11/2026): estado de ESTA computadora al entrar
       window._mhAvisoDuenoSinAprobar = (estadoDisp.estado === 'dueno_sin_aprobar');   // Etapa 3
       continuarLoginTrasDispositivo(session.user.id, session.user.email);
     });
