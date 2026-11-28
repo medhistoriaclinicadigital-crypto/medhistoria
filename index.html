@@ -8643,7 +8643,7 @@ function renderDispositivosCentro(){
       }
       return '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--g9);flex-wrap:wrap;">'
         +'<div>'
-          +'<div style="font-weight:700;color:var(--g3);font-size:.85rem;">'+escHtml(d.medico_nombre||'(sin nombre)')+' <span style="font-weight:400;color:var(--muted);font-size:.78rem;">'+escHtml(d.medico_email||'')+'</span></div>'
+          +'<div style="font-weight:700;color:var(--g3);font-size:.85rem;">Usada por: '+escHtml(d.medico_nombre||'(sin nombre)')+' <span style="font-weight:400;color:var(--muted);font-size:.78rem;">'+escHtml(d.medico_email||'')+'</span></div>'
           +'<div style="font-size:.75rem;color:var(--muted);margin-top:2px;">'+escHtml(d.descripcion||'Dispositivo sin descripción')+' · desde '+fecha+' · <span style="background:'+b[0]+';color:'+b[1]+';border-radius:10px;padding:1px 8px;font-weight:700;">'+b[2]+'</span></div>'
         +'</div>'
         +'<div>'+botones+'</div>'
@@ -15351,6 +15351,7 @@ function renderPacientes(lista){
     var msgVacio = (pertenceACentroTab && _tabPacientesActual === 'centro')
       ? 'Todavía no hay pacientes cargados en el centro.<br>Cualquier médico del equipo puede cargar uno nuevo desde <strong style="color:var(--g4);">Historia Clínica</strong>.'
       : 'Todavía no tenés pacientes propios registrados.<br>Cargá un paciente nuevo desde <strong style="color:var(--g4);">Historia Clínica</strong>.';
+    if(pertenceACentroTab && _tabPacientesActual === 'centro' && window._mhEstadoAparato === 'dueno_sin_aprobar') msgVacio = 'Esta computadora no está aprobada como aparato del centro.<br>Los pacientes del centro solo se ven desde computadoras aprobadas.';   // 28/11/2026: esta computadora sin aprobar (texto PROPUESTO)
     grid.innerHTML='<div style="text-align:center;padding:40px;color:var(--muted);">'+msgVacio+'</div>';
     return;
   }
@@ -19547,6 +19548,28 @@ function _guardadoServidor(clave, descripcion, err){
   }
 }
 function _errNoLimite(err){ return (err && /l[ií]mite de pacientes/i.test(err.message || '')) ? null : err; }   // el rechazo por límite ya se avisa y se revierte solo
+// Orden de la Dra. (28/11/2026): un paciente NUEVO del centro que el servidor rechaza porque esta computadora no está aprobada («Dispositivo no autorizado»)
+// sale de la lista y de la memoria de la pestaña, con un aviso (texto PROPUESTO). Antes quedaba en la lista como si existiera. Se envuelven las dos funciones
+// de siempre sin tocarlas: el rechazo por tope de pacientes y cualquier otro error siguen exactamente igual.
+function _esRechazoPorAparato(err){ return !!(err && /dispositivo no autorizado/i.test(String(err.message || ''))); }
+var _revertirPacienteRechazadoOrig = _revertirPacienteRechazado;
+_revertirPacienteRechazado = function(pac, err){
+  if(_esRechazoPorAparato(err) && pac && !pac._sbId){ _quitarPacienteSinAparato(pac); try{ err._mhQuitado = true; }catch(e){ console.warn('[catch]', e); } return; }
+  return _revertirPacienteRechazadoOrig.apply(this, arguments);
+};
+var _errNoLimiteOrig = _errNoLimite;
+_errNoLimite = function(err){ if(err && err._mhQuitado) return null; return _errNoLimiteOrig.apply(this, arguments); };   // ya se avisó y se quitó
+// Quita SOLO esa ficha nueva (por su identidad local _uid, nunca por el nombre). Si estaba abierta en la Historia Clínica, se cierra.
+function _quitarPacienteSinAparato(pac){
+  var mismo = function(p){ return p === pac || !!(pac._uid && p && p._uid === pac._uid); };
+  var abierto = (pacienteHCActualIdx >= 0 && pacientes[pacienteHCActualIdx]) ? pacientes[pacienteHCActualIdx] : null;
+  for(var i = pacientes.length - 1; i >= 0; i--){ if(mismo(pacientes[i])) pacientes.splice(i, 1); }
+  try{ sessionStorage.setItem(_userKey('mhcd_pacientes'), JSON.stringify(pacientes)); }catch(e){ console.warn('[catch]', e); }
+  if(abierto && pacientes.indexOf(abierto) < 0){ try{ limpiarFormularioHC(); }catch(e){ console.warn('[catch]', e); } }
+  else { pacienteHCActualIdx = abierto ? pacientes.indexOf(abierto) : -1; }
+  try{ renderPacientes(); }catch(e){ console.warn('[catch]', e); }
+  _tarjetaAviso({ icono: '🔒', titulo: 'El paciente no se guardó', parrafos: [ 'Esta computadora no está aprobada como aparato del centro, así que el paciente no se guardó y se quitó de la lista. Para cargar pacientes del centro, aprobá esta computadora en Mi Centro Médico → Dispositivos autorizados.' ] });   // texto PROPUESTO
+}
 function _nombreHCActual(){ var e = document.getElementById('hc-paciente'); return (e && e.value) ? e.value.trim() : ''; }
 // Cerrar la pestaña con guardados fallidos: el navegador pide confirmación.
 window.addEventListener('beforeunload', function(e){ if(_guardadosFallidos.length){ e.preventDefault(); e.returnValue = ''; return ''; } });
