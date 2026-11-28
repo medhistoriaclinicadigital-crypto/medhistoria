@@ -8643,7 +8643,7 @@ function renderDispositivosCentro(){
       }
       return '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--g9);flex-wrap:wrap;">'
         +'<div>'
-          +'<div style="font-weight:700;color:var(--g3);font-size:.85rem;">Usada por: '+escHtml(d.medico_nombre||'(sin nombre)')+' <span style="font-weight:400;color:var(--muted);font-size:.78rem;">'+escHtml(d.medico_email||'')+'</span></div>'
+          +_usadaPorHtml(d)   // 28/11/2026: un médico por línea con su mail
           +'<div style="font-size:.75rem;color:var(--muted);margin-top:2px;">'+escHtml(d.descripcion||'Dispositivo sin descripción')+' · desde '+fecha+' · <span style="background:'+b[0]+';color:'+b[1]+';border-radius:10px;padding:1px 8px;font-weight:700;">'+b[2]+'</span></div>'
         +'</div>'
         +'<div>'+botones+'</div>'
@@ -18337,6 +18337,28 @@ function _avisoCentroSoloComputadoras(){
 function _avisoDuenoSinAprobar(){
   _tarjetaAvisoArriba({ icono: '🔒', titulo: 'Computadora sin aprobar', parrafos: [ 'Esta computadora todavía no está aprobada como aparato del centro. Para ver las historias clínicas, aprobala en Mi Centro Médico → Dispositivos autorizados.' ] });
 }
+// 28/11/2026 (orden de la Dra.): «Aceptar» cierra el cartel «Computadora sin aprobar» y NO vuelve a salir en esta sesión (marca en la memoria de la pestaña,
+// que se borra al cerrar sesión). Antes volvía a salir cada vez que se recargaba la pestaña. En las pantallas clínicas el aviso va adentro (_avisoCompuEnPantalla).
+function _avisoCompuClave(){ return _userKey('mhcd_aviso_compu_cerrado'); }
+var _avisoDuenoSinAprobarOrig = _avisoDuenoSinAprobar;
+_avisoDuenoSinAprobar = function(){
+  try{ if(sessionStorage.getItem(_avisoCompuClave()) === '1') return; }catch(e){ console.warn('[catch]', e); }
+  var r = _avisoDuenoSinAprobarOrig.apply(this, arguments);
+  try{ var b = document.getElementById('tarjeta-aviso-aceptar'); if(b) b.addEventListener('click', function(){ try{ sessionStorage.setItem(_avisoCompuClave(), '1'); }catch(e2){ console.warn('[catch]', e2); } }); }catch(e){ console.warn('[catch]', e); }
+  return r;
+};
+// «Usada por» (28/11/2026): un médico por línea con su mail. Con el SQL 32 nombres y mails vienen en el mismo orden, separados por salto de línea;
+// si no (listas con coma del SQL 31, o un solo médico), se muestra como antes, en una línea.
+function _usadaPorHtml(d){
+  var n = String(d.medico_nombre || '(sin nombre)'), m = String(d.medico_email || '');
+  var ns = n.split('\n'), ms = m.split('\n');
+  if(ns.length > 1 && ns.length === ms.length){
+    return '<div style="font-weight:700;color:var(--g3);font-size:.85rem;">Usada por:</div>' + ns.map(function(x, i){
+      return '<div class="usada-por-medico" style="font-weight:700;color:var(--g3);font-size:.85rem;padding-left:12px;">'+escHtml(x)+' <span style="font-weight:400;color:var(--muted);font-size:.78rem;">'+escHtml(ms[i])+'</span></div>';
+    }).join('');
+  }
+  return '<div style="font-weight:700;color:var(--g3);font-size:.85rem;">Usada por: '+escHtml(n)+' <span style="font-weight:400;color:var(--muted);font-size:.78rem;">'+escHtml(m)+'</span></div>';
+}
 // Corrección A de la etapa 3 (28/11/2026): al aprobar o revocar un aparato, la pantalla se actualiza sola (sin recargar).
 // Desde la etapa 3 la lista de aparatos no trae el código de cada uno, así que no se sabe si lo aprobado o revocado es ESTA computadora:
 // se le vuelve a preguntar al servidor (verificar_dispositivo, lo mismo que al entrar) y se actúa solo si el estado de esta computadora cambió.
@@ -18380,6 +18402,37 @@ function _quitarPacientesDelCentroDePantalla(){
   try{ sessionStorage.setItem(_userKey('mhcd_pacientes'), JSON.stringify(pacientes)); }catch(e){ console.warn('[catch]', e); }
   try{ renderPacientes(); }catch(e){ console.warn('[catch]', e); }
 }
+// 28/11/2026 (orden de la Dra., con el SQL 33): al revocar ESTA computadora salen también de la pestaña los turnos y las videoconsultas del centro
+// que ya están en el servidor (de pacientes del centro o sin ficha; el turno de un paciente individual queda). Al aprobarla se vuelven a pedir.
+// Lo que todavía no llegó al servidor queda en la pestaña.
+var _quitarPacientesDelCentroDePantallaOrig = _quitarPacientesDelCentroDePantalla;
+_quitarPacientesDelCentroDePantalla = function(){
+  var individuales = {};
+  (pacientes || []).forEach(function(p){ if(p && p._sbId && !p.esDeCentro) individuales[String(p._sbId)] = true; });
+  var r = _quitarPacientesDelCentroDePantallaOrig.apply(this, arguments);
+  _quitarAgendaDelCentroDePantalla(individuales);
+  return r;
+};
+function _quitarAgendaDelCentroDePantalla(individuales){
+  individuales = individuales || {};
+  try{
+    for(var i = turnos.length - 1; i >= 0; i--){ var t = turnos[i]; if(t && t._sbId && !(t._pacienteIdSb && individuales[String(t._pacienteIdSb)])) turnos.splice(i, 1); }
+    for(var j = videoconsultas.length - 1; j >= 0; j--){ var v = videoconsultas[j]; if(v && v._sbId) videoconsultas.splice(j, 1); }
+    guardarLocal();
+  }catch(e){ console.warn('[catch]', e); }
+  try{ renderTurnos(); }catch(e){ console.warn('[catch]', e); }
+  try{ renderVideoconsultas(); }catch(e){ console.warn('[catch]', e); }
+}
+var _trasCambioDeAparatoOrig = _trasCambioDeAparato;
+_trasCambioDeAparato = function(){
+  return _trasCambioDeAparatoOrig.apply(this, arguments).then(function(est){
+    if(est === 'aprobado'){
+      try{ sincronizarTurnosSupabase(); }catch(e){ console.warn('[catch]', e); }
+      try{ sincronizarVideoconsultasSupabase(); }catch(e){ console.warn('[catch]', e); }
+    }
+    return est;
+  });
+};
 function guardarDesdeHC(){
   var ga = function(id){ var el=document.getElementById(id); return el?(el.value||'').trim():''; };
   var nombre = ga('hc-paciente');
@@ -21670,6 +21723,26 @@ var _docPacShowOrig = showPanel;
 showPanel = function(id){ try{ _docAlEntrar(id); }catch(eDp){ console.warn('[catch]', eDp); } return _docPacShowOrig.apply(this, arguments); };
 var _docPacShowMobOrig = showPanelMob;
 showPanelMob = function(id, btn){ try{ _docAlEntrar(id); }catch(eDm){ console.warn('[catch]', eDm); } return _docPacShowMobOrig.apply(this, arguments); };
+// 28/11/2026 (orden de la Dra.): con ESTA computadora sin aprobar (dueño del centro), las pantallas clínicas muestran el aviso ADENTRO, arriba, sin tapar
+// nada (mismo texto del cartel). El resto de la app se usa normal. Si la computadora pasó a aprobada, se saca el aviso y se borra la marca del cartel.
+var _PANTALLAS_CLINICAS = ['pacientes', 'hc', 'recetas', 'derivaciones', 'estudios', 'analitica', 'agenda', 'telemed', 'facturacion'];   // agenda, videoconsultas y facturación: muestran nombres de pacientes (orden de la Dra., 28/11)
+function _avisoCompuEnPantalla(id){
+  try{
+    Array.prototype.slice.call(document.querySelectorAll('.aviso-compu-sin-aprobar')).forEach(function(x){ x.remove(); });
+    if(window._mhEstadoAparato === 'aprobado'){ try{ sessionStorage.removeItem(_avisoCompuClave()); }catch(e2){ console.warn('[catch]', e2); } }
+    if(window._mhEstadoAparato !== 'dueno_sin_aprobar' || _PANTALLAS_CLINICAS.indexOf(id) < 0) return;
+    var panel = document.getElementById('panel-' + id); if(!panel) return;
+    var av = document.createElement('div');
+    av.className = 'aviso-compu-sin-aprobar'; av.setAttribute('role', 'status');
+    av.style.cssText = 'background:#eef2ff;border:1px solid #c7d2fe;border-radius:10px;padding:12px 14px;margin:0 0 14px;font-size:.88rem;color:#3730a3;line-height:1.5;';
+    av.textContent = '🔒 Esta computadora todavía no está aprobada como aparato del centro. Para ver las historias clínicas, aprobala en Mi Centro Médico → Dispositivos autorizados.';
+    panel.insertBefore(av, panel.firstChild);
+  }catch(e){ console.warn('[catch]', e); }
+}
+var _avisoCompuShowOrig = showPanel;
+showPanel = function(id){ var r = _avisoCompuShowOrig.apply(this, arguments); _avisoCompuEnPantalla(id); return r; };
+var _avisoCompuShowMobOrig = showPanelMob;
+showPanelMob = function(id, btn){ var r = _avisoCompuShowMobOrig.apply(this, arguments); _avisoCompuEnPantalla(id); return r; };
 
 function finalizarAtencion(_c){
   // Sin cartel de confirmación (orden de la Dra. 08/11/2026): se ejecuta directo. Lo que se escribe en la HC se guarda solo (autoguardado).
