@@ -18433,6 +18433,33 @@ _trasCambioDeAparato = function(){
     return est;
   });
 };
+// 28/11/2026 (orden de la Dra., con el SQL 34): con ESTA computadora sin aprobar (dueño de un centro) no se dan turnos ni videoconsultas: «Nuevo turno»
+// y la creación de videoconsultas muestran un aviso (texto PROPUESTO) y no guardan nada. Al entrar (también con F5) se sacan de la copia de la pestaña
+// TODOS los turnos y videoconsultas (del centro, sin ficha y de pacientes individuales: decisión de la Dra. 28/11, las cuentas no se mezclan), incluidos
+// los que no tienen número del servidor; al revocar, también los de pacientes individuales. Médicos sin centro y computadoras aprobadas: igual que antes.
+function _compuSinAprobar(){ return window._mhEstadoAparato === 'dueno_sin_aprobar'; }
+function _avisoTurnosSinAprobar(){
+  _tarjetaAviso({ icono: '🔒', titulo: 'Computadora sin aprobar', parrafos: [ 'Esta computadora no está aprobada como aparato del centro. Los turnos y las videoconsultas del centro se dan solo desde computadoras aprobadas. Podés aprobarla en Mi Centro Médico → Dispositivos autorizados.' ] });   // texto PROPUESTO
+}
+['abrirNuevoTurno', 'guardarTurno', 'guardarYEnviarGMeet', 'iniciarVideollamadaWA', 'enviarLinkExterno'].forEach(function(n){
+  var orig = window[n]; if(typeof orig !== 'function') return;
+  window[n] = function(){ if(_compuSinAprobar()){ _avisoTurnosSinAprobar(); return; } return orig.apply(this, arguments); };
+});
+var _cargarLocalOrig = cargarLocal;
+cargarLocal = function(){
+  var r = _cargarLocalOrig.apply(this, arguments);
+  if(_compuSinAprobar()){
+    try{
+      turnos.splice(0, turnos.length);   // también los de pacientes individuales (se tratan como «sin ficha»)
+      videoconsultas.splice(0, videoconsultas.length);
+      guardarLocal();
+    }catch(e){ console.warn('[catch]', e); }
+  }
+  return r;
+};
+// Al revocar: los turnos de pacientes individuales también salen (la función publicada los dejaba; se la llama sin la lista de individuales).
+var _quitarAgendaDelCentroDePantallaOrig = _quitarAgendaDelCentroDePantalla;
+_quitarAgendaDelCentroDePantalla = function(){ return _quitarAgendaDelCentroDePantallaOrig.call(this, {}); };
 function guardarDesdeHC(){
   var ga = function(id){ var el=document.getElementById(id); return el?(el.value||'').trim():''; };
   var nombre = ga('hc-paciente');
