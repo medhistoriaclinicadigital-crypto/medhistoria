@@ -12787,7 +12787,7 @@ function renderEstudios(){
         +'<div style="display:flex;gap:6px;flex-shrink:0;">'
           +'<button onclick="verImagenEstudio('+e.id+')" style="background:var(--g4);color:#fff;padding:5px 12px;border-radius:6px;font-size:.75rem;font-weight:600;border:none;cursor:pointer;">👁️ Ver</button>'
           +'<button onclick="descargarEstudio('+e.id+')" style="background:var(--g3);color:#fff;padding:5px 10px;border-radius:6px;font-size:.75rem;font-weight:600;border:none;cursor:pointer;">⬇️</button>'
-          +(e.anuladoEn ? '' : '<button onclick="eliminarEstudio('+e.id+')" title="Anular estudio" style="background:none;border:1px solid #ddd;color:#aaa;padding:5px 9px;border-radius:6px;font-size:.8rem;cursor:pointer;">✕</button>')
+          +(e.anuladoEn ? '' : '<button onclick="eliminarEstudio('+e.id+')" title="Anular estudio" style="background:#dc2626;color:#fff;padding:5px 10px;border-radius:6px;font-size:.75rem;font-weight:600;border:none;cursor:pointer;white-space:nowrap;">✕ Anular estudio</button>')
         +'</div>'
         +'</div>';
     }).join('');
@@ -12816,7 +12816,7 @@ function _mensajeErrorFuncion(r, cb){
 function eliminarEstudio(id, _c){
   var estudio = estudiosAdjuntos.find(function(e){ return e.id === id; });
   if(!estudio || estudio.anuladoEn) return;
-  _mhPedir('Anular "'+estudio.nombre+'". Escribí el motivo (obligatorio), por ejemplo: era de otro paciente.', '', function(m){
+  _mhPedir('Anular "'+estudio.nombre+'". Escribí el motivo (obligatorio), por ejemplo: era de otro paciente.\n\nEste estudio no se elimina: queda en la historia clínica marcado como ANULADO, con tu motivo.', '', function(m){
     if(m === null) return;
     m = String(m).trim();
     if(m.length < 3){ alert('Escribí el motivo para anular el estudio.'); return; }
