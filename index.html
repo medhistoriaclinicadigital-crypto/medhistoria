@@ -20614,6 +20614,128 @@ setInterval(guardarLocal, 30000);
 window.addEventListener('beforeunload', guardarLocal);
 
 // ── SUBIR IMÁGENES A HC ──
+
+// 29/11/2026 (decisión de la Dra.): en un centro médico, los médicos MIEMBRO que NO son el dueño no ven «Mejorar mi plan» ni ningún botón o mensaje que
+// los invite a mejorar, comprar o cambiar de plan; solo lo ve el DUEÑO. Solo se oculta (visual): lo que hacen esos botones no cambia. Las cuentas
+// individuales y el dueño ven exactamente lo mismo que antes.
+//  · Botones: todo lo que abre «Mejorar plan» (menú lateral «⬆️ Mejorar mi plan», Analítica, Reportes, «⬆️ Mejorar plan» / «⬆️ Cambiar plan» del
+//    centro) y la caja «💼 ¿Tenés también tu propio consultorio?» de Mi Centro Médico se ocultan con una regla de estilo (clase en <body>).
+//  · Mensajes: en avisos y tarjetas se saca SOLO la oración que invita («Actualizá tu plan…», «Mejorá tu plan…», «Podés contratarlo desde "Mejorar mi
+//    plan"»); el resto del aviso (qué pasó y por qué) queda igual.
+function _esMiembroNoDueno(){ return !!(typeof miCentro !== 'undefined' && miCentro && miCentro.id && !esDuenioDeCentro()); }
+(function(){ try{ var st = document.createElement('style'); st.id = 'mh-estilo-miembro-sin-planes'; st.textContent = 'body.mh-miembro-no-dueno [onclick*="abrirMejorarPlan"], body.mh-miembro-no-dueno .mh-invita-plan{display:none !important;}'; (document.head || document.documentElement).appendChild(st); }catch(e){ console.warn('[catch]', e); } })();
+function _marcarMiembroSinPlanes(){
+  try{
+    if(document.body) document.body.classList.toggle('mh-miembro-no-dueno', _esMiembroNoDueno());
+    var a = document.querySelector('#panel-centro-medico a[href="./#sec-planes"]');   // caja «💼 ¿Tenés también tu propio consultorio?»
+    if(a && a.parentNode && a.parentNode.classList) a.parentNode.classList.add('mh-invita-plan');
+  }catch(e){ console.warn('[catch]', e); }
+}
+function _sinInvitacionPlan(t){
+  if(typeof t !== 'string' || !_esMiembroNoDueno()) return t;
+  return t.replace(/Elegí menos archivos o actualizá tu plan\./g, 'Elegí menos archivos.')
+          .replace(/\s*Para seguir sumando pacientes, actualizá tu plan\./g, '')
+          .replace(/\s*Actualizá tu plan[^.\n]*\./g, '')
+          .replace(/\s*Mejorá tu plan para seguir usando esta función\.(\s*El cambio de plan se confirma en hasta 24 h hábiles\.)?/g, '')
+          .replace(/\s*Podés contratarlo desde "Mejorar mi plan"\./g, '')
+          .replace(/\s+$/, '');
+}
+var _cargarMiCentroPlanesOrig = cargarMiCentro;
+cargarMiCentro = function(callback){
+  return _cargarMiCentroPlanesOrig.call(this, function(){ _marcarMiembroSinPlanes(); if(callback) return callback.apply(this, arguments); });
+};
+var _alertPlanesOrig = window.alert;
+window.alert = function(msg){ return _alertPlanesOrig.call(this, _sinInvitacionPlan(msg)); };
+var _tarjetaAvisoPlanesOrig = _tarjetaAviso;
+_tarjetaAviso = function(o){
+  if(o && _esMiembroNoDueno()){
+    var c = {}; for(var k in o){ if(Object.prototype.hasOwnProperty.call(o, k)) c[k] = o[k]; }
+    c.titulo = _sinInvitacionPlan(o.titulo);
+    if(Array.isArray(o.parrafos)) c.parrafos = o.parrafos.map(_sinInvitacionPlan).filter(function(p){ return typeof p !== 'string' || p.trim() !== ''; });
+    o = c;
+  }
+  return _tarjetaAvisoPlanesOrig.apply(this, [o].concat([].slice.call(arguments, 1)));
+};
+// 29/11/2026 (decisión de la Dra., continuación): al médico MIEMBRO que no es dueño tampoco se le muestra ningún TEXTO de planes. Solo se oculta (visual):
+//  · Reportes: la franja «Activá Analítica Avanzada — incluido en Pro, Premium y Centro Médico» (su botón ya estaba oculto);
+//  · Analítica bloqueada: el párrafo «Analítica Avanzada está incluida en los planes Pro, Premium y en cualquier Centro Médico…»;
+//  · Mi Centro Médico: la línea del plan del centro («⏳ Prueba gratuita», «✓ Plan Centro …», «⏳ Plan … — pago pendiente de confirmación»);
+//  · avisos: «Contactá al dueño del centro para actualizar su plan.» y «: el plan todavía no fue activado» (el resto del aviso queda).
+// Facturación (incluida «Mi plan») NO se toca ahora: va después de producir las etapas 3 y 4 (los miembros no la ven, el dueño sí).
+(function(){ try{ var st = document.createElement('style'); st.id = 'mh-estilo-miembro-sin-textos-plan'; st.textContent = 'body.mh-miembro-no-dueno .mh-texto-plan{display:none !important;}'; (document.head || document.documentElement).appendChild(st); }catch(e){ console.warn('[catch]', e); } })();
+function _marcarTextosPlan(){
+  try{
+    var b = document.querySelector('#panel-reportes [onclick*="abrirMejorarPlan"]'); if(b && b.parentNode && b.parentNode.classList) b.parentNode.classList.add('mh-texto-plan');
+    var p = document.querySelector('#analitica-bloqueada > p'); if(p) p.classList.add('mh-texto-plan');
+    var g = document.getElementById('centro-plan-badge'); if(g) g.classList.add('mh-texto-plan');
+  }catch(e){ console.warn('[catch]', e); }
+}
+var _cargarMiCentroTextosOrig = cargarMiCentro;
+cargarMiCentro = function(callback){
+  return _cargarMiCentroTextosOrig.call(this, function(){ _marcarTextosPlan(); if(callback) return callback.apply(this, arguments); });
+};
+var _sinInvitacionPlanTextosOrig = _sinInvitacionPlan;
+_sinInvitacionPlan = function(t){
+  t = _sinInvitacionPlanTextosOrig(t);
+  if(typeof t !== 'string' || !_esMiembroNoDueno()) return t;
+  return t.replace(/\s*Contactá al dueño del centro para actualizar su plan\./g, '')
+          .replace(/:\s*el plan todavía no fue activado\./g, '.')
+          .replace(/\s+$/, '');
+};
+// 29/11/2026 (decisión de la Dra., continuación): Analítica BLOQUEADA para el médico MIEMBRO que no es dueño → no se muestra nada de ese estado:
+//  · la solapa «📊 Analítica» del menú lateral se oculta mientras esté bloqueada para él (se vuelve a ver sola cuando queda disponible);
+//  · si llega a la pantalla por cualquier camino (menú, código, o estaba parado ahí y pasó a bloqueada), vuelve al Panel en lugar de ver la pantalla
+//    bloqueada (envoltorios de showPanel / showPanelMob y de checkAddonAnalitica, que es la que decide mostrar lo bloqueado).
+// Con la Analítica disponible (centro activo) la ve completa como hoy. Dueño e individuales: igual. Solo visual; no cambia quién tiene la Analítica.
+function _analiticaBloqueadaMiembro(){ try{ return _esMiembroNoDueno() && !tieneAddonAnalitica(); }catch(e){ console.warn('[catch]', e); return false; } }
+(function(){ try{ var st = document.createElement('style'); st.id = 'mh-estilo-miembro-sin-analitica'; st.textContent = '.mh-solapa-analitica-oculta{display:none !important;}'; (document.head || document.documentElement).appendChild(st); }catch(e){ console.warn('[catch]', e); } })();
+function _analiticaEnPantalla(){ var p = document.getElementById('panel-analitica'); return !!(p && (p.classList.contains('act') || p.style.display === 'block')); }
+function _actualizarSolapaAnalitica(){
+  try{
+    var bloq = _analiticaBloqueadaMiembro();
+    Array.prototype.slice.call(document.querySelectorAll('[onclick="showPanel(\'analitica\')"]')).forEach(function(b){ b.classList.toggle('mh-solapa-analitica-oculta', bloq); });
+    if(bloq && _analiticaEnPantalla()) showPanel('dash');
+  }catch(e){ console.warn('[catch]', e); }
+}
+var _cargarMiCentroAnaliticaOrig = cargarMiCentro;
+cargarMiCentro = function(callback){
+  return _cargarMiCentroAnaliticaOrig.call(this, function(){ _actualizarSolapaAnalitica(); if(callback) return callback.apply(this, arguments); });
+};
+var _showPanelAnaliticaOrig = showPanel;
+showPanel = function(id){
+  if(id === 'analitica' && _analiticaBloqueadaMiembro()){ _actualizarSolapaAnalitica(); return _showPanelAnaliticaOrig.call(this, 'dash'); }
+  return _showPanelAnaliticaOrig.apply(this, arguments);
+};
+var _showPanelMobAnaliticaOrig = showPanelMob;
+showPanelMob = function(id, btn){
+  if(id === 'analitica' && _analiticaBloqueadaMiembro()){ _actualizarSolapaAnalitica(); return showPanel('dash'); }
+  return _showPanelMobAnaliticaOrig.apply(this, arguments);
+};
+var _checkAddonAnaliticaMiembroOrig = checkAddonAnalitica;
+checkAddonAnalitica = function(){
+  if(_analiticaBloqueadaMiembro()){
+    var bl = document.getElementById('analitica-bloqueada'); if(bl) bl.style.display = 'none';
+    _actualizarSolapaAnalitica();
+    if(_analiticaEnPantalla()) showPanel('dash');
+    return;
+  }
+  var r = _checkAddonAnaliticaMiembroOrig.apply(this, arguments);
+  _actualizarSolapaAnalitica();
+  return r;
+};
+// 29/11/2026 (decisión de la Dra., continuación): el aviso «Los recordatorios de turno son un servicio adicional. Para usarlos, adquirí el add-on
+// Recordatorios Automáticos.» no lo ve el médico MIEMBRO que no es dueño: ni el recuadro fijo de arriba de la Agenda ni el aviso al tocar la 🔔 de un turno.
+// Solo visual. Dueño e individuales: igual. (La 🔔 sigue en cada turno; para el miembro, tocarla no muestra nada.)
+(function(){ try{ var st = document.createElement('style'); st.id = 'mh-estilo-miembro-sin-recordatorios'; st.textContent = 'body.mh-miembro-no-dueno #agenda-recordatorios-info{display:none !important;}'; (document.head || document.documentElement).appendChild(st); }catch(e){ console.warn('[catch]', e); } })();
+var _avisoRecordatoriosTurnoMiembroOrig = avisoRecordatoriosTurno;
+avisoRecordatoriosTurno = function(idx){
+  if(_esMiembroNoDueno() && !tieneAddonRecordatoriosTurno()) return;
+  return _avisoRecordatoriosTurnoMiembroOrig.apply(this, arguments);
+};
+// 29/11/2026 (decisión de la Dra.: el miembro no dueño no ve NINGÚN add-on): también se oculta para él la 🔔 gris de cada turno de la Agenda, que solo
+// existe para el add-on Recordatorios Automáticos (ayuda «Recordatorios de turno (servicio adicional)»). Así no queda un botón que al tocarlo no responde.
+// Solo visual. Dueño e individuales: igual.
+(function(){ try{ var st = document.createElement('style'); st.id = 'mh-estilo-miembro-sin-addons'; st.textContent = 'body.mh-miembro-no-dueno [onclick^="avisoRecordatoriosTurno("]{display:none !important;}'; (document.head || document.documentElement).appendChild(st); }catch(e){ console.warn('[catch]', e); } })();
 </script>
 
 <!-- ÁREA DE IMPRESIÓN -->
@@ -21845,7 +21967,7 @@ function _avisoCompuEnPantalla(id){
     var av = document.createElement('div');
     av.className = 'aviso-compu-sin-aprobar'; av.setAttribute('role', 'status');
     av.style.cssText = 'background:#eef2ff;border:1px solid #c7d2fe;border-radius:10px;padding:12px 14px;margin:0 0 14px;font-size:.88rem;color:#3730a3;line-height:1.5;';
-    av.textContent = '🔒 Esta computadora todavía no está aprobada como aparato del centro. Para ver las historias clínicas, aprobala en Mi Centro Médico → Dispositivos autorizados.';
+    av.textContent = '🔒 Esta computadora todavía no está aprobada como aparato del centro. Para ver las historias clínicas, aprobala en Mi Centro Médico → Dispositivos autorizados. Si no sos el dueño del centro, pedile que la apruebe.';
     panel.insertBefore(av, panel.firstChild);
   }catch(e){ console.warn('[catch]', e); }
 }
