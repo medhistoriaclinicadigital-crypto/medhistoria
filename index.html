@@ -2740,7 +2740,7 @@ Solo tenés que completar tus datos y confirmar. Vas a quedar sumado automática
               <div style="font-size:2.5rem;margin-bottom:8px;">📁</div>
               <div style="font-weight:700;color:var(--g2);margin-bottom:4px;">Arrastrá archivos aquí o hacé clic para seleccionar</div>
               <div style="font-size:.8rem;color:var(--muted);">PDF, JPG, PNG — Máximo 10MB por archivo</div>
-              <input type="file" id="file-input" multiple accept=".pdf,.jpg,.jpeg,.png,.gif,.webp,.bmp,.tiff,.heic" style="display:none" onchange="subirEstudios(this.files)">
+              <input type="file" id="file-input" multiple accept=".pdf,.jpg,.jpeg,.png" style="display:none" onchange="subirEstudios(this.files)">
             </div>
 
 
@@ -12562,14 +12562,14 @@ function cargarEstudiosPaciente(){
 // Sube un archivo a Supabase Storage y registra la fila en la tabla estudios.
 function _subirArchivoAEstudios(file, meta){
   if(file.size > 10*1024*1024){ alert('El archivo "'+file.name+'" supera los 10MB.'); return; }
-  var tiposPermitidos = ['application/pdf','image/jpeg','image/png','image/gif','image/webp','image/bmp','image/tiff','image/heic'];   // etapa 4: + BMP, TIFF, HEIC
-  if(tiposPermitidos.indexOf(file.type)===-1){ alert('Tipo de archivo no permitido: "'+file.name+'". Solo se aceptan PDF, JPG, PNG, GIF, WEBP, BMP, TIFF o HEIC.'); return; }
+  var tiposPermitidos = ['application/pdf','image/jpeg','image/png'];   // 29/11/2026 (decisión de la Dra.): para subir, solo PDF, JPG y PNG
+  if(tiposPermitidos.indexOf(file.type)===-1){ alert('Tipo de archivo no permitido: "'+file.name+'". Solo se aceptan PDF, JPG o PNG.'); return; }
   _resolverPacienteIdEstudios(function(pacienteId){
     if(!pacienteId){ alert('Abrí un paciente ya guardado (con DNI) desde "Pacientes" antes de adjuntar archivos.'); return; }
     var punto = file.name.lastIndexOf('.');
     var ext = punto>-1 ? file.name.slice(punto).toLowerCase() : '';
-    var extsPermitidas = ['.pdf','.jpg','.jpeg','.png','.gif','.webp','.bmp','.tif','.tiff','.heic'];   // etapa 4: + BMP, TIFF, HEIC
-    if(extsPermitidas.indexOf(ext)===-1){ alert('Tipo de archivo no permitido: "'+file.name+'". Solo se aceptan PDF, JPG, PNG, GIF, WEBP, BMP, TIFF o HEIC.'); return; }
+    var extsPermitidas = ['.pdf','.jpg','.jpeg','.png'];   // 29/11/2026 (decisión de la Dra.): para subir, solo PDF, JPG y PNG
+    if(extsPermitidas.indexOf(ext)===-1){ alert('Tipo de archivo no permitido: "'+file.name+'". Solo se aceptan PDF, JPG o PNG.'); return; }
     // Pacientes de un Centro Médico: la subida pasa por la Edge Function
     // estudio-gestion-centro, que valida el dispositivo del lado del servidor.
     // La política de Storage ya no deja tocar archivos de centro directo
