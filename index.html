@@ -761,7 +761,7 @@ function abrirPago(plan, precio){
   document.querySelectorAll('.centro-medico-only').forEach(function(el){ el.style.display = 'none'; });
   overlay.setAttribute('data-registro-centro', 'false');
   var btn=document.getElementById('pago-submit-btn'); if(btn) btn.textContent='✦ Solicitar suscripción';
-  var sub=document.getElementById('pago-submit-sub'); if(sub) sub.textContent='Te contactaremos en menos de 24hs para confirmar el pago y activar tu cuenta.';
+  var sub=document.getElementById('pago-submit-sub'); if(sub) sub.textContent='Tu plan se activa automáticamente en cuanto se acredita el pago.';
   document.body.style.overflow='hidden';
   overlay.scrollTop=0;
   _limpiarFormPago();
@@ -806,7 +806,7 @@ function abrirRegistroCentro(){
   document.querySelectorAll('.centro-medico-only').forEach(function(el){ el.style.display = 'block'; });
   overlay.setAttribute('data-registro-centro', 'true');
   var btn=document.getElementById('pago-submit-btn'); if(btn) btn.textContent='✦ Crear mi Centro Médico';
-  var sub=document.getElementById('pago-submit-sub'); if(sub) sub.textContent='El centro se crea al instante. Te mostramos los datos para transferir — el plan completo (pacientes ilimitados) se activa apenas confirmemos el pago.';
+  var sub=document.getElementById('pago-submit-sub'); if(sub) sub.textContent='El centro se crea al instante. El plan completo (pacientes ilimitados) se activa automáticamente en cuanto se acredita el pago.';
   document.body.style.overflow='hidden';
   overlay.scrollTop=0;
   _limpiarFormPago();
@@ -840,7 +840,7 @@ function solicitarAddon(nombre, precio){
   document.querySelectorAll('.centro-medico-only').forEach(function(el){ el.style.display = 'none'; });
   overlay.setAttribute('data-registro-centro', 'false');
   var btn=document.getElementById('pago-submit-btn'); if(btn) btn.textContent='✦ Solicitar suscripción';
-  var sub=document.getElementById('pago-submit-sub'); if(sub) sub.textContent='Te contactaremos en menos de 24hs para confirmar el pago y activar tu cuenta.';
+  var sub=document.getElementById('pago-submit-sub'); if(sub) sub.textContent='Tu plan se activa automáticamente en cuanto se acredita el pago.';
   document.body.style.overflow='hidden';
   overlay.scrollTop=0;
   _limpiarFormPago();
@@ -1479,7 +1479,7 @@ function mhcdRechazarCookies(){
         </div>
       </summary>
       <div style="margin-top:18px;">
-        <div class="ctr-notice">⏳ <span><strong>El Paso 1 todavía no está activo.</strong> Podés leer toda la guía para saber qué esperar, pero si hoy tocás <span class="ctr-ui">Inscribir mi Centro Médico</span> te va a aparecer este aviso: <span class="ctr-mono">"🏥 Estamos terminando de habilitar la inscripción de Centros Médicos — va a estar disponible en muy poco."</span> Te avisamos apenas se habilite.</span></div>
+        <div class="ctr-notice">⏳ <span><strong>El Paso 1 todavía no está activo.</strong> Podés leer toda la guía para saber cómo funciona; si hoy tocás <span class="ctr-ui">Inscribir mi Centro Médico</span> te aparece este aviso: <span class="ctr-mono">"🏥 La inscripción de Centros Médicos no está habilitada en este momento."</span></span></div>
 
         <div style="font-size:.82rem;color:#145a32;text-align:center;background:#fff;border:1.5px solid var(--g8);border-radius:10px;padding:10px 14px;margin:0 0 14px;">✓ IA compartida &nbsp;·&nbsp; ✓ Todo lo de Premium por médico &nbsp;·&nbsp; ✓ Secretarias ilimitadas — <strong>en los 3 planes de Centro Médico</strong></div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:0 0 20px;">
@@ -4638,7 +4638,7 @@ Solo tenés que completar tus datos y confirmar. Vas a quedar sumado automática
           </select>
           <input type="text" id="centro-cuit-nuevo" placeholder="CUIT (para la factura)" style="width:100%;box-sizing:border-box;padding:10px 14px;border:1.5px solid var(--g8);border-radius:8px;font-size:.9rem;font-family:'Outfit',sans-serif;margin-bottom:12px;">
           <input type="text" id="centro-direccion-nueva" placeholder="Dirección (para la factura)" style="width:100%;box-sizing:border-box;padding:10px 14px;border:1.5px solid var(--g8);border-radius:8px;font-size:.9rem;font-family:'Outfit',sans-serif;margin-bottom:12px;">
-          <div style="font-size:.75rem;color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:7px;padding:8px 10px;margin-bottom:12px;line-height:1.5;">El centro se crea al instante y ya podés usarlo. Al crearlo te mostramos los datos para transferir — el plan completo (pacientes ilimitados) se activa apenas confirmemos la transferencia.</div>
+          <div style="font-size:.75rem;color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:7px;padding:8px 10px;margin-bottom:12px;line-height:1.5;">El centro se crea al instante y ya podés usarlo. El plan completo (pacientes ilimitados) se activa automáticamente en cuanto se acredita el pago.</div>
           <button onclick="crearCentroMedico()" style="padding:10px 24px;background:linear-gradient(135deg,var(--g5),var(--g4));color:#fff;border:none;border-radius:10px;font-size:.88rem;font-weight:700;cursor:pointer;font-family:'Outfit',sans-serif;">Crear Centro Médico</button>
           <div style="border-top:1px solid var(--g9);margin-top:20px;padding-top:16px;">
             <div style="font-weight:700;color:var(--g2);font-size:.9rem;margin-bottom:4px;">¿Te invitaron a un centro?</div>
@@ -4763,7 +4763,7 @@ Solo tenés que completar tus datos y confirmar. Vas a quedar sumado automática
           <option value="grande">Centro Grande — hasta 50 médicos · u$s 699/mes</option>
         </select>
       </label>
-      <div style="font-size:.75rem;color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:7px;padding:8px 10px;margin-top:8px;line-height:1.5;">El centro se crea al instante y ya podés usarlo. Al terminar te mostramos los datos para transferir — el plan completo (pacientes ilimitados) se activa apenas confirmemos la transferencia.</div>
+      <div style="font-size:.75rem;color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:7px;padding:8px 10px;margin-top:8px;line-height:1.5;">El centro se crea al instante y ya podés usarlo. El plan completo (pacientes ilimitados) se activa automáticamente en cuanto se acredita el pago.</div>
       <div style="font-size:.75rem;color:#666;margin-top:8px;line-height:1.5;">Vas a poder agregar a los demás médicos de tu equipo apenas termines este paso.</div>
       <label style="display:flex;align-items:flex-start;gap:8px;font-size:.8rem;color:#145a32;font-weight:600;margin-top:12px;padding-top:12px;border-top:1px solid #bbf7d0;cursor:pointer;">
         <input type="checkbox" id="pago-centro-tambien-medico" checked onchange="toggleCentroTambienMedico()" style="margin-top:2px;flex-shrink:0;accent-color:#22a050;width:16px;height:16px;">
@@ -4826,7 +4826,7 @@ Solo tenés que completar tus datos y confirmar. Vas a quedar sumado automática
       <span style="font-size:1.4rem;">🏦</span>
       <div>
         <div style="font-size:.88rem;font-weight:700;color:#145a32;">Transferencia bancaria</div>
-        <div style="font-size:.78rem;color:#166534;">Sin comisiones · Te enviamos los datos al confirmar</div>
+        <div style="font-size:.78rem;color:#166534;">Sin comisiones · Activación automática</div>
       </div>
       <input type="hidden" name="forma-pago" value="transferencia">
     </div>
@@ -4841,7 +4841,7 @@ Solo tenés que completar tus datos y confirmar. Vas a quedar sumado automática
     <button id="pago-submit-btn" onclick="procesarPago()" style="width:100%;padding:16px;background:linear-gradient(135deg,#22a050,#145a32);color:#fff;border:none;border-radius:12px;font-size:1rem;font-weight:700;cursor:pointer;letter-spacing:.5px;">
       ✦ Solicitar suscripción
     </button>
-    <p id="pago-submit-sub" style="text-align:center;font-size:.75rem;color:#888;margin-top:10px;">Te contactaremos en menos de 24hs para confirmar el pago y activar tu cuenta.</p>
+    <p id="pago-submit-sub" style="text-align:center;font-size:.75rem;color:#888;margin-top:10px;">Tu plan se activa automáticamente en cuanto se acredita el pago.</p>
 
     <!-- Separador código de activación -->
     <div style="display:flex;align-items:center;gap:10px;margin:20px 0 14px;">
@@ -4893,7 +4893,7 @@ Solo tenés que completar tus datos y confirmar. Vas a quedar sumado automática
           <span style="font-size:1.4rem;">🏦</span>
           <div>
             <div style="font-size:.88rem;font-weight:700;color:#145a32;">Transferencia bancaria</div>
-            <div style="font-size:.78rem;color:#166534;">Te enviamos los datos al confirmar</div>
+            <div style="font-size:.78rem;color:#166534;">Activación automática</div>
           </div>
         </div>
         <div style="background:#f9fafb;border:1.5px dashed #d1d5db;border-radius:12px;padding:14px;display:flex;align-items:center;gap:10px;opacity:.8;">
@@ -4907,7 +4907,7 @@ Solo tenés que completar tus datos y confirmar. Vas a quedar sumado automática
       <button onclick="confirmarMejorarPlan()" id="btn-confirmar-mejorar-plan" style="width:100%;padding:16px;background:linear-gradient(135deg,#22a050,#145a32);color:#fff;border:none;border-radius:12px;font-size:1rem;font-weight:700;cursor:pointer;letter-spacing:.5px;">
         ✦ Solicitar cambio de plan
       </button>
-      <p style="text-align:center;font-size:.75rem;color:#888;margin-top:10px;">Te contactaremos en menos de 24hs para coordinar el pago y activar el nuevo plan.</p>
+      <p style="text-align:center;font-size:.75rem;color:#888;margin-top:10px;">El cambio de plan se aplica automáticamente en cuanto se acredita el pago.</p>
     </div>
   </div>
 </div>
@@ -7615,10 +7615,10 @@ function procesarCancelacion(){
   }).then(function(r){ return r.json(); }).then(function(d){
     document.getElementById('cancelOverlay').style.display='none';
     if(btn){ btn.disabled=false; btn.textContent='Confirmar cancelación'; }
-    alert('✓ Solicitud de cancelación recibida.\n\nTe confirmaremos en las próximas 24hs hábiles.');
+    alert('✓ Cancelación registrada. Tu plan sigue activo hasta el final del período que ya pagaste.');
   }).catch(function(){
     if(btn){ btn.disabled=false; btn.textContent='Confirmar cancelación'; }
-    alert('✓ Solicitud recibida. Te confirmaremos en las próximas 24hs hábiles.');
+    alert('✓ Cancelación registrada. Tu plan sigue activo hasta el final del período que ya pagaste.');
   });
 }
 
@@ -7698,7 +7698,7 @@ function _centroRegistroBloqueado(){
 }
 
 function _avisoCentroEnPreparacion(){
-  alert('🏥 Estamos terminando de habilitar la inscripción de Centros Médicos — va a estar disponible en muy poco.\n\nEscribinos a consultas@medhistoriaclinicaonline.com y te avisamos apenas esté.');
+  alert('🏥 La inscripción de Centros Médicos no está habilitada en este momento.');
 }
 
 // El formulario de pago quedó como transferencia únicamente (input hidden
@@ -7826,7 +7826,7 @@ function procesarPago(){
       // no alarmamos al usuario — queda en consola para diagnóstico.
       console.error('Error guardando solicitud de suscripción:', r.error);
     }
-    alert('✅ ¡Solicitud enviada!\n\nTe contactaremos en menos de 24hs al email:\n'+email);
+    alert('✅ Listo. Tu plan se activa automáticamente en cuanto se acredita el pago.');
   });
 }
 
@@ -8828,7 +8828,7 @@ function confirmarMejorarPlan(){
 
   cerrarMejorarPlan();
   if(btn){ btn.disabled = false; btn.textContent = '✦ Solicitar cambio de plan'; }
-  alert('✅ ¡Listo! Pedimos el plan '+planInfo.nombre+' para tu centro.\n\nTe contactaremos en menos de 24hs al mail de tu cuenta para coordinar el pago y activarlo.');
+  alert('✅ Listo: plan '+planInfo.nombre+' para tu centro. Se activa automáticamente en cuanto se acredita el pago.');
 }
 
 // El Centro Médico se crea al instante (RPC crear_centro_medico), pero arranca
@@ -8913,9 +8913,9 @@ function abrirPanelTransferenciaCentro(plan){
   ov.style.cssText = 'position:fixed;inset:0;background:rgba(4,20,10,.55);z-index:100000;display:flex;align-items:center;justify-content:center;padding:20px;';
   ov.innerHTML = '<div style="background:#fff;border-radius:16px;max-width:440px;width:100%;padding:24px;font-family:\'Outfit\',sans-serif;box-shadow:0 30px 80px rgba(0,0,0,.3);max-height:90vh;overflow-y:auto;">'
     + '<div style="font-family:\'Cormorant Garamond\',serif;font-size:1.4rem;color:var(--g2);font-weight:700;margin-bottom:4px;">🏥 Centro creado — falta el pago</div>'
-    + '<p style="font-size:.85rem;color:var(--muted);line-height:1.6;margin:0 0 16px;">Tu centro ya funciona. El plan completo (pacientes ilimitados) se activa apenas confirmemos la transferencia. Transferí <strong>u$s '+precio+'</strong> (Plan '+(nombresPlan[plan]||plan)+') a esta cuenta:</p>'
+    + '<p style="font-size:.85rem;color:var(--muted);line-height:1.6;margin:0 0 16px;">Tu centro ya funciona. El plan completo (pacientes ilimitados) se activa automáticamente en cuanto se acredita el pago.<br>Pago del plan: <strong>u$s '+precio+'</strong> (Plan '+(nombresPlan[plan]||plan)+').</p>'
     + '<div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:10px;padding:12px 14px;margin-bottom:16px;">'+filas+'</div>'
-    + '<p style="font-size:.78rem;color:var(--muted);line-height:1.55;margin:0 0 16px;">Cuando tengamos la transferencia activamos tu plan completo (puede tardar hasta 24hs hábiles). Mientras tanto seguí usando el centro.</p>'
+    + '<p style="font-size:.78rem;color:var(--muted);line-height:1.55;margin:0 0 16px;">Tu plan completo se activa automáticamente en cuanto se acredita el pago. Mientras tanto seguí usando el centro.</p>'
     + '<div style="display:flex;gap:10px;flex-wrap:wrap;">'
     + '<button onclick="confirmarTransferenciaCentro()" style="flex:1;min-width:150px;padding:11px 18px;background:linear-gradient(135deg,#22a050,#145a32);color:#fff;border:none;border-radius:10px;font-size:.85rem;font-weight:700;cursor:pointer;font-family:\'Outfit\',sans-serif;">Ya hice la transferencia</button>'
     + '<button onclick="cerrarPanelTransferenciaCentro()" style="padding:11px 18px;background:#fff;color:var(--muted);border:1.5px solid var(--g8);border-radius:10px;font-size:.85rem;font-weight:700;cursor:pointer;font-family:\'Outfit\',sans-serif;">Después</button>'
