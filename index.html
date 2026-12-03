@@ -18450,6 +18450,7 @@ function guardarDesdeHC(){
     var plan = vaAlCentro ? ('Centro: '+miCentro.nombre) : getNombrePlan();
     var msg = '⚠️ Límite de pacientes alcanzado\n\n' + plan + ' permite hasta ' + (limite===Infinity?'pacientes ilimitados':limite+' pacientes') + '.\nYa hay ' + totalActual + ' pacientes registrados' + (vaAlCentro?' en el centro':'') + '.\n\n' + (vaAlCentro ? 'Contactá al dueño del centro para actualizar su plan.' : 'Actualizá tu plan para agregar más pacientes.');
     alert(msg);
+    if(_esMiembroNoDueno()){ return; }   // 03/12/2026 (10.546): el médico MIEMBRO no va a Facturación (solo el dueño la ve); el aviso de arriba ya le dice que contacte al dueño
     // Ir a Facturación → pestaña Solicitar Factura
     showPanel('facturacion');
     setTimeout(function(){
@@ -20603,6 +20604,33 @@ checkAddonAnalitica = function(){
   var r = _checkAddonAnaliticaMiembroOrig.apply(this, arguments);
   _actualizarSolapaAnalitica();
   return r;
+};
+// 03/12/2026 (10.546, decisión de la Dra. del 03/12): en un centro, la pantalla Facturación la ve SOLO el dueño (sea médico o no). El médico MIEMBRO que no es dueño no ve:
+//  · la solapa «💰 Facturación» del menú lateral;  · la pantalla (si llega por cualquier camino: showPanel, showPanelMob o el desvío del tope de pacientes, vuelve al Panel).
+// Individuales y dueño: igual que antes. Solo visual; la regla en el servidor está en el archivo SQL 35 (pendiente de revisión, NO corrido). Mismo patrón que la Analítica bloqueada.
+function _facturacionOcultaMiembro(){ try{ return _esMiembroNoDueno(); }catch(e){ console.warn('[catch]', e); return false; } }
+(function(){ try{ var st = document.createElement('style'); st.id = 'mh-estilo-miembro-sin-facturacion'; st.textContent = '.mh-solapa-facturacion-oculta{display:none !important;}'; (document.head || document.documentElement).appendChild(st); }catch(e){ console.warn('[catch]', e); } })();
+function _facturacionEnPantalla(){ var p = document.getElementById('panel-facturacion'); return !!(p && (p.classList.contains('act') || p.style.display === 'block')); }
+function _actualizarSolapaFacturacion(){
+  try{
+    var oculta = _facturacionOcultaMiembro();
+    Array.prototype.slice.call(document.querySelectorAll('[onclick="showPanel(\'facturacion\')"]')).forEach(function(b){ b.classList.toggle('mh-solapa-facturacion-oculta', oculta); });
+    if(oculta && _facturacionEnPantalla()) showPanel('dash');
+  }catch(e){ console.warn('[catch]', e); }
+}
+var _cargarMiCentroFacturacionOrig = cargarMiCentro;
+cargarMiCentro = function(callback){
+  return _cargarMiCentroFacturacionOrig.call(this, function(){ _actualizarSolapaFacturacion(); if(callback) return callback.apply(this, arguments); });
+};
+var _showPanelFacturacionOrig = showPanel;
+showPanel = function(id){
+  if(id === 'facturacion' && _facturacionOcultaMiembro()){ _actualizarSolapaFacturacion(); return _showPanelFacturacionOrig.call(this, 'dash'); }
+  return _showPanelFacturacionOrig.apply(this, arguments);
+};
+var _showPanelMobFacturacionOrig = showPanelMob;
+showPanelMob = function(id, btn){
+  if(id === 'facturacion' && _facturacionOcultaMiembro()){ _actualizarSolapaFacturacion(); return showPanel('dash'); }
+  return _showPanelMobFacturacionOrig.apply(this, arguments);
 };
 // 29/11/2026 (decisión de la Dra., continuación): el aviso «Los recordatorios de turno son un servicio adicional. Para usarlos, adquirí el add-on
 // Recordatorios Automáticos.» no lo ve el médico MIEMBRO que no es dueño: ni el recuadro fijo de arriba de la Agenda ni el aviso al tocar la 🔔 de un turno.
