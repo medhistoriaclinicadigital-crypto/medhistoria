@@ -142,6 +142,15 @@ Deno.serve(async (req) => {
       .from("usuarios").select("id, nombre").eq("auth_id", user.id).maybeSingle();
     if (!medico) return json({ error: "No se encontró tu cuenta." }, 403);
 
+    // 35b (03/12/2026): un miembro de un centro que no es dueño no solicita facturas de suscripción: eso lo hace el dueño.
+    // Si cualquiera de las dos consultas falla, DENIEGA (nunca deja pasar). Misma regla que mh_puede_facturar() del SQL 35.
+    const { data: filas, error: mErr } = await admin.from("centro_medicos_usuarios").select("centro_id").eq("medico_id", medico.id);
+    if (mErr || !filas) return json({ error: "Esta acción la hace el dueño del centro." }, 403);
+    if (filas.length > 0) {
+      const { data: propios, error: pErr } = await admin.from("centros_medicos").select("id").eq("creado_por", medico.id).limit(1);
+      if (pErr || !propios || propios.length === 0) return json({ error: "Esta acción la hace el dueño del centro." }, 403);
+    }
+
     // 2. Validar y limpiar lo que mandó el formulario.
     const body = await req.json().catch(() => ({} as Record<string, unknown>));
     const v = validarSolicitud(body);
