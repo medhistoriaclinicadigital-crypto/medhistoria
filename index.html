@@ -20751,6 +20751,35 @@ showPanelMob = function(id, btn){
   if(id === 'facturacion' && _facturacionOcultaMiembro()){ _actualizarSolapaFacturacion(); return showPanel('dash'); }
   return _showPanelMobFacturacionOrig.apply(this, arguments);
 };
+// 04/12/2026 (10.560, orden de la Dra.: opción B): el médico MIEMBRO que NO es dueño no ve cifras del tope ni la palabra «plan» en los avisos de pacientes, archivos y recetas.
+//  Solo se reemplaza el TEXTO que ve el miembro (envoltorios de alert y de _tarjetaAviso, mismo patrón que _sinInvitacionPlan); lo que pasa por detrás no cambia. Dueño e individuales: igual que antes.
+//  No dice «ya avisamos al dueño» (el aviso automático al dueño es del paso 2): dice «Avisale al dueño del centro.».
+function _textoTopeMiembro(t){
+  if(typeof t !== 'string' || !_esMiembroNoDueno()) return t;
+  if(/^⚠️ Límite de pacientes alcanzado/.test(t)) return '⚠️ No se pueden agregar más pacientes por ahora.\n\nAvisale al dueño del centro.';
+  if(/l[ií]mite de pacientes/i.test(t) && /El paciente NO se guardó/.test(t)) return '⚠️ No se pueden agregar más pacientes por ahora.\n\nEl paciente NO se guardó. Avisale al dueño del centro.';
+  if(/l[ií]mite de archivos|a tu plan le quedan/i.test(t)) return '⚠️ No se pueden subir más archivos por ahora.\n\nEl archivo NO se guardó. Avisale al dueño del centro.';
+  if(/l[ií]mite de recetas/i.test(t)) return 'No se pueden emitir más recetas por ahora. Avisale al dueño del centro.';
+  return t.replace(/ \(y el límite de pacientes de tu plan\)/g, '');
+}
+var _alertOpcionBOrig = window.alert;
+window.alert = function(msg){ return _alertOpcionBOrig.call(this, _textoTopeMiembro(msg)); };
+var _tarjetaAvisoOpcionBOrig = _tarjetaAviso;
+_tarjetaAviso = function(o){
+  if(o && _esMiembroNoDueno()){
+    var c = {}; for(var k in o){ if(Object.prototype.hasOwnProperty.call(o, k)) c[k] = o[k]; }
+    var esTope = typeof o.titulo === 'string' && /l[ií]mite de pacientes/i.test(o.titulo);
+    if(esTope) c.titulo = 'No se pueden agregar más pacientes por ahora.';
+    if(Array.isArray(o.parrafos)) c.parrafos = o.parrafos.map(function(p){
+      if(typeof p !== 'string') return p;
+      if(/^Hoy el centro tiene [0-9]+ de [0-9]+ pacientes\.$/.test(p)) return '';
+      if(esTope && /^No se creó el paciente, así que esto no se guardó\./.test(p)) return 'No se creó el paciente, así que esto no se guardó. Lo que escribiste sigue en pantalla. Avisale al dueño del centro.';
+      return _textoTopeMiembro(p);
+    }).filter(function(p){ return typeof p !== 'string' || p.trim() !== ''; });
+    o = c;
+  }
+  return _tarjetaAvisoOpcionBOrig.apply(this, [o].concat([].slice.call(arguments, 1)));
+};
 // 29/11/2026 (decisión de la Dra., continuación): el aviso «Los recordatorios de turno son un servicio adicional. Para usarlos, adquirí el add-on
 // Recordatorios Automáticos.» no lo ve el médico MIEMBRO que no es dueño: ni el recuadro fijo de arriba de la Agenda ni el aviso al tocar la 🔔 de un turno.
 // Solo visual. Dueño e individuales: igual. (La 🔔 sigue en cada turno; para el miembro, tocarla no muestra nada.)
