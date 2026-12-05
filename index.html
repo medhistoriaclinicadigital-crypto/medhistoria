@@ -8581,7 +8581,8 @@ function _descripcionDispositivo(){
   else if(ua.indexOf('Android')>-1) so = 'Android';
   else if(ua.indexOf('iPhone')>-1 || ua.indexOf('iPad')>-1) so = 'iOS';
   else if(ua.indexOf('Linux')>-1) so = 'Linux';
-  return nav+' · '+so+' · '+(screen.width||'?')+'x'+(screen.height||'?');
+  var _esTab = (ua.indexOf('iPad')>-1) || (ua.indexOf('Android')>-1 && ua.indexOf('Mobile')===-1) || /Tablet|Silk|Kindle/i.test(ua);   // 06/12/2026: las tablets se distinguen de los celulares (SQL 39)
+  return nav+' · '+so+' · '+(screen.width||'?')+'x'+(screen.height||'?')+(_esTab ? ' · Tablet' : '');
 }
 
 // Elige entre leer una tabla directo (pacientes/HC propios) o a través de la
@@ -8621,7 +8622,7 @@ function renderDispositivosCentro(){
     }
     var filas = r.data || [];
     if(!filas.length){
-      cont.innerHTML = 'Todavía no hay dispositivos registrados. Van a aparecer acá apenas un médico invitado intente entrar por primera vez.';
+      cont.innerHTML = (_aseOn() ? 'Todavía no hay equipos registrados. Para sumar uno, entrá desde ese equipo y aprobalo en Administración.' : 'Todavía no hay dispositivos registrados. Van a aparecer acá apenas un médico invitado intente entrar por primera vez.');
       return;
     }
     var badges = {
@@ -15351,7 +15352,7 @@ function renderPacientes(lista){
     var msgVacio = (pertenceACentroTab && _tabPacientesActual === 'centro')
       ? 'Todavía no hay pacientes cargados en el centro.<br>Cualquier médico del equipo puede cargar uno nuevo desde <strong style="color:var(--g4);">Historia Clínica</strong>.'
       : 'Todavía no tenés pacientes propios registrados.<br>Cargá un paciente nuevo desde <strong style="color:var(--g4);">Historia Clínica</strong>.';
-    if(pertenceACentroTab && _tabPacientesActual === 'centro' && window._mhEstadoAparato === 'dueno_sin_aprobar') msgVacio = 'Esta computadora no está aprobada como aparato del centro.<br>Los pacientes del centro solo se ven desde computadoras aprobadas.';   // 28/11/2026: esta computadora sin aprobar (texto PROPUESTO)
+    if(pertenceACentroTab && _tabPacientesActual === 'centro' && window._mhEstadoAparato === 'dueno_sin_aprobar') msgVacio = (_aseOn() ? 'Este equipo no está aprobado como equipo del centro.<br>Los pacientes del centro solo se ven desde equipos aprobados.' : 'Esta computadora no está aprobada como aparato del centro.<br>Los pacientes del centro solo se ven desde computadoras aprobadas.');   // 28/11/2026: esta computadora sin aprobar (texto PROPUESTO)
     grid.innerHTML='<div style="text-align:center;padding:40px;color:var(--muted);">'+msgVacio+'</div>';
     return;
   }
@@ -18332,10 +18333,11 @@ function _avisoProfesionalDuplicado(err){
 // Etapa 3 de Centros Médicos (textos PROPUESTOS): avisos del ingreso. La tarjeta se pone por encima de la ventana de ingreso (que está más arriba que las tarjetas comunes).
 function _tarjetaAvisoArriba(o){ _tarjetaAviso(o); try{ var ov = document.getElementById('tarjeta-aviso-overlay'); if(ov) ov.style.zIndex = '1000000'; }catch(e){ console.warn('[catch]', e); } }
 function _avisoCentroSoloComputadoras(){
+  if(_aseOn()){ _tarjetaAvisoArriba({ icono: '📱', titulo: 'Los celulares no se usan en este centro', parrafos: [ 'Este centro médico se usa desde las computadoras y tablets del centro. Entrá desde una computadora o tablet del centro.' ] }); return; }
   _tarjetaAvisoArriba({ icono: '💻', titulo: 'Solo desde computadoras del centro', parrafos: [ 'Este centro médico solo se usa desde las computadoras aprobadas del centro. Entrá desde una computadora del centro.' ] });
 }
 function _avisoDuenoSinAprobar(){
-  _tarjetaAvisoArriba({ icono: '🔒', titulo: 'Computadora sin aprobar', parrafos: [ 'Esta computadora todavía no está aprobada como aparato del centro. Para ver las historias clínicas, aprobala en Mi Centro Médico → Dispositivos autorizados.' ] });
+  _tarjetaAvisoArriba({ icono: '🔒', titulo: 'Computadora sin aprobar', parrafos: [ (_aseOn() ? 'Esta computadora todavía no está aprobada como equipo del centro. Para ver las historias clínicas, aprobala en Administración → Aprobar este equipo.' : 'Esta computadora todavía no está aprobada como aparato del centro. Para ver las historias clínicas, aprobala en Mi Centro Médico → Dispositivos autorizados.') ] });
 }
 // 28/11/2026 (orden de la Dra.): «Aceptar» cierra el cartel «Computadora sin aprobar» y NO vuelve a salir en esta sesión (marca en la memoria de la pestaña,
 // que se borra al cerrar sesión). Antes volvía a salir cada vez que se recargaba la pestaña. En las pantallas clínicas el aviso va adentro (_avisoCompuEnPantalla).
@@ -18439,7 +18441,7 @@ _trasCambioDeAparato = function(){
 // los que no tienen número del servidor; al revocar, también los de pacientes individuales. Médicos sin centro y computadoras aprobadas: igual que antes.
 function _compuSinAprobar(){ return window._mhEstadoAparato === 'dueno_sin_aprobar'; }
 function _avisoTurnosSinAprobar(){
-  _tarjetaAviso({ icono: '🔒', titulo: 'Computadora sin aprobar', parrafos: [ 'Esta computadora no está aprobada como aparato del centro. Los turnos y las videoconsultas del centro se dan solo desde computadoras aprobadas. Podés aprobarla en Mi Centro Médico → Dispositivos autorizados.' ] });   // texto PROPUESTO
+  _tarjetaAviso({ icono: '🔒', titulo: 'Computadora sin aprobar', parrafos: [ (_aseOn() ? 'Esta computadora no está aprobada como equipo del centro. Los turnos y las videoconsultas del centro se dan solo desde equipos aprobados. Podés aprobarla en Administración → Aprobar este equipo.' : 'Esta computadora no está aprobada como aparato del centro. Los turnos y las videoconsultas del centro se dan solo desde computadoras aprobadas. Podés aprobarla en Mi Centro Médico → Dispositivos autorizados.') ] });   // texto PROPUESTO
 }
 ['abrirNuevoTurno', 'guardarTurno', 'guardarYEnviarGMeet', 'iniciarVideollamadaWA', 'enviarLinkExterno'].forEach(function(n){
   var orig = window[n]; if(typeof orig !== 'function') return;
@@ -19732,7 +19734,7 @@ function _quitarPacienteSinAparato(pac){
   if(abierto && pacientes.indexOf(abierto) < 0){ try{ limpiarFormularioHC(); }catch(e){ console.warn('[catch]', e); } }
   else { pacienteHCActualIdx = abierto ? pacientes.indexOf(abierto) : -1; }
   try{ renderPacientes(); }catch(e){ console.warn('[catch]', e); }
-  _tarjetaAviso({ icono: '🔒', titulo: 'El paciente no se guardó', parrafos: [ 'Esta computadora no está aprobada como aparato del centro, así que el paciente no se guardó y se quitó de la lista. Para cargar pacientes del centro, aprobá esta computadora en Mi Centro Médico → Dispositivos autorizados.' ] });   // texto PROPUESTO
+  _tarjetaAviso({ icono: '🔒', titulo: 'El paciente no se guardó', parrafos: [ (_aseOn() ? 'Esta computadora no está aprobada como equipo del centro, así que el paciente no se guardó y se quitó de la lista. Para cargar pacientes del centro, aprobá esta computadora en Administración → Aprobar este equipo.' : 'Esta computadora no está aprobada como aparato del centro, así que el paciente no se guardó y se quitó de la lista. Para cargar pacientes del centro, aprobá esta computadora en Mi Centro Médico → Dispositivos autorizados.') ] });   // texto PROPUESTO
 }
 function _nombreHCActual(){ var e = document.getElementById('hc-paciente'); return (e && e.value) ? e.value.trim() : ''; }
 // Cerrar la pestaña con guardados fallidos: el navegador pide confirmación.
@@ -20875,7 +20877,7 @@ function _admEstadoCompu(lista, medicoId){
     var rank = { aprobado: 3, pendiente: 2, rechazado: 1 }[d.estado] || 0;
     if(!mejor || rank > mejor.rank) mejor = { rank: rank, estado: d.estado };
   });
-  if(!mejor) return 'Todavía no registró una computadora';
+  if(!mejor) return _aseOn() ? 'Todavía no usó una computadora del centro' : 'Todavía no registró una computadora';
   return mejor.estado === 'aprobado' ? 'Computadora aprobada' : (mejor.estado === 'pendiente' ? 'Esperando aprobación' : 'Computadora bloqueada');
 }
 function _admRender(){
@@ -20890,7 +20892,7 @@ function _admRender(){
     var errTxt = '<div style="color:#dc2626;font-size:.85rem;">No se pudo cargar esta parte. Probá de nuevo en un rato.</div>';
     var medicos = (!rm.error && rm.data) ? rm.data : null;
     var compus = (!rd.error && rd.data) ? rd.data : null;
-    var html = '';
+    var html = _aseTarjeta();
     // 1) Resumen
     var pend = compus ? compus.filter(function(d){ return d.estado === 'pendiente'; }).length : null;
     var lim = getLimiteMedicosCentro();
@@ -20900,7 +20902,7 @@ function _admRender(){
       + 'Plan: <strong>' + escHtml(_admPlanTexto()) + '</strong><br>'
       + (medicos ? 'Médicos: <strong>' + medicos.length + (lim ? ' de ' + lim : '') + '</strong><br>' : '')
       + 'Pacientes: <strong>' + contarPacientesCentro() + ((limPac && isFinite(limPac)) ? ' de ' + limPac : '') + '</strong><br>'
-      + (pend === null ? '' : (pend > 0 ? 'Computadoras esperando tu aprobación: <strong>' + pend + '</strong>' : 'No hay computadoras esperando tu aprobación.'))
+      + (pend === null ? '' : (pend > 0 ? 'Computadoras esperando tu aprobación: <strong>' + pend + '</strong>' : (_aseOn() ? '' : 'No hay computadoras esperando tu aprobación.')))
       + '</div>';
     html += _admTarjeta('📋 Resumen', cuerpo);
     // 2) Médicos (06/12/2026: resumen y botón; la lista completa va en la ventana «Ver médicos»)
@@ -20910,7 +20912,7 @@ function _admRender(){
     }
     html += _admTarjeta('👨‍⚕️ Médicos del centro', cm);
     // 3) Computadoras (06/12/2026: resumen y botón; la lista completa va en la ventana «Ver computadoras»)
-    var cc = '<div style="font-size:.78rem;color:var(--muted);margin-bottom:8px;">Aprobá o bloqueá las computadoras desde donde entran tus médicos.</div>';
+    var cc = '<div style="font-size:.78rem;color:var(--muted);margin-bottom:8px;">' + _aseFraseCompus() + '</div>';
     if(!compus){ cc += errTxt; }
     else if(!compus.length){ cc += '<div style="font-size:.85rem;color:var(--muted);">Todavía no hay computadoras registradas.</div>'; }
     else { cc += '<div style="font-size:.85rem;color:var(--g3);">' + _admResumenCompus(compus) + '</div>' + _admBoton('Ver computadoras', '_admAbrirCompus()'); }
@@ -21012,7 +21014,7 @@ function _admFilaCompu(d){
 }
 function _admResumenCompus(lista){
   var n = lista.length, p = lista.filter(function(d){ return d.estado === 'pendiente'; }).length;
-  return 'Computadoras: ' + n + ' · ' + (p > 0 ? 'esperando aprobación: ' + p : 'ninguna esperando aprobación');
+  return 'Computadoras: ' + n + (p > 0 ? ' · esperando aprobación: ' + p : (_aseOn() ? '' : ' · ninguna esperando aprobación'));
 }
 var _admCompusDatos = null;
 function _admPintarCompus(){
@@ -21058,7 +21060,7 @@ function _admAbrirCompus(){
   ov.innerHTML = '<div id="adm-compus-caja" role="dialog" aria-modal="true" style="background:#fff;border-radius:14px;max-width:640px;width:100%;max-height:85vh;display:flex;flex-direction:column;padding:20px;box-shadow:0 10px 40px rgba(0,0,0,.25);">'
     + '<div style="font-weight:700;color:var(--g2);font-size:1.05rem;">🔒 Computadoras del centro</div>'
     + '<div id="adm-compus-sub" style="font-size:.8rem;color:var(--muted);margin:2px 0 4px;"></div>'
-    + '<div style="font-size:.78rem;color:var(--muted);margin-bottom:8px;">Aprobá o bloqueá las computadoras desde donde entran tus médicos.</div>'
+    + '<div style="font-size:.78rem;color:var(--muted);margin-bottom:8px;">' + _aseFraseCompus() + '</div>'
     + '<div id="adm-compus-buscador"></div>'
     + '<div id="adm-compus-lista" style="overflow-y:auto;flex:1;min-height:60px;font-size:.85rem;color:var(--muted);">Cargando...</div>'
     + '<div style="margin-top:14px;display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;">'
@@ -21068,6 +21070,72 @@ function _admAbrirCompus(){
   document.body.appendChild(ov);
   document.addEventListener('keydown', _admCompusTecla);
   _admCargarCompus();
+}
+// 06/12/2026 (10.574, orden de la Dra.: opción C «Aprobar este equipo» + tablets): el DUEÑO aprueba cada computadora o tablet entrando con su cuenta desde ese equipo
+// y tocando «Aprobar este equipo» (tarjeta «Este equipo» de Administración). El médico NO pide permiso: un equipo no activado queda sin acceso (sin fila «pendiente»,
+// ver SQL 39) y el médico ve solo «🔒 Acceso no disponible desde este dispositivo.». Interruptor: con false vuelven los textos y el comportamiento de antes (la tarjeta no se muestra).
+var APROBAR_SOLO_EN_EL_EQUIPO = true;
+function _aseOn(){ return APROBAR_SOLO_EN_EL_EQUIPO !== false; }
+function _aseFraseCompus(){
+  return _aseOn() ? 'Para sumar una computadora o tablet nueva, entrá con tu cuenta desde ese equipo y tocá «Aprobar este equipo» en Administración. Desde acá podés bloquear equipos.' : 'Aprobá o bloqueá las computadoras desde donde entran tus médicos.';
+}
+function _aseEsCelularLocal(){ var ua = navigator.userAgent || ''; return /iPhone|iPod/.test(ua) || (/Android/.test(ua) && /Mobile/.test(ua)); }
+function _aseTarjeta(){
+  if(!_aseOn()) return '';
+  var e = window._mhEstadoAparato;
+  if(e !== 'aprobado' && e !== 'dueno_sin_aprobar') return '';
+  var cuerpo = (e === 'aprobado')
+    ? '<div style="font-size:.85rem;color:var(--g3);">Este equipo está aprobado para el centro.</div>'
+    : '<div style="font-size:.85rem;color:var(--g3);">Este equipo todavía no está aprobado. Mientras tanto no se ven pacientes ni historias desde acá.</div>' + _admBoton('Aprobar este equipo', '_admAprobarEsteEquipo()');
+  return _admTarjeta('🖥️ Este equipo', cuerpo);
+}
+function _aseCerrarConfirmar(){
+  var ov = document.getElementById('ase-confirmar-overlay');
+  if(ov && ov.parentNode) ov.parentNode.removeChild(ov);
+  document.removeEventListener('keydown', _aseConfirmarTecla);
+}
+function _aseConfirmarTecla(e){ if(e && e.key === 'Escape') _aseCerrarConfirmar(); }
+function _aseConfirmar(cb){
+  _aseCerrarConfirmar();
+  var ov = document.createElement('div');
+  ov.id = 'ase-confirmar-overlay';
+  ov.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.45);z-index:9000000;display:flex;align-items:center;justify-content:center;padding:16px;';
+  var caja = document.createElement('div');
+  caja.id = 'ase-confirmar-caja';
+  caja.setAttribute('role', 'dialog');
+  caja.style.cssText = 'background:#fff;border-radius:14px;max-width:460px;width:100%;padding:20px;box-shadow:0 10px 40px rgba(0,0,0,.25);';
+  var tx = document.createElement('div');
+  tx.id = 'ase-confirmar-texto';
+  tx.style.cssText = 'font-size:.9rem;color:var(--g3);line-height:1.5;margin-bottom:14px;';
+  tx.textContent = '¿Aprobar este equipo (' + _descripcionDispositivo() + ') para todo el centro? Los médicos podrán entrar desde acá.';
+  var fila = document.createElement('div');
+  fila.style.cssText = 'display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;';
+  var bOk = document.createElement('button');
+  bOk.id = 'ase-confirmar-ok'; bOk.type = 'button'; bOk.textContent = 'Aprobar';
+  bOk.style.cssText = 'padding:8px 16px;background:linear-gradient(135deg,var(--g5),var(--g4));color:#fff;border:none;border-radius:8px;font-size:.8rem;font-weight:700;cursor:pointer;font-family:\'Outfit\',sans-serif;';
+  bOk.onclick = function(){ _aseCerrarConfirmar(); try{ cb(); }catch(e){ console.warn('[catch]', e); } };
+  var bNo = document.createElement('button');
+  bNo.id = 'ase-confirmar-cancelar'; bNo.type = 'button'; bNo.textContent = 'Cancelar';
+  bNo.style.cssText = 'padding:8px 16px;background:#fff;color:var(--g3);border:1px solid var(--g8);border-radius:8px;font-size:.8rem;font-weight:700;cursor:pointer;font-family:\'Outfit\',sans-serif;';
+  bNo.onclick = _aseCerrarConfirmar;
+  fila.appendChild(bOk); fila.appendChild(bNo);
+  caja.appendChild(tx); caja.appendChild(fila); ov.appendChild(caja);
+  ov.addEventListener('click', function(e){ if(e.target === ov) _aseCerrarConfirmar(); });
+  document.body.appendChild(ov);
+  document.addEventListener('keydown', _aseConfirmarTecla);
+}
+function _admAprobarEsteEquipo(){
+  if(!(miCentro && miCentro.id && esDuenioDeCentro())) return;
+  if(_aseEsCelularLocal()){ alert('Un celular no se puede aprobar.'); return; }
+  _aseConfirmar(function(){
+    Promise.resolve(sb.rpc('aprobar_este_equipo', { p_device_token: _deviceToken(), p_descripcion: _descripcionDispositivo() })).then(function(r){
+      if(!r || r.error || !r.data){ alert('No se pudo aprobar este equipo. Probá de nuevo en un rato.'); return null; }
+      alert('Listo. Este equipo quedó aprobado.');
+      return _trasCambioDeAparato();
+    }).then(function(){
+      try{ if(_admEnPantalla()) _admRender(); }catch(e){ console.warn('[catch]', e); }
+    }).catch(function(e){ console.warn('[catch]', e); alert('No se pudo aprobar este equipo. Probá de nuevo en un rato.'); });
+  });
 }
 var _showPanelAdmOrig = showPanel;
 showPanel = function(id){
@@ -21730,7 +21798,9 @@ function mlIngresar(){
       }
       if(!estadoDisp.permitido){
         sb.auth.signOut({ scope:'local' });
-        if(estadoDisp.estado === 'pendiente'){
+        if(_aseOn() && (estadoDisp.estado === 'no_autorizado' || estadoDisp.estado === 'pendiente')){
+          alert('🔒 Acceso no disponible desde este dispositivo.');
+        } else if(estadoDisp.estado === 'pendiente'){
           alert('🔒 Este dispositivo todavía no fue aprobado.\n\nPedile al dueño del Centro Médico que lo apruebe desde "Mi Centro Médico" → Dispositivos autorizados, y volvé a intentar.');
         } else if(estadoDisp.estado === 'rechazado'){
           alert('🔒 El acceso desde este dispositivo fue bloqueado por el dueño del Centro Médico.\n\nSi creés que es un error, contactalo directamente.');
@@ -22342,7 +22412,7 @@ function _avisoCompuEnPantalla(id){
     var av = document.createElement('div');
     av.className = 'aviso-compu-sin-aprobar'; av.setAttribute('role', 'status');
     av.style.cssText = 'background:#eef2ff;border:1px solid #c7d2fe;border-radius:10px;padding:12px 14px;margin:0 0 14px;font-size:.88rem;color:#3730a3;line-height:1.5;';
-    av.textContent = '🔒 Esta computadora todavía no está aprobada como aparato del centro. Para ver las historias clínicas, aprobala en Mi Centro Médico → Dispositivos autorizados. Si no sos el dueño del centro, pedile que la apruebe.';
+    av.textContent = (_aseOn() ? '🔒 Esta computadora todavía no está aprobada como equipo del centro. Para ver las historias clínicas, aprobala en Administración → Aprobar este equipo.' : '🔒 Esta computadora todavía no está aprobada como aparato del centro. Para ver las historias clínicas, aprobala en Mi Centro Médico → Dispositivos autorizados. Si no sos el dueño del centro, pedile que la apruebe.');
     panel.insertBefore(av, panel.firstChild);
   }catch(e){ console.warn('[catch]', e); }
 }
