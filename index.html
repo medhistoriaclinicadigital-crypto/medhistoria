@@ -20903,16 +20903,10 @@ function _admRender(){
       + (pend === null ? '' : (pend > 0 ? 'Computadoras esperando tu aprobación: <strong>' + pend + '</strong>' : 'No hay computadoras esperando tu aprobación.'))
       + '</div>';
     html += _admTarjeta('📋 Resumen', cuerpo);
-    // 2) Médicos
+    // 2) Médicos (06/12/2026: resumen y botón; la lista completa va en la ventana «Ver médicos»)
     var cm = '';
     if(!medicos){ cm = errTxt; } else {
-      medicos.forEach(function(u){
-        if(!u) return;
-        var rol = (u.id === miCentro.creado_por) ? 'Dueño' : 'Médico';
-        cm += '<div style="padding:7px 0;border-bottom:1px solid var(--g9);font-size:.85rem;color:var(--g3);">👨‍⚕️ <strong>' + escHtml(u.nombre || '(sin nombre)') + '</strong> <span style="color:var(--muted);font-size:.78rem;">' + escHtml(u.email || '') + '</span>'
-          + '<div style="font-size:.76rem;color:var(--muted);margin-top:2px;">' + rol + (compus ? ' · ' + _admEstadoCompu(compus, u.id) : '') + '</div></div>';
-      });
-      cm += _admBoton('Invitar médicos', "showPanel('centro-medico'); setTimeout(function(){ var b = document.getElementById('btn-generar-codigo'); if(b && b.scrollIntoView) b.scrollIntoView({ block: 'center' }); }, 250);");
+      cm = '<div style="font-size:.85rem;color:var(--g3);">Médicos: <strong>' + medicos.length + (lim ? ' de ' + lim : '') + '</strong></div>' + _admBoton('Ver médicos', '_admAbrirMedicos()');
     }
     html += _admTarjeta('👨‍⚕️ Médicos del centro', cm);
     // 3) Computadoras
@@ -20946,6 +20940,74 @@ function _admRender(){
   }).catch(function(e){
     console.warn('[catch]', e);
     cont.innerHTML = '<div style="color:#dc2626;font-size:.85rem;">No se pudo cargar esta parte. Probá de nuevo en un rato.</div>';
+  });
+}
+// 06/12/2026 (10.568, orden de la Dra.: «Ver médicos»): la tarjeta «Médicos del centro» muestra un resumen y un botón; la lista completa (con scroll y buscador si hay más de 8) va en esta ventana. Sin SQL ni funciones nuevas: usa las mismas dos consultas. Sin «Sacar médico» (va en la Baja del médico).
+function _admNormal(s){
+  try{ return String(s == null ? '' : s).normalize('NFD').replace(new RegExp('[' + String.fromCharCode(768) + '-' + String.fromCharCode(879) + ']', 'g'), '').toLowerCase(); }
+  catch(e){ return String(s == null ? '' : s).toLowerCase(); }
+}
+function _admFilaMedico(u, compus){
+  var rol = (u.id === miCentro.creado_por) ? 'Dueño' : 'Médico';
+  return '<div style="padding:7px 0;border-bottom:1px solid var(--g9);font-size:.85rem;color:var(--g3);">👨‍⚕️ <strong>' + escHtml(u.nombre || '(sin nombre)') + '</strong> <span style="color:var(--muted);font-size:.78rem;">' + escHtml(u.email || '') + '</span>'
+    + '<div style="font-size:.76rem;color:var(--muted);margin-top:2px;">' + rol + (compus ? ' · ' + _admEstadoCompu(compus, u.id) : '') + '</div></div>';
+}
+var _admMedicosDatos = null;
+function _admPintarMedicos(){
+  var cont = document.getElementById('adm-medicos-lista');
+  if(!cont || !_admMedicosDatos) return;
+  var inp = document.getElementById('adm-medicos-buscar');
+  var q = _admNormal(inp ? inp.value : '').trim();
+  var filas = _admMedicosDatos.medicos.filter(function(u){ return u && (!q || _admNormal((u.nombre || '') + ' ' + (u.email || '')).indexOf(q) >= 0); });
+  cont.innerHTML = filas.length ? filas.map(function(u){ return _admFilaMedico(u, _admMedicosDatos.compus); }).join('') : '<div style="font-size:.85rem;color:var(--muted);padding:8px 0;">No hay médicos que coincidan.</div>';
+}
+function _admFiltrarMedicos(){ _admPintarMedicos(); }
+function _admMedicosTecla(e){ if(e && e.key === 'Escape') _admCerrarMedicos(); }
+function _admCerrarMedicos(){
+  var ov = document.getElementById('adm-medicos-overlay');
+  if(ov && ov.parentNode) ov.parentNode.removeChild(ov);
+  document.removeEventListener('keydown', _admMedicosTecla);
+  _admMedicosDatos = null;
+}
+function _admInvitarDesdeVentana(){
+  _admCerrarMedicos();
+  showPanel('centro-medico');
+  setTimeout(function(){ var b = document.getElementById('btn-generar-codigo'); if(b && b.scrollIntoView) b.scrollIntoView({ block: 'center' }); }, 250);
+}
+function _admAbrirMedicos(){
+  if(!(miCentro && miCentro.id && esDuenioDeCentro())) return;
+  _admCerrarMedicos();
+  var ov = document.createElement('div');
+  ov.id = 'adm-medicos-overlay';
+  ov.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.45);z-index:9000000;display:flex;align-items:center;justify-content:center;padding:16px;';
+  ov.innerHTML = '<div id="adm-medicos-caja" role="dialog" aria-modal="true" style="background:#fff;border-radius:14px;max-width:560px;width:100%;max-height:85vh;display:flex;flex-direction:column;padding:20px;box-shadow:0 10px 40px rgba(0,0,0,.25);">'
+    + '<div style="font-weight:700;color:var(--g2);font-size:1.05rem;">👨‍⚕️ Médicos del centro</div>'
+    + '<div id="adm-medicos-sub" style="font-size:.8rem;color:var(--muted);margin:2px 0 10px;"></div>'
+    + '<div id="adm-medicos-buscador"></div>'
+    + '<div id="adm-medicos-lista" style="overflow-y:auto;flex:1;min-height:60px;font-size:.85rem;color:var(--muted);">Cargando...</div>'
+    + '<div style="margin-top:14px;display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;">'
+    + '<button id="adm-medicos-invitar" onclick="_admInvitarDesdeVentana()" style="padding:8px 16px;background:linear-gradient(135deg,var(--g5),var(--g4));color:#fff;border:none;border-radius:8px;font-size:.8rem;font-weight:700;cursor:pointer;font-family:\'Outfit\',sans-serif;">Invitar médicos</button>'
+    + '<button id="adm-medicos-cerrar" onclick="_admCerrarMedicos()" style="padding:8px 16px;background:#fff;color:var(--g3);border:1px solid var(--g8);border-radius:8px;font-size:.8rem;font-weight:700;cursor:pointer;font-family:\'Outfit\',sans-serif;">Cerrar</button>'
+    + '</div></div>';
+  ov.addEventListener('click', function(e){ if(e.target === ov) _admCerrarMedicos(); });
+  document.body.appendChild(ov);
+  document.addEventListener('keydown', _admMedicosTecla);
+  Promise.all([sb.rpc('listar_medicos_centro', { p_device_token: _deviceToken() }), sb.rpc('listar_dispositivos_centro')]).then(function(res){
+    if(!document.getElementById('adm-medicos-overlay')) return;
+    var rm = res[0] || {}, rd = res[1] || {};
+    var lista = document.getElementById('adm-medicos-lista');
+    if(rm.error || !rm.data){ if(lista) lista.innerHTML = '<div style="color:#dc2626;font-size:.85rem;">No se pudo cargar esta parte. Probá de nuevo en un rato.</div>'; return; }
+    _admMedicosDatos = { medicos: rm.data, compus: (!rd.error && rd.data) ? rd.data : null };
+    var lim = getLimiteMedicosCentro();
+    var sub = document.getElementById('adm-medicos-sub');
+    if(sub) sub.textContent = 'Médicos: ' + rm.data.length + (lim ? ' de ' + lim : '');
+    var bus = document.getElementById('adm-medicos-buscador');
+    if(bus && rm.data.length > 8) bus.innerHTML = '<input type="text" id="adm-medicos-buscar" placeholder="Buscar por nombre o mail" oninput="_admFiltrarMedicos()" autocomplete="off" style="width:100%;box-sizing:border-box;padding:9px 12px;border:1.5px solid var(--g8);border-radius:8px;font-size:.85rem;margin-bottom:8px;font-family:\'Outfit\',sans-serif;">';
+    _admPintarMedicos();
+  }).catch(function(e){
+    console.warn('[catch]', e);
+    var l2 = document.getElementById('adm-medicos-lista');
+    if(l2) l2.innerHTML = '<div style="color:#dc2626;font-size:.85rem;">No se pudo cargar esta parte. Probá de nuevo en un rato.</div>';
   });
 }
 var _showPanelAdmOrig = showPanel;
