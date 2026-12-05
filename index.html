@@ -20661,6 +20661,324 @@ _tarjetaAviso = function(o){
   }
   return _tarjetaAvisoOpcionBOrig.apply(this, [o].concat([].slice.call(arguments, 1)));
 };
+// 05/12/2026 (10.566, orden escrita de la Dra.: «PROGRAMÁ el paso 2a»): panel «🏛️ Administración» del DUEÑO del centro (sección dentro de su cuenta, sin login aparte) y modo SOLO LECTURA del dueño que NO es médico.
+//  Solo AGREGA (panel nuevo + envoltorios): «Mi Centro Médico» no cambia; el miembro y las cuentas individuales no ven nada nuevo. La regla de solo lectura en el servidor es el archivo SQL 36 (pendiente de que la Dra. lo corra en staging).
+//  Textos aprobados por la Dra. (tabla DG). No hay «Sacar médico» (función Baja del médico) ni «Actividad». Nada de avisos por tope ni mails (eso es 2b).
+function _duenioSoloLectura(){ try{ return !!(miCentro && miCentro.id && esDuenioDeCentro() && usuarioActual && usuarioActual.es_medico === false); }catch(e){ return false; } }
+var _TXT_SOLO_LECTURA = 'Estás en modo solo lectura: tu cuenta administra el centro y no atiende pacientes.';
+var _TXT_BANNER_SOLO_LECTURA = 'Estás en modo solo lectura: podés ver todo el centro, pero no crear ni modificar pacientes, historias, evoluciones ni recetas.';
+// Se instala ahora y otra vez al terminar de cargar la página y al entrar (hay funciones, como finalizarAtencion, que están en un script posterior); no envuelve dos veces.
+function _admInstalarBloqueosSoloLectura(){
+  ['guardarPaciente','guardarExamenFisico','guardarDiagnostico','guardarEvolucion','guardarDesdeHC','generarDocumento','emitirRecetaFirmada','emitirDocumentoFirmado','subirEstudios','eliminarEstudio','guardarTurno','eliminarTurno','nuevaOrden','finalizarAtencion','guardarVideoconsultaSupabase','guardarYEnviarGMeet','iniciarVideollamadaWA','_agAlEscribir','_agGuardar','_agProgramar'].forEach(function(n){
+    var orig = window[n];
+    if(typeof orig !== 'function' || orig.__mhSoloLectura) return;
+    var conCallbacks = (n === 'emitirRecetaFirmada' || n === 'emitirDocumentoFirmado');
+    var silenciosa = (n === '_agAlEscribir' || n === '_agGuardar' || n === '_agProgramar');
+    var w = function(){
+      if(_duenioSoloLectura()){
+        if(!silenciosa){ try{ alert(_TXT_SOLO_LECTURA); }catch(e){ console.warn('[catch]', e); } }
+        if(conCallbacks && typeof arguments[1] === 'function'){ try{ arguments[1](); }catch(e2){ console.warn('[catch]', e2); } }
+        return;
+      }
+      return orig.apply(this, arguments);
+    };
+    w.__mhSoloLectura = true;
+    window[n] = w;
+  });
+}
+_admInstalarBloqueosSoloLectura();
+window.addEventListener('load', function(){ try{ _admInstalarBloqueosSoloLectura(); }catch(e){ console.warn('[catch]', e); } });
+function _admAsegurarDom(){
+  try{
+    var mc = document.getElementById('panel-centro-medico');
+    if(mc && !document.getElementById('panel-administracion')){
+      var p = document.createElement('div');
+      p.className = 'app-panel';
+      p.id = 'panel-administracion';
+      p.innerHTML = '<h2 style="font-family:\'Cormorant Garamond\',serif;font-size:1.6rem;color:var(--g2);margin-bottom:4px;">🏛️ Administración del centro</h2>'
+        + '<p style="color:var(--muted);font-size:.85rem;margin-bottom:16px;line-height:1.6;">Desde acá administrás tu centro. Solo lo ves vos, como dueño.</p>'
+        + '<div id="adm-contenido" style="max-width:720px;"></div>';
+      mc.parentNode.insertBefore(p, mc.nextSibling);
+    }
+    if(!document.getElementById('sb-item-administracion')){
+      var ref = document.querySelector('.sb-item[onclick="showPanel(\'centro-medico\')"]');
+      if(ref){
+        var b = document.createElement('button');
+        b.className = 'sb-item';
+        b.id = 'sb-item-administracion';
+        b.setAttribute('onclick', "showPanel('administracion')");
+        b.style.display = 'none';
+        b.innerHTML = '<span class="sb-icon">🏛️</span><span>Administración</span>';
+        ref.parentNode.insertBefore(b, ref.nextSibling);
+      }
+    }
+    var main = document.querySelector('.app-main');
+    if(main && !document.getElementById('mh-banner-solo-lectura')){
+      var ba = document.createElement('div');
+      ba.id = 'mh-banner-solo-lectura';
+      ba.style.cssText = 'display:none;background:#eef2ff;border:1.5px solid #c7d2fe;color:#3730a3;border-radius:10px;padding:10px 14px;margin:0 0 14px;font-size:.84rem;line-height:1.5;font-weight:600;';
+      ba.textContent = _TXT_BANNER_SOLO_LECTURA;
+      main.insertBefore(ba, main.firstChild);
+    }
+  }catch(e){ console.warn('[catch]', e); }
+}
+function _admActualizarEntrada(){
+  try{
+    _admAsegurarDom();
+    _admInstalarBloqueosSoloLectura();
+    var b = document.getElementById('sb-item-administracion');
+    var esDuenio = false; try{ esDuenio = !!(miCentro && miCentro.id && esDuenioDeCentro()); }catch(e0){ console.warn('[catch]', e0); }
+    if(b) b.style.display = esDuenio ? '' : 'none';
+    var ba = document.getElementById('mh-banner-solo-lectura');
+    if(ba) ba.style.display = _duenioSoloLectura() ? 'block' : 'none';
+    if(!esDuenio){ var pa = document.getElementById('panel-administracion'); if(pa && pa.classList.contains('act')) showPanel('dash'); }
+  }catch(e){ console.warn('[catch]', e); }
+}
+function _admEnPantalla(){ var p = document.getElementById('panel-administracion'); return !!(p && p.classList.contains('act')); }
+function _admTarjeta(titulo, cuerpoHtml){
+  return '<div style="background:#fff;border-radius:14px;border:1.5px solid var(--g9);border-left:4px solid var(--g4);padding:18px 20px;margin-bottom:14px;">'
+    + '<div style="font-weight:700;color:var(--g2);font-size:1rem;margin-bottom:8px;">' + titulo + '</div>' + cuerpoHtml + '</div>';
+}
+function _admBoton(texto, onclick){
+  return '<button onclick="' + onclick + '" style="padding:8px 16px;background:linear-gradient(135deg,var(--g5),var(--g4));color:#fff;border:none;border-radius:8px;font-size:.8rem;font-weight:700;cursor:pointer;font-family:\'Outfit\',sans-serif;margin-top:8px;">' + texto + '</button>';
+}
+function _admPlanTexto(){
+  var plan = ((miCentro && miCentro.plan) || 'trial').toLowerCase();
+  var nombres = { trial: 'Prueba gratuita', chico: 'Centro Chico', mediano: 'Centro Mediano', grande: 'Centro Grande' };
+  var n = nombres[plan] || plan;
+  if(((miCentro && miCentro.plan_estado) || 'activo') !== 'activo') return 'Plan ' + n + ' — pago pendiente de confirmación';
+  return plan === 'trial' ? n : 'Plan ' + n;
+}
+function _admEstadoCompu(lista, medicoId){
+  var mejor = null;
+  (lista || []).forEach(function(d){
+    if(d.medico_id !== medicoId) return;
+    var rank = { aprobado: 3, pendiente: 2, rechazado: 1 }[d.estado] || 0;
+    if(!mejor || rank > mejor.rank) mejor = { rank: rank, estado: d.estado };
+  });
+  if(!mejor) return 'Todavía no registró una computadora';
+  return mejor.estado === 'aprobado' ? 'Computadora aprobada' : (mejor.estado === 'pendiente' ? 'Esperando aprobación' : 'Computadora bloqueada');
+}
+function _admRender(){
+  var cont = document.getElementById('adm-contenido');
+  if(!cont) return;
+  if(!(miCentro && miCentro.id && esDuenioDeCentro())) return;
+  cont.innerHTML = '<div style="font-size:.85rem;color:var(--muted);">Cargando...</div>';
+  var pMed = sb.rpc('listar_medicos_centro', { p_device_token: _deviceToken() });
+  var pDis = sb.rpc('listar_dispositivos_centro');
+  Promise.all([pMed, pDis]).then(function(res){
+    var rm = res[0] || {}, rd = res[1] || {};
+    var errTxt = '<div style="color:#dc2626;font-size:.85rem;">No se pudo cargar esta parte. Probá de nuevo en un rato.</div>';
+    var medicos = (!rm.error && rm.data) ? rm.data : null;
+    var compus = (!rd.error && rd.data) ? rd.data : null;
+    var html = '';
+    // 1) Resumen
+    var pend = compus ? compus.filter(function(d){ return d.estado === 'pendiente'; }).length : null;
+    var lim = getLimiteMedicosCentro();
+    var limPac = getLimiteCentroPacientes();
+    var cuerpo = '<div style="font-size:.85rem;color:var(--g3);line-height:1.9;">'
+      + 'Centro: <strong>' + escHtml(miCentro.nombre || '') + '</strong><br>'
+      + 'Plan: <strong>' + escHtml(_admPlanTexto()) + '</strong><br>'
+      + (medicos ? 'Médicos: <strong>' + medicos.length + (lim ? ' de ' + lim : '') + '</strong><br>' : '')
+      + 'Pacientes: <strong>' + contarPacientesCentro() + ((limPac && isFinite(limPac)) ? ' de ' + limPac : '') + '</strong><br>'
+      + (pend === null ? '' : (pend > 0 ? 'Computadoras esperando tu aprobación: <strong>' + pend + '</strong>' : 'No hay computadoras esperando tu aprobación.'))
+      + '</div>';
+    html += _admTarjeta('📋 Resumen', cuerpo);
+    // 2) Médicos (06/12/2026: resumen y botón; la lista completa va en la ventana «Ver médicos»)
+    var cm = '';
+    if(!medicos){ cm = errTxt; } else {
+      cm = '<div style="font-size:.85rem;color:var(--g3);">Médicos: <strong>' + medicos.length + (lim ? ' de ' + lim : '') + '</strong></div>' + _admBoton('Ver médicos', '_admAbrirMedicos()');
+    }
+    html += _admTarjeta('👨‍⚕️ Médicos del centro', cm);
+    // 3) Computadoras (06/12/2026: resumen y botón; la lista completa va en la ventana «Ver computadoras»)
+    var cc = '<div style="font-size:.78rem;color:var(--muted);margin-bottom:8px;">Aprobá o bloqueá las computadoras desde donde entran tus médicos.</div>';
+    if(!compus){ cc += errTxt; }
+    else if(!compus.length){ cc += '<div style="font-size:.85rem;color:var(--muted);">Todavía no hay computadoras registradas.</div>'; }
+    else { cc += '<div style="font-size:.85rem;color:var(--g3);">' + _admResumenCompus(compus) + '</div>' + _admBoton('Ver computadoras', '_admAbrirCompus()'); }
+    html += _admTarjeta('🔒 Computadoras del centro', cc);
+    // 4) Facturación
+    html += _admTarjeta('💰 Facturación', '<div style="font-size:.85rem;color:var(--g3);">Emití y consultá las facturas de tu centro.</div>' + _admBoton('Ir a Facturación', "showPanel('facturacion')"));
+    // 5) Plan
+    var pagoPend = ((miCentro.plan_estado || 'activo') !== 'activo');
+    html += _admTarjeta('💼 Plan del centro', '<div style="font-size:.85rem;color:var(--g3);">' + escHtml(_admPlanTexto()) + '</div>' + (pagoPend ? _admBoton('Ver datos de transferencia', 'verDatosTransferenciaCentro()') : _admBoton('Mejorar plan', 'abrirMejorarPlan()')));
+    // 6) Nombre
+    html += _admTarjeta('✏️ Nombre del centro', '<div style="font-size:.85rem;color:var(--g3);">' + escHtml(miCentro.nombre || '') + '</div>' + _admBoton('Cambiar nombre', 'editarNombreCentro()'));
+    cont.innerHTML = html;
+  }).catch(function(e){
+    console.warn('[catch]', e);
+    cont.innerHTML = '<div style="color:#dc2626;font-size:.85rem;">No se pudo cargar esta parte. Probá de nuevo en un rato.</div>';
+  });
+}
+// 06/12/2026 (10.568, orden de la Dra.: «Ver médicos»): la tarjeta «Médicos del centro» muestra un resumen y un botón; la lista completa (con scroll y buscador si hay más de 8) va en esta ventana. Sin SQL ni funciones nuevas: usa las mismas dos consultas. Sin «Sacar médico» (va en la Baja del médico).
+function _admNormal(s){
+  try{ return String(s == null ? '' : s).normalize('NFD').replace(new RegExp('[' + String.fromCharCode(768) + '-' + String.fromCharCode(879) + ']', 'g'), '').toLowerCase(); }
+  catch(e){ return String(s == null ? '' : s).toLowerCase(); }
+}
+function _admFilaMedico(u, compus){
+  var rol = (u.id === miCentro.creado_por) ? 'Dueño' : 'Médico';
+  return '<div style="padding:7px 0;border-bottom:1px solid var(--g9);font-size:.85rem;color:var(--g3);">👨‍⚕️ <strong>' + escHtml(u.nombre || '(sin nombre)') + '</strong> <span style="color:var(--muted);font-size:.78rem;">' + escHtml(u.email || '') + '</span>'
+    + '<div style="font-size:.76rem;color:var(--muted);margin-top:2px;">' + rol + (compus ? ' · ' + _admEstadoCompu(compus, u.id) : '') + '</div></div>';
+}
+var _admMedicosDatos = null;
+function _admPintarMedicos(){
+  var cont = document.getElementById('adm-medicos-lista');
+  if(!cont || !_admMedicosDatos) return;
+  var inp = document.getElementById('adm-medicos-buscar');
+  var q = _admNormal(inp ? inp.value : '').trim();
+  var filas = _admMedicosDatos.medicos.filter(function(u){ return u && (!q || _admNormal((u.nombre || '') + ' ' + (u.email || '')).indexOf(q) >= 0); });
+  cont.innerHTML = filas.length ? filas.map(function(u){ return _admFilaMedico(u, _admMedicosDatos.compus); }).join('') : '<div style="font-size:.85rem;color:var(--muted);padding:8px 0;">No hay médicos que coincidan.</div>';
+}
+function _admFiltrarMedicos(){ _admPintarMedicos(); }
+function _admMedicosTecla(e){ if(e && e.key === 'Escape') _admCerrarMedicos(); }
+function _admCerrarMedicos(){
+  var ov = document.getElementById('adm-medicos-overlay');
+  if(ov && ov.parentNode) ov.parentNode.removeChild(ov);
+  document.removeEventListener('keydown', _admMedicosTecla);
+  _admMedicosDatos = null;
+}
+function _admInvitarDesdeVentana(){
+  _admCerrarMedicos();
+  showPanel('centro-medico');
+  setTimeout(function(){ var b = document.getElementById('btn-generar-codigo'); if(b && b.scrollIntoView) b.scrollIntoView({ block: 'center' }); }, 250);
+}
+function _admAbrirMedicos(){
+  if(!(miCentro && miCentro.id && esDuenioDeCentro())) return;
+  _admCerrarMedicos();
+  var ov = document.createElement('div');
+  ov.id = 'adm-medicos-overlay';
+  ov.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.45);z-index:9000000;display:flex;align-items:center;justify-content:center;padding:16px;';
+  ov.innerHTML = '<div id="adm-medicos-caja" role="dialog" aria-modal="true" style="background:#fff;border-radius:14px;max-width:560px;width:100%;max-height:85vh;display:flex;flex-direction:column;padding:20px;box-shadow:0 10px 40px rgba(0,0,0,.25);">'
+    + '<div style="font-weight:700;color:var(--g2);font-size:1.05rem;">👨‍⚕️ Médicos del centro</div>'
+    + '<div id="adm-medicos-sub" style="font-size:.8rem;color:var(--muted);margin:2px 0 10px;"></div>'
+    + '<div id="adm-medicos-buscador"></div>'
+    + '<div id="adm-medicos-lista" style="overflow-y:auto;flex:1;min-height:60px;font-size:.85rem;color:var(--muted);">Cargando...</div>'
+    + '<div style="margin-top:14px;display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;">'
+    + '<button id="adm-medicos-invitar" onclick="_admInvitarDesdeVentana()" style="padding:8px 16px;background:linear-gradient(135deg,var(--g5),var(--g4));color:#fff;border:none;border-radius:8px;font-size:.8rem;font-weight:700;cursor:pointer;font-family:\'Outfit\',sans-serif;">Invitar médicos</button>'
+    + '<button id="adm-medicos-cerrar" onclick="_admCerrarMedicos()" style="padding:8px 16px;background:#fff;color:var(--g3);border:1px solid var(--g8);border-radius:8px;font-size:.8rem;font-weight:700;cursor:pointer;font-family:\'Outfit\',sans-serif;">Cerrar</button>'
+    + '</div></div>';
+  ov.addEventListener('click', function(e){ if(e.target === ov) _admCerrarMedicos(); });
+  document.body.appendChild(ov);
+  document.addEventListener('keydown', _admMedicosTecla);
+  Promise.all([sb.rpc('listar_medicos_centro', { p_device_token: _deviceToken() }), sb.rpc('listar_dispositivos_centro')]).then(function(res){
+    if(!document.getElementById('adm-medicos-overlay')) return;
+    var rm = res[0] || {}, rd = res[1] || {};
+    var lista = document.getElementById('adm-medicos-lista');
+    if(rm.error || !rm.data){ if(lista) lista.innerHTML = '<div style="color:#dc2626;font-size:.85rem;">No se pudo cargar esta parte. Probá de nuevo en un rato.</div>'; return; }
+    _admMedicosDatos = { medicos: rm.data, compus: (!rd.error && rd.data) ? rd.data : null };
+    var lim = getLimiteMedicosCentro();
+    var sub = document.getElementById('adm-medicos-sub');
+    if(sub) sub.textContent = 'Médicos: ' + rm.data.length + (lim ? ' de ' + lim : '');
+    var bus = document.getElementById('adm-medicos-buscador');
+    if(bus && rm.data.length > 8) bus.innerHTML = '<input type="text" id="adm-medicos-buscar" placeholder="Buscar por nombre o mail" oninput="_admFiltrarMedicos()" autocomplete="off" style="width:100%;box-sizing:border-box;padding:9px 12px;border:1.5px solid var(--g8);border-radius:8px;font-size:.85rem;margin-bottom:8px;font-family:\'Outfit\',sans-serif;">';
+    _admPintarMedicos();
+  }).catch(function(e){
+    console.warn('[catch]', e);
+    var l2 = document.getElementById('adm-medicos-lista');
+    if(l2) l2.innerHTML = '<div style="color:#dc2626;font-size:.85rem;">No se pudo cargar esta parte. Probá de nuevo en un rato.</div>';
+  });
+}
+// 06/12/2026 (10.569, orden de la Dra.: «Ver computadoras»): la tarjeta «Computadoras del centro» muestra un resumen y un botón; la lista completa, con los botones Aprobar y Bloquear de siempre, va en esta ventana (buscador si hay más de 8). Sin SQL ni funciones nuevas del servidor: usa la misma consulta y las mismas funciones aprobarDispositivoUI / rechazarDispositivoUI.
+function _admFilaCompu(d){
+  var badges = { pendiente: '⏳ Pendiente', aprobado: '✓ Aprobada', rechazado: '✕ Bloqueada' };
+  var fecha = d.creado_en ? new Date(d.creado_en).toLocaleDateString('es-AR') : '';
+  var esCel = (d.descripcion || '').indexOf('📱') === 0;
+  var bt = '';
+  if(!esCel){
+    if(d.estado === 'pendiente' || d.estado === 'rechazado') bt += '<button onclick="aprobarDispositivoUI(' + d.id + ')" style="padding:5px 12px;background:linear-gradient(135deg,var(--g5),var(--g4));color:#fff;border:none;border-radius:7px;font-size:.75rem;font-weight:700;cursor:pointer;margin-right:6px;font-family:\'Outfit\',sans-serif;">Aprobar</button>';
+    if(d.estado === 'pendiente' || d.estado === 'aprobado') bt += '<button onclick="rechazarDispositivoUI(' + d.id + ')" style="padding:5px 12px;background:#fff;color:#dc2626;border:1px solid #fca5a5;border-radius:7px;font-size:.75rem;font-weight:700;cursor:pointer;font-family:\'Outfit\',sans-serif;">Bloquear</button>';
+  }
+  return '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--g9);flex-wrap:wrap;">'
+    + '<div style="font-size:.82rem;color:var(--g3);">' + escHtml(d.medico_nombre || '') + ' · ' + escHtml(d.descripcion || 'Dispositivo sin descripción') + ' · desde ' + fecha
+    + ' <span style="font-size:.74rem;color:var(--muted);">' + (badges[d.estado] || escHtml(d.estado || '')) + '</span></div><div>' + bt + '</div></div>';
+}
+function _admResumenCompus(lista){
+  var n = lista.length, p = lista.filter(function(d){ return d.estado === 'pendiente'; }).length;
+  return 'Computadoras: ' + n + ' · ' + (p > 0 ? 'esperando aprobación: ' + p : 'ninguna esperando aprobación');
+}
+var _admCompusDatos = null;
+function _admPintarCompus(){
+  var cont = document.getElementById('adm-compus-lista');
+  if(!cont || !_admCompusDatos) return;
+  var inp = document.getElementById('adm-compus-buscar');
+  var q = _admNormal(inp ? inp.value : '').trim();
+  var filas = _admCompusDatos.filter(function(d){ return d && (!q || _admNormal((d.medico_nombre || '') + ' ' + (d.medico_email || '') + ' ' + (d.descripcion || '')).indexOf(q) >= 0); });
+  cont.innerHTML = filas.length ? filas.map(_admFilaCompu).join('') : '<div style="font-size:.85rem;color:var(--muted);padding:8px 0;">No hay computadoras que coincidan.</div>';
+}
+function _admFiltrarCompus(){ _admPintarCompus(); }
+function _admCompusTecla(e){ if(e && e.key === 'Escape') _admCerrarCompus(); }
+function _admCerrarCompus(){
+  var ov = document.getElementById('adm-compus-overlay');
+  if(ov && ov.parentNode) ov.parentNode.removeChild(ov);
+  document.removeEventListener('keydown', _admCompusTecla);
+  _admCompusDatos = null;
+}
+function _admCargarCompus(){
+  return sb.rpc('listar_dispositivos_centro').then(function(rd){
+    if(!document.getElementById('adm-compus-overlay')) return;
+    var lista = document.getElementById('adm-compus-lista');
+    if(!rd || rd.error || !rd.data){ if(lista) lista.innerHTML = '<div style="color:#dc2626;font-size:.85rem;">No se pudo cargar esta parte. Probá de nuevo en un rato.</div>'; return; }
+    _admCompusDatos = rd.data;
+    var sub = document.getElementById('adm-compus-sub');
+    if(sub) sub.textContent = _admResumenCompus(rd.data);
+    var bus = document.getElementById('adm-compus-buscador');
+    if(bus && !document.getElementById('adm-compus-buscar') && rd.data.length > 8) bus.innerHTML = '<input type="text" id="adm-compus-buscar" placeholder="Buscar por médico o computadora" oninput="_admFiltrarCompus()" autocomplete="off" style="width:100%;box-sizing:border-box;padding:9px 12px;border:1.5px solid var(--g8);border-radius:8px;font-size:.85rem;margin-bottom:8px;font-family:\'Outfit\',sans-serif;">';
+    _admPintarCompus();
+  }).catch(function(e){
+    console.warn('[catch]', e);
+    var l2 = document.getElementById('adm-compus-lista');
+    if(l2) l2.innerHTML = '<div style="color:#dc2626;font-size:.85rem;">No se pudo cargar esta parte. Probá de nuevo en un rato.</div>';
+  });
+}
+function _admRefrescarCompus(){ return _admCargarCompus(); }
+function _admAbrirCompus(){
+  if(!(miCentro && miCentro.id && esDuenioDeCentro())) return;
+  _admCerrarCompus();
+  var ov = document.createElement('div');
+  ov.id = 'adm-compus-overlay';
+  ov.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.45);z-index:9000000;display:flex;align-items:center;justify-content:center;padding:16px;';
+  ov.innerHTML = '<div id="adm-compus-caja" role="dialog" aria-modal="true" style="background:#fff;border-radius:14px;max-width:640px;width:100%;max-height:85vh;display:flex;flex-direction:column;padding:20px;box-shadow:0 10px 40px rgba(0,0,0,.25);">'
+    + '<div style="font-weight:700;color:var(--g2);font-size:1.05rem;">🔒 Computadoras del centro</div>'
+    + '<div id="adm-compus-sub" style="font-size:.8rem;color:var(--muted);margin:2px 0 4px;"></div>'
+    + '<div style="font-size:.78rem;color:var(--muted);margin-bottom:8px;">Aprobá o bloqueá las computadoras desde donde entran tus médicos.</div>'
+    + '<div id="adm-compus-buscador"></div>'
+    + '<div id="adm-compus-lista" style="overflow-y:auto;flex:1;min-height:60px;font-size:.85rem;color:var(--muted);">Cargando...</div>'
+    + '<div style="margin-top:14px;display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;">'
+    + '<button id="adm-compus-cerrar" onclick="_admCerrarCompus()" style="padding:8px 16px;background:#fff;color:var(--g3);border:1px solid var(--g8);border-radius:8px;font-size:.8rem;font-weight:700;cursor:pointer;font-family:\'Outfit\',sans-serif;">Cerrar</button>'
+    + '</div></div>';
+  ov.addEventListener('click', function(e){ if(e.target === ov) _admCerrarCompus(); });
+  document.body.appendChild(ov);
+  document.addEventListener('keydown', _admCompusTecla);
+  _admCargarCompus();
+}
+var _showPanelAdmOrig = showPanel;
+showPanel = function(id){
+  if(id === 'administracion'){
+    _admAsegurarDom();
+    var esDuenioAdm = false; try{ esDuenioAdm = !!(miCentro && miCentro.id && esDuenioDeCentro()); }catch(e0){ console.warn('[catch]', e0); }
+    if(!esDuenioAdm) return _showPanelAdmOrig.call(this, 'dash');
+    var r = _showPanelAdmOrig.apply(this, arguments);
+    _admRender();
+    return r;
+  }
+  var r2 = _showPanelAdmOrig.apply(this, arguments);
+  try{
+    if(_duenioSoloLectura() && (id === 'hc' || id === 'recetas' || id === 'derivaciones')){
+      Array.prototype.slice.call(document.querySelectorAll('#panel-' + id + ' textarea')).forEach(function(t){ t.readOnly = true; });
+    }
+  }catch(e1){ console.warn('[catch]', e1); }
+  return r2;
+};
+var _cargarMiCentroAdmOrig = cargarMiCentro;
+cargarMiCentro = function(callback){
+  return _cargarMiCentroAdmOrig.call(this, function(){ _admActualizarEntrada(); if(callback) return callback.apply(this, arguments); });
+};
+var _renderDispositivosCentroAdmOrig = renderDispositivosCentro;
+renderDispositivosCentro = function(){
+  var r = _renderDispositivosCentroAdmOrig.apply(this, arguments);
+  try{ if(_admEnPantalla()) _admRender(); }catch(e){ console.warn('[catch]', e); }
+  try{ if(document.getElementById('adm-compus-overlay')) _admRefrescarCompus(); }catch(e){ console.warn('[catch]', e); }
+  return r;
+};
 // 29/11/2026 (decisión de la Dra., continuación): el aviso «Los recordatorios de turno son un servicio adicional. Para usarlos, adquirí el add-on
 // Recordatorios Automáticos.» no lo ve el médico MIEMBRO que no es dueño: ni el recuadro fijo de arriba de la Agenda ni el aviso al tocar la 🔔 de un turno.
 // Solo visual. Dueño e individuales: igual. (La 🔔 sigue en cada turno; para el miembro, tocarla no muestra nada.)
