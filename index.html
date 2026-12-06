@@ -1131,8 +1131,6 @@ function mhcdRechazarCookies(){
         <option value="Pro" data-precio-opt="pro" data-pre="💊 Pro — ">💊 Pro — U$S 37/mes</option>
         <option value="Premium" data-precio-opt="premium" data-pre="👑 Premium — ">👑 Premium — U$S 47/mes</option>
       </select>
-      <div style="font-size:.72rem;font-weight:700;color:#888;text-transform:uppercase;letter-spacing:.05em;margin:6px 0 4px;">¿Te invitó un Centro Médico?</div>
-      <input id="ml-reg-codigo-centro" type="text" autocomplete="off" placeholder="Código de invitación (opcional)" style="width:100%;padding:10px 14px;margin:4px 0 10px;border:1.5px solid #d1d5db;border-radius:8px;box-sizing:border-box;font-size:.9rem;display:block;outline:none;background:transparent;text-transform:uppercase;">
       <div style="font-size:.72rem;font-weight:700;color:#888;text-transform:uppercase;letter-spacing:.05em;margin:6px 0 4px;">Datos personales</div>
       <input id="ml-reg-nombre" type="text" autocomplete="off" placeholder="Nombre y apellido completo *" style="width:100%;padding:10px 14px;margin:4px 0;border:none;border-bottom:1.5px solid #ddd;box-sizing:border-box;font-size:.9rem;display:block;outline:none;background:transparent;">
       <select id="ml-reg-sexo" style="width:100%;padding:10px 14px;margin:4px 0;border:none;border-bottom:1.5px solid #ddd;box-sizing:border-box;font-size:.9rem;display:block;outline:none;background:transparent;color:#555;">
@@ -1550,11 +1548,7 @@ Solo tenés que completar tus datos y confirmar. Vas a quedar sumado automática
             <div class="ctr-tip">💡 <span><strong>Un código, un médico.</strong> Si sumás a tres personas, generás tres códigos — no hace falta que sea el mismo día ni el mismo turno.</span></div>
             <div class="ctr-aside">
               <div class="ctr-aside-title">¿El médico ya tiene cuenta creada?</div>
-              <p style="margin-bottom:8px;">No necesita el link. Dos formas de sumarlo igual, sin volver a registrarse:</p>
-              <ul>
-                <li>Él mismo entra a su cuenta → <span class="ctr-ui">Mi Centro Médico</span> → pega el código en <span class="ctr-ui">¿Te invitaron a un centro?</span> → <span class="ctr-ui">Sumarme al centro</span>.</li>
-                <li>Vos lo agregás directo por su email, en la sección <span class="ctr-ui">O agregar por mail</span> de tu propio panel, con <span class="ctr-ui">+ Agregar</span> — sin código de por medio.</li>
-              </ul>
+              <p style="margin-bottom:0;">Si el médico ya tiene una cuenta propia, no puede sumarse al centro con ella. Tiene que crear una cuenta nueva del centro, con otro correo, desde tu link.</p>
             </div>
           </div>
         </div>
@@ -4636,7 +4630,7 @@ Solo tenés que completar tus datos y confirmar. Vas a quedar sumado automática
           <button onclick="crearCentroMedico()" style="padding:10px 24px;background:linear-gradient(135deg,var(--g5),var(--g4));color:#fff;border:none;border-radius:10px;font-size:.88rem;font-weight:700;cursor:pointer;font-family:'Outfit',sans-serif;">Crear Centro Médico</button>
           <div style="border-top:1px solid var(--g9);margin-top:20px;padding-top:16px;">
             <div style="font-weight:700;color:var(--g2);font-size:.9rem;margin-bottom:4px;">¿Te invitaron a un centro?</div>
-            <p style="font-size:.8rem;color:var(--muted);line-height:1.6;margin-bottom:10px;">Si un colega te pasó un <strong>código de invitación</strong>, pegalo acá para sumarte a su centro.</p>
+            <p style="font-size:.8rem;color:var(--muted);line-height:1.6;margin-bottom:10px;">Si tu centro te sacó y te mandó un código nuevo, pegalo acá para volver.</p>
             <div style="display:flex;gap:10px;flex-wrap:wrap;">
               <input type="text" id="centro-codigo-unirse" autocomplete="off" placeholder="CENTRO-XXXXXX" style="flex:1;min-width:180px;padding:9px 14px;border:1.5px solid var(--g8);border-radius:8px;font-size:.85rem;font-family:'Outfit',sans-serif;text-transform:uppercase;">
               <button onclick="unirseACentroConCodigo()" style="padding:9px 20px;background:linear-gradient(135deg,var(--g5),var(--g4));color:#fff;border:none;border-radius:8px;font-size:.85rem;font-weight:700;cursor:pointer;font-family:'Outfit',sans-serif;">Sumarme al centro</button>
@@ -8932,6 +8926,16 @@ function confirmarTransferenciaCentro(){
   });
 }
 
+// ══ «Una cuenta individual no puede sumarse a un centro» (06/12/2026, orden de la Dra., CLAUDE.md 10.593) ══
+// El servidor (SQL 45) es quien lo impide; la pantalla solo muestra el cartel. El médico SACADO sí vuelve, solo a su mismo centro.
+// TEXTOS: APROBADOS por la Dra. el 06/12/2026 (scratchpad/diferencias/EG-cuenta-individual-textos-y-pasos.md).
+var _CI_TXT = {
+  individual: "Esta cuenta es individual y no puede sumarse a un centro. Pedile al centro una invitación y creá una cuenta nueva con otro correo.",   // cartel: cuenta individual que intenta sumarse
+  volvio: "Listo. Volviste a {centro}."        // éxito del médico sacado que vuelve ({centro})
+};
+function _ciAvisoIndividual(){ _tarjetaAviso({ icono: 'ℹ️', titulo: _CI_TXT.individual, parrafos: [] }); }
+function _ciAvisoVolvio(centro){ _tarjetaAviso({ icono: '✅', titulo: String(_CI_TXT.volvio).replace(/\{centro\}/g, centro || ''), parrafos: [] }); }
+
 // Un médico que YA tiene cuenta y recibió un código de invitación puede
 // sumarse solo a un centro desde acá — mismo RPC que usa el alta con código.
 // El campo solo se muestra cuando el médico no pertenece a ningún centro
@@ -8948,9 +8952,10 @@ function unirseACentroConCodigo(){
       alert(r.error.code === 'P0001' ? ('⚠️ '+r.error.message) : '❌ Hubo un problema al canjear el código. Probá de nuevo en unos segundos.');
       return;
     }
+    if(r.data && r.data.length > 0 && !r.data[0].centro_id && r.data[0].centro_nombre === 'CUENTA_INDIVIDUAL'){ _ciAvisoIndividual(); return; }   // 06/12/2026: lo dice el servidor (SQL 45)
     if(r.data && r.data.length > 0 && r.data[0].centro_id){
       if(inp) inp.value = '';
-      alert('✅ ¡Listo! Te sumaste al Centro Médico "'+r.data[0].centro_nombre+'".');
+      _ciAvisoVolvio(r.data[0].centro_nombre);
       try{ cargarMiCentro(function(){ sincronizarPacientesSupabase(); renderCentroMedico(); }); }catch(e){ console.warn('[catch]', e); }
     } else {
       alert('⚠️ El código no es válido o ya fue usado. Pedile a tu centro que te genere uno nuevo.');
@@ -9126,6 +9131,7 @@ function agregarMedicoACentro(){
   // centro_medicos_usuarios y esas dos cosas no se chequeaban).
   sb.rpc('agregar_medico_a_centro', { p_email: email }).then(function(r){
     if(r.error){
+      if(/CUENTA_INDIVIDUAL/.test(String(r.error.message || ''))){ _ciAvisoIndividual(); return; }   // 06/12/2026: lo dice el servidor (SQL 45)
       alert(r.error.code === 'P0001' ? ('⚠️ '+r.error.message) : '❌ Hubo un problema al agregarlo. Probá de nuevo.');
       if(r.error.code !== 'P0001') console.error('Error agregando medico:', r.error);
       return;
