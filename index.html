@@ -842,13 +842,7 @@ document.addEventListener('DOMContentLoaded', function(){
     var paramsUrl = new URLSearchParams(window.location.search);
     var codigoUrl = paramsUrl.get('codigo');
     if(codigoUrl){
-      setTimeout(function(){
-        abrirRegistro();
-        setTimeout(function(){
-          var cInp = document.getElementById('ml-reg-codigo-centro');
-          if(cInp) cInp.value = codigoUrl.toUpperCase();
-        }, 150);
-      }, 200);
+      setTimeout(function(){ _inviAbrir(codigoUrl); }, 200);   // 06/12/2026: formulario PROPIO del médico invitado (el formulario gratuito no se toca)
     }
   }catch(eCodigo){ console.error('Error leyendo código de invitación de la URL:', eCodigo); }
   
@@ -1115,8 +1109,6 @@ function mhcdRechazarCookies(){
         <option value="Pro">💊 Pro — U$S 37/mes</option>
         <option value="Premium">👑 Premium — U$S 47/mes</option>
       </select>
-      <div style="font-size:.72rem;font-weight:700;color:#888;text-transform:uppercase;letter-spacing:.05em;margin:6px 0 4px;">¿Te invitó un Centro Médico?</div>
-      <input id="ml-reg-codigo-centro" type="text" autocomplete="off" placeholder="Código de invitación (opcional)" style="width:100%;padding:10px 14px;margin:4px 0 10px;border:1.5px solid #d1d5db;border-radius:8px;box-sizing:border-box;font-size:.9rem;display:block;outline:none;background:transparent;text-transform:uppercase;">
       <div style="font-size:.72rem;font-weight:700;color:#888;text-transform:uppercase;letter-spacing:.05em;margin:6px 0 4px;">Datos personales</div>
       <input id="ml-reg-nombre" type="text" autocomplete="off" placeholder="Nombre y apellido completo *" style="width:100%;padding:10px 14px;margin:4px 0;border:none;border-bottom:1.5px solid #ddd;box-sizing:border-box;font-size:.9rem;display:block;outline:none;background:transparent;">
       <select id="ml-reg-sexo" style="width:100%;padding:10px 14px;margin:4px 0;border:none;border-bottom:1.5px solid #ddd;box-sizing:border-box;font-size:.9rem;display:block;outline:none;background:transparent;color:#555;">
@@ -1534,11 +1526,7 @@ Solo tenés que completar tus datos y confirmar. Vas a quedar sumado automática
             <div class="ctr-tip">💡 <span><strong>Un código, un médico.</strong> Si sumás a tres personas, generás tres códigos — no hace falta que sea el mismo día ni el mismo turno.</span></div>
             <div class="ctr-aside">
               <div class="ctr-aside-title">¿El médico ya tiene cuenta creada?</div>
-              <p style="margin-bottom:8px;">No necesita el link. Dos formas de sumarlo igual, sin volver a registrarse:</p>
-              <ul>
-                <li>Él mismo entra a su cuenta → <span class="ctr-ui">Mi Centro Médico</span> → pega el código en <span class="ctr-ui">¿Te invitaron a un centro?</span> → <span class="ctr-ui">Sumarme al centro</span>.</li>
-                <li>Vos lo agregás directo por su email, en la sección <span class="ctr-ui">O agregar por mail</span> de tu propio panel, con <span class="ctr-ui">+ Agregar</span> — sin código de por medio.</li>
-              </ul>
+              <p style="margin-bottom:0;">Si el médico ya tiene una cuenta propia, no puede sumarse al centro con ella. Tiene que crear una cuenta nueva del centro, con otro correo, desde tu link.</p>
             </div>
           </div>
         </div>
@@ -4638,7 +4626,7 @@ Solo tenés que completar tus datos y confirmar. Vas a quedar sumado automática
           <button onclick="crearCentroMedico()" style="padding:10px 24px;background:linear-gradient(135deg,var(--g5),var(--g4));color:#fff;border:none;border-radius:10px;font-size:.88rem;font-weight:700;cursor:pointer;font-family:'Outfit',sans-serif;">Crear Centro Médico</button>
           <div style="border-top:1px solid var(--g9);margin-top:20px;padding-top:16px;">
             <div style="font-weight:700;color:var(--g2);font-size:.9rem;margin-bottom:4px;">¿Te invitaron a un centro?</div>
-            <p style="font-size:.8rem;color:var(--muted);line-height:1.6;margin-bottom:10px;">Si un colega te pasó un <strong>código de invitación</strong>, pegalo acá para sumarte a su centro.</p>
+            <p style="font-size:.8rem;color:var(--muted);line-height:1.6;margin-bottom:10px;">Si tu centro te sacó y te mandó un código nuevo, pegalo acá para volver.</p>
             <div style="display:flex;gap:10px;flex-wrap:wrap;">
               <input type="text" id="centro-codigo-unirse" autocomplete="off" placeholder="CENTRO-XXXXXX" style="flex:1;min-width:180px;padding:9px 14px;border:1.5px solid var(--g8);border-radius:8px;font-size:.85rem;font-family:'Outfit',sans-serif;text-transform:uppercase;">
               <button onclick="unirseACentroConCodigo()" style="padding:9px 20px;background:linear-gradient(135deg,var(--g5),var(--g4));color:#fff;border:none;border-radius:8px;font-size:.85rem;font-weight:700;cursor:pointer;font-family:'Outfit',sans-serif;">Sumarme al centro</button>
@@ -8934,6 +8922,16 @@ function confirmarTransferenciaCentro(){
   });
 }
 
+// ══ «Una cuenta individual no puede sumarse a un centro» (06/12/2026, orden de la Dra., CLAUDE.md 10.593) ══
+// El servidor (SQL 45) es quien lo impide; la pantalla solo muestra el cartel. El médico SACADO sí vuelve, solo a su mismo centro.
+// TEXTOS: APROBADOS por la Dra. el 06/12/2026 (scratchpad/diferencias/EG-cuenta-individual-textos-y-pasos.md).
+var _CI_TXT = {
+  individual: "Esta cuenta es individual y no puede sumarse a un centro. Pedile al centro una invitación y creá una cuenta nueva con otro correo.",   // cartel: cuenta individual que intenta sumarse
+  volvio: "Listo. Volviste a {centro}."        // éxito del médico sacado que vuelve ({centro})
+};
+function _ciAvisoIndividual(){ _tarjetaAviso({ icono: 'ℹ️', titulo: _CI_TXT.individual, parrafos: [] }); }
+function _ciAvisoVolvio(centro){ _tarjetaAviso({ icono: '✅', titulo: String(_CI_TXT.volvio).replace(/\{centro\}/g, centro || ''), parrafos: [] }); }
+
 // Un médico que YA tiene cuenta y recibió un código de invitación puede
 // sumarse solo a un centro desde acá — mismo RPC que usa el alta con código.
 // El campo solo se muestra cuando el médico no pertenece a ningún centro
@@ -8950,9 +8948,10 @@ function unirseACentroConCodigo(){
       alert(r.error.code === 'P0001' ? ('⚠️ '+r.error.message) : '❌ Hubo un problema al canjear el código. Probá de nuevo en unos segundos.');
       return;
     }
+    if(r.data && r.data.length > 0 && !r.data[0].centro_id && r.data[0].centro_nombre === 'CUENTA_INDIVIDUAL'){ _ciAvisoIndividual(); return; }   // 06/12/2026: lo dice el servidor (SQL 45)
     if(r.data && r.data.length > 0 && r.data[0].centro_id){
       if(inp) inp.value = '';
-      alert('✅ ¡Listo! Te sumaste al Centro Médico "'+r.data[0].centro_nombre+'".');
+      _ciAvisoVolvio(r.data[0].centro_nombre);
       try{ cargarMiCentro(function(){ sincronizarPacientesSupabase(); renderCentroMedico(); }); }catch(e){ console.warn('[catch]', e); }
     } else {
       alert('⚠️ El código no es válido o ya fue usado. Pedile a tu centro que te genere uno nuevo.');
@@ -9128,6 +9127,7 @@ function agregarMedicoACentro(){
   // centro_medicos_usuarios y esas dos cosas no se chequeaban).
   sb.rpc('agregar_medico_a_centro', { p_email: email }).then(function(r){
     if(r.error){
+      if(/CUENTA_INDIVIDUAL/.test(String(r.error.message || ''))){ _ciAvisoIndividual(); return; }   // 06/12/2026: lo dice el servidor (SQL 45)
       alert(r.error.code === 'P0001' ? ('⚠️ '+r.error.message) : '❌ Hubo un problema al agregarlo. Probá de nuevo.');
       if(r.error.code !== 'P0001') console.error('Error agregando medico:', r.error);
       return;
@@ -9168,12 +9168,12 @@ function enviarCodigoWhatsApp(){
   var telInp = document.getElementById('centro-codigo-tel');
   var tel = telInp ? _waNumero(telInp.value) : '';
   if(!tel){ alert('Ingresá el WhatsApp del médico.'); return; }
+  try{ sb.rpc('guardar_telefono_invitacion', { p_codigo: _ultimoCodigoInvitacion, p_telefono: tel }).then(function(){}, function(){}); }catch(eTelInv){ console.warn('[catch]', eTelInv); }   // 06/12/2026: queda guardado para precargarlo en el formulario del médico
   var nombreCentro = miCentro ? miCentro.nombre : 'nuestro centro';
   var linkDirecto = 'https://medhistoriaclinicaonline.com/?codigo='+encodeURIComponent(_ultimoCodigoInvitacion);
   var msg = '👋 ¡Hola! Te invitamos a sumarte a *'+nombreCentro+'* en MedHistoriaClinicaOnline.\n\n'
-    + 'Tocá este link para crear tu cuenta gratis — te va a aparecer el formulario de registro con tu código de invitación ya cargado:\n\n'
-    + linkDirecto + '\n\n'
-    + 'Solo tenés que completar tus datos y confirmar. Vas a quedar sumado automáticamente al centro, con tu propio usuario y contraseña.';
+    + 'Tocá este link para crear tu cuenta:\n\n' + linkDirecto + '\n\n'
+    + 'Completá tus datos y elegí tu contraseña. Vas a quedar sumado al centro. Para trabajar, usá una computadora o tablet del centro.';
   _wappBypassAddon = true;
   window.open('https://api.whatsapp.com/send?phone='+tel+'&text='+encodeURIComponent(msg), '_blank');
 }
@@ -22318,6 +22318,161 @@ function calcularIMC(){
     imcEl.value = '';
     imcEl.placeholder = 'Auto';
   }
+}
+
+// ══ «REGISTRO DEL MÉDICO INVITADO» (06/12/2026, orden de la Dra., CLAUDE.md 10.590) ══
+// Formulario PROPIO que abre el link ?codigo=CENTRO-XXXXXX. El formulario gratuito (mlRegistrar) NO se toca. Todo pasa por la función de servidor
+// «registro-medico-invitado» (opción B): revisa el código, controla el tope de médicos del plan, crea la cuenta ya confirmada y la suma al centro. Código malo = no se crea nada.
+// TEXTOS: APROBADOS por la Dra. el 06/12/2026 (scratchpad/diferencias/EE-registro-medico-invitado-textos.md; 9 y 10 sacados, 17 cambiado, 25 agregado).
+var _INVI_TXT = {
+  subtitulo: "Te invitó a sumarte como médico.",      // debajo del nombre del centro
+  titulo: "Creá tu cuenta",         // título del formulario
+  secDatos: "Tus datos",       // sección 1
+  secAcceso: "Tu acceso",      // sección 2
+  tel: "WhatsApp *",            // campo WhatsApp (obligatorio)
+  telAyuda: "Lo usamos para comunicarnos con vos.",       // ayuda debajo del WhatsApp
+  boton: "Crear mi cuenta",          // botón
+  vencida: "Esta invitación venció. Pedile a {centro} que te mande una nueva.",
+  usada: "Esta invitación ya se usó. Pedile a {centro} que te mande una nueva.",
+  noExiste: "Este link no es válido. Revisá que esté completo o pedile otro a tu centro.",
+  noRevisar: "No pudimos revisar la invitación. Probá de nuevo en un rato.",
+  lleno: "{centro} no tiene lugar para más médicos. Avisale al dueño del centro.",
+  limite: "Hiciste demasiados intentos. Esperá unos minutos y probá de nuevo.",
+  correo: "No pudimos crear la cuenta con ese correo. Usá un correo distinto al de cualquier otra cuenta tuya de MedHistoria.",
+  emailAyuda: "Este correo es tu usuario para entrar. Tiene que ser distinto al de cualquier otra cuenta tuya de MedHistoria.",          // texto 25, debajo del correo
+  faltaTel: "Escribí tu WhatsApp para poder comunicarnos con vos.",
+  falla: "No se pudo terminar. Probá de nuevo en un rato.",
+  exito: "Listo, {nombre}. Ya sos parte de {centro}.",               // entró: computadora aprobada
+  exitoSinAprobar: "Tu cuenta está lista. El dueño de {centro} tiene que aprobar esta computadora. Después entrá con tu correo y tu contraseña.",     // cuenta creada, computadora sin aprobar
+  exitoCelular: "Tu cuenta está lista. Entrá desde una computadora o tablet del centro con tu correo y tu contraseña.",        // cuenta creada, abierto desde un celular
+  exitoSinEntrar: "Tu cuenta está lista. Ingresá con tu correo y tu contraseña."       // cuenta creada, pero no se pudo entrar sola
+};
+var _inviCodigo = '', _inviCentro = '', _inviEnCurso = false;
+function _inviT(k, o){
+  o = o || {};
+  return String(_INVI_TXT[k]).replace(/\{centro\}/g, o.centro != null ? o.centro : _inviCentro).replace(/\{nombre\}/g, o.nombre || '');
+}
+function _inviCerrar(){ var ov = document.getElementById('invi-overlay'); if(ov) ov.remove(); }
+function _inviCartel(k, o, cerrar){
+  var d = { icono: (o && o.icono) || 'ℹ️', titulo: _inviT(k, o), parrafos: [] };
+  if(cerrar) d.botones = [{ texto: 'Aceptar', accion: _inviCerrar }];
+  _tarjetaAvisoArriba(d);
+}
+// Pedido a la función de servidor. Siempre devuelve un objeto { ok, codigo, ... }; si no hay red, codigo 'red'.
+function _inviLlamar(body){
+  return Promise.resolve(sb.functions.invoke('registro-medico-invitado', { body: body })).then(function(r){
+    if(r && r.error){ console.warn('[invitado]', r.error); return { ok: false, codigo: 'red' }; }
+    return (r && r.data) || { ok: false, codigo: 'red' };
+  }, function(e){ console.warn('[invitado]', e); return { ok: false, codigo: 'red' }; });
+}
+function _inviClave(codigo, momento){
+  if(codigo === 'vencida') return 'vencida';
+  if(codigo === 'usada') return 'usada';
+  if(codigo === 'no_existe') return 'noExiste';
+  if(codigo === 'lleno') return 'lleno';
+  if(codigo === 'limite') return 'limite';
+  if(codigo === 'correo') return 'correo';
+  if(momento === 'consulta') return 'noRevisar';
+  return 'falla';
+}
+function _inviAbrir(codigo){
+  _inviCodigo = String(codigo || '').trim().toUpperCase();
+  _inviLlamar({ accion: 'consultar', codigo: _inviCodigo }).then(function(r){
+    if(!r.ok){ _inviCartel(_inviClave(r.codigo, 'consulta'), { centro: r.centro_nombre || '' }, true); return; }
+    _inviCentro = r.centro_nombre || '';
+    _inviPintar(r.telefono || '');
+  });
+}
+function _inviCampo(id, tipo, ph, extra){
+  return '<input id="' + id + '" type="' + tipo + '" autocomplete="' + ((extra && extra.ac) || 'off') + '" placeholder="' + escHtml(ph) + '" style="width:100%;padding:10px 14px;margin:4px 0;border:none;border-bottom:1.5px solid #ddd;box-sizing:border-box;font-size:.9rem;display:block;outline:none;background:transparent;' + ((extra && extra.css) || '') + '">';
+}
+function _inviPintar(telefono){
+  _inviCerrar();
+  var ov = document.createElement('div');
+  ov.id = 'invi-overlay';
+  ov.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(4,20,8,0.88);z-index:999999;backdrop-filter:blur(8px);overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;align-items:flex-start;justify-content:center;padding:20px 12px;box-sizing:border-box;';
+  var sec = function(t){ return '<div style="font-size:.72rem;font-weight:700;color:#888;text-transform:uppercase;letter-spacing:.05em;margin:12px 0 4px;">' + escHtml(t) + '</div>'; };
+  var ojo = function(id){ return '<button type="button" onclick="togglePass(\'' + id + '\',this)" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:1.1rem;color:#aaa;padding:4px;"><span style="position:relative;display:inline-block;font-size:1.1rem;">👁<span style="position:absolute;left:0;top:50%;transform:translateY(-50%) rotate(-45deg);width:100%;height:2px;background:#888;display:block;border-radius:2px;"></span></span></button>'; };
+  ov.innerHTML = '<div id="invi-card" role="dialog" aria-modal="true" style="background:#fff;border-radius:16px;max-width:440px;width:100%;padding:26px 24px;box-shadow:0 30px 80px rgba(0,0,0,.3);font-family:\'Outfit\',sans-serif;">'
+    + '<div id="invi-centro" style="font-family:\'Cormorant Garamond\',Georgia,serif;font-size:1.6rem;font-weight:700;color:#145a32;text-align:center;overflow-wrap:anywhere;line-height:1.2;">' + escHtml(_inviCentro) + '</div>'
+    + '<div id="invi-subtitulo" style="text-align:center;color:#5a7362;font-size:.9rem;margin:4px 0 14px;">' + escHtml(_inviT('subtitulo')) + '</div>'
+    + '<div id="invi-titulo" style="font-weight:700;color:#042b10;font-size:1.05rem;text-align:center;margin-bottom:4px;">' + escHtml(_inviT('titulo')) + '</div>'
+    + sec(_inviT('secDatos'))
+    + _inviCampo('invi-nombre', 'text', 'Nombre y apellido completo *')
+    + '<select id="invi-sexo" style="width:100%;padding:10px 14px;margin:4px 0;border:none;border-bottom:1.5px solid #ddd;box-sizing:border-box;font-size:.9rem;display:block;outline:none;background:transparent;color:#555;"><option value="">Sexo *</option><option value="M">Masculino (Dr.)</option><option value="F">Femenino (Dra.)</option></select>'
+    + _inviCampo('invi-mn', 'text', 'M.N. (Matrícula Nacional)')
+    + _inviCampo('invi-mp', 'text', 'M.P. (Matrícula Provincial, opcional)')
+    + _inviCampo('invi-esp', 'text', 'Especialidad médica *')
+    + _inviCampo('invi-tel', 'tel', _inviT('tel'), { ac: 'tel' })
+    + '<div id="invi-tel-ayuda" style="font-size:.74rem;color:#777;margin:0 0 2px 2px;">' + escHtml(_inviT('telAyuda')) + '</div>'
+    + sec(_inviT('secAcceso'))
+    + _inviCampo('invi-email', 'email', 'Correo electrónico * (es tu usuario)', { ac: 'username' })
+    + '<div id="invi-email-ayuda" style="font-size:.74rem;color:#777;margin:0 0 2px 2px;">' + escHtml(_inviT('emailAyuda')) + '</div>'
+    + '<div style="position:relative;">' + _inviCampo('invi-pass', 'password', 'Contraseña (mín. 8 caracteres) *', { ac: 'new-password', css: 'padding-right:40px;' }) + ojo('invi-pass') + '</div>'
+    + '<div style="position:relative;">' + _inviCampo('invi-pass2', 'password', 'Confirmar contraseña *', { ac: 'new-password', css: 'padding-right:40px;' }) + ojo('invi-pass2') + '</div>'
+    + '<label style="display:flex;align-items:flex-start;gap:8px;font-size:.78rem;color:#666;margin:10px 0 4px;cursor:pointer;"><input type="checkbox" id="invi-acepto" style="margin-top:2px;flex-shrink:0;accent-color:#22a050;width:16px;height:16px;">'
+    + '<span>Acepto los <a href="#" onclick="document.getElementById(\'terminosOverlay\').style.display=\'block\';document.getElementById(\'seccion-tyc\').style.display=\'block\';document.getElementById(\'seccion-privacidad\').style.display=\'none\';document.getElementById(\'seccion-cookies\').style.display=\'none\';return false;" style="color:#22a050;font-weight:700;">Términos y Condiciones</a>, la <a href="#" onclick="document.getElementById(\'terminosOverlay\').style.display=\'block\';document.getElementById(\'seccion-tyc\').style.display=\'none\';document.getElementById(\'seccion-privacidad\').style.display=\'block\';document.getElementById(\'seccion-cookies\').style.display=\'none\';return false;" style="color:#22a050;font-weight:700;">Política de Privacidad</a> y la <a href="#" onclick="document.getElementById(\'terminosOverlay\').style.display=\'block\';document.getElementById(\'seccion-tyc\').style.display=\'none\';document.getElementById(\'seccion-privacidad\').style.display=\'none\';document.getElementById(\'seccion-cookies\').style.display=\'block\';return false;" style="color:#22a050;font-weight:700;">Política de Cookies</a> (Ley 25.326)</span></label>'
+    + '<button id="invi-boton" type="button" onclick="_inviEnviar()" style="width:100%;padding:13px;margin-top:12px;background:linear-gradient(135deg,#22a050,#145a32);color:white;border:none;border-radius:8px;font-size:.95rem;font-weight:700;cursor:pointer;">' + escHtml(_inviT('boton')) + '</button>'
+    + '</div>';
+  document.body.appendChild(ov);
+  var t = document.getElementById('invi-tel'); if(t && telefono) t.value = telefono;
+}
+function _inviEnviar(){
+  if(_inviEnCurso) return;
+  var v = function(id){ return ((document.getElementById(id) || {}).value || '').trim(); };
+  var nombre = v('invi-nombre'), sexo = v('invi-sexo'), mn = v('invi-mn'), mp = v('invi-mp'), esp = v('invi-esp'), tel = v('invi-tel'), email = v('invi-email');
+  var pass = ((document.getElementById('invi-pass') || {}).value || ''), pass2 = ((document.getElementById('invi-pass2') || {}).value || '');
+  var chk = document.getElementById('invi-acepto');
+  if(!nombre){ alert('Ingresá tu nombre completo.'); return; }
+  if(!sexo){ alert('Seleccioná tu sexo.'); return; }
+  if(!mn && !mp){ alert('Ingresá al menos una matrícula (M.N. o M.P.).'); return; }
+  if(!esp){ alert('Ingresá tu especialidad.'); return; }
+  if(tel.replace(/[^0-9]/g, '').length < 8){ _inviCartel('faltaTel', { icono: '📱' }, false); return; }
+  if(!email){ alert('Ingresá tu email.'); return; }
+  if(!pass || pass.length < 8){ alert('La contraseña debe tener al menos 8 caracteres.'); return; }
+  if(pass !== pass2){ alert('Las contraseñas no coinciden.'); return; }
+  if(!chk || !chk.checked){ alert('Tenés que aceptar los Términos y Condiciones, la Política de Privacidad y la Política de Cookies para crear tu cuenta.'); return; }
+  _inviEnCurso = true;
+  var btn = document.getElementById('invi-boton'); if(btn) btn.disabled = true;
+  var libre = function(){ _inviEnCurso = false; if(btn) btn.disabled = false; };
+  _inviLlamar({ accion: 'registrar', codigo: _inviCodigo, nombre: nombre, sexo: sexo, mn: mn, mp: mp, especialidad: esp, telefono: tel, email: email, password: pass }).then(function(r){
+    if(!r.ok){
+      libre();
+      if(r.codigo === 'duplicado'){ _avisoProfesionalDuplicado({ message: 'cuenta individual con ' + (r.por === 'dni' ? 'ese DNI' : 'esa matrícula') }); return; }
+      var k = _inviClave(r.codigo, 'registro');
+      // Con la invitación ya inservible, no hay nada más que hacer en el formulario: se cierra al aceptar.
+      _inviCartel(k, { centro: r.centro_nombre || _inviCentro, icono: k === 'correo' ? '✉️' : 'ℹ️' }, (k === 'vencida' || k === 'usada' || k === 'noExiste' || k === 'lleno'));
+      return;
+    }
+    _inviEntrar(email, pass, nombre, r.centro_nombre || _inviCentro, libre);
+  });
+}
+// La cuenta ya existe: se ingresa con el mismo camino que el ingreso común (equipo del centro y celulares incluidos).
+function _inviEntrar(email, pass, nombre, centro, libre){
+  var nom = nombreConTitulo({ nombre: nombre, sexo: ((document.getElementById('invi-sexo') || {}).value || '') });
+  window._reingresoCancelado = true;
+  sb.auth.signInWithPassword({ email: email, password: pass }).then(function(r){
+    libre();
+    if(r.error || !r.data || !r.data.user){ _inviCerrar(); _inviCartel('exitoSinEntrar', { icono: '✅', centro: centro, nombre: nom }, false); return; }
+    var authId = r.data.user.id;
+    try{ registrarAceptacionLegal(); }catch(eLeg){ console.warn('[catch]', eLeg); }
+    try{
+      var _env = function(p){ try{ Promise.resolve(p).catch(function(eM){ console.log('EmailJS error:', eM); }); }catch(eM2){ console.log('EmailJS error:', eM2); } };
+      _env(emailjs.send('service_3cprmeh', 'template_qv3i2jf', { name: nombre, email: email }));
+      _env(emailjs.send('service_3cprmeh', 'template_qv3i2jf', { name: '🔔 NUEVO MÉDICO INVITADO — ' + nombre, email: 'medhistoriaclinicaonline@gmail.com',
+        message: '🔔 NUEVO MÉDICO INVITADO\n\nCentro: ' + centro + '\nNombre: ' + nombre + '\nEmail: ' + email + '\nFecha de registro: ' + new Date().toLocaleDateString('es-AR') }));
+    }catch(eMail){ console.log('EmailJS error:', eMail); }
+    sb.rpc('verificar_dispositivo', { p_device_token: _deviceToken(), p_descripcion: _descripcionDispositivo() }).then(function(rDisp){
+      var d = (rDisp && !rDisp.error && rDisp.data && rDisp.data[0]) || { permitido: false, estado: 'error' };
+      if(d.estado === 'celular'){ try{ sb.auth.signOut({ scope: 'local' }); }catch(e1){ console.warn('[catch]', e1); } _inviCerrar(); _inviCartel('exitoCelular', { icono: '✅', centro: centro, nombre: nom }, false); return; }
+      if(!d.permitido){ try{ sb.auth.signOut({ scope: 'local' }); }catch(e2){ console.warn('[catch]', e2); } _inviCerrar(); _inviCartel('exitoSinAprobar', { icono: '✅', centro: centro, nombre: nom }, false); return; }
+      window._mhEstadoAparato = _dnpEstadoEfectivo(d.estado);
+      window._mhAvisoDuenoSinAprobar = (window._mhEstadoAparato === 'dueno_sin_aprobar');
+      _inviCerrar();
+      continuarLoginTrasDispositivo(authId, email);
+      setTimeout(function(){ _inviCartel('exito', { icono: '✅', centro: centro, nombre: nom }, false); }, 600);
+    });
+  });
 }
 
 function mlRegistrar(){
