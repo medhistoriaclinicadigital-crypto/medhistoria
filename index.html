@@ -4710,6 +4710,7 @@ Solo tenés que completar tus datos y confirmar. Vas a quedar sumado automática
     <button class="mob-more-btn" onclick="showPanelMob('ia',null);toggleMore()"><span class="mi">🤖</span>IA</button>
     <button class="mob-more-btn" onclick="showPanelMob('reportes',null);toggleMore()"><span class="mi">📊</span>Reportes</button>
 
+    <button class="mob-more-btn" id="mob-more-administracion" style="display:none;" onclick="showPanel('administracion');toggleMore()"><span class="mi">🏛️</span>Administración</button>
     <button class="mob-more-btn" onclick="cerrarApp();toggleMore()" style="border-color:rgba(200,50,50,.3);color:#f88;"><span class="mi">🚪</span>Cerrar sesión</button>
   </div>
 
@@ -8652,7 +8653,7 @@ function aprobarDispositivoUI(id){
 }
 
 function rechazarDispositivoUI(id, _c){
-  if(_c !== _MH_OK){ _mhConfirmar('¿Seguro que querés bloquear el acceso desde este dispositivo?', function(ok){ if(ok) rechazarDispositivoUI(id, _MH_OK); }); return; }
+  if(_c !== _MH_OK){ _mhConfirmar(_DNP_TXT.avisoBloquear, function(ok){ if(ok) rechazarDispositivoUI(id, _MH_OK); }); return; }
   sb.rpc('rechazar_dispositivo', {p_dispositivo_id: id}).then(function(r){
     if(r.error || !r.data){ alert('No se pudo actualizar el dispositivo.'); console.error('Error rechazando dispositivo:', r.error); return; }
     renderDispositivosCentro();
@@ -18245,17 +18246,19 @@ function _trasCambioDeAparato(){
     var d = (r && !r.error && r.data) ? (Array.isArray(r.data) ? r.data[0] : r.data) : null;
     if(!d || !d.estado) return null;
     var antes = window._mhEstadoAparato || null;
-    window._mhEstadoAparato = d.estado;
-    if(d.estado === antes) return d.estado;
-    if(d.estado === 'aprobado'){
+    var efectivo = _dnpEstadoEfectivo(d.estado);
+    window._mhEstadoAparato = efectivo;
+    try{ if(typeof _admEnPantalla === 'function' && _admEnPantalla()) _admRender(); }catch(eAd){ console.warn('[catch]', eAd); }
+    if(efectivo === antes) return efectivo;
+    if(efectivo === 'aprobado'){
       _cerrarAvisoDuenoSinAprobar();
       try{ sincronizarPacientesSupabase(); }catch(e){ console.warn('[catch]', e); }
       try{ sincronizarEvolucionesSupabase(); }catch(e){ console.warn('[catch]', e); }
-    } else if(d.estado === 'dueno_sin_aprobar'){
+    } else if(efectivo === 'dueno_sin_aprobar'){
       _quitarPacientesDelCentroDePantalla();
       _avisoDuenoSinAprobar();
     }
-    return d.estado;
+    return efectivo;
   }, function(e){ console.warn('[aparato] no se pudo volver a verificar esta computadora', e); return null; });
 }
 // Cierra la tarjeta «Computadora sin aprobar» si está abierta (cualquier otra tarjeta queda como está).
@@ -20874,6 +20877,7 @@ function _admActualizarEntrada(){
     var b = document.getElementById('sb-item-administracion');
     var esDuenio = false; try{ esDuenio = !!(miCentro && miCentro.id && esDuenioDeCentro()); }catch(e0){ console.warn('[catch]', e0); }
     if(b) b.style.display = esDuenio ? '' : 'none';
+    var bMob = document.getElementById('mob-more-administracion'); if(bMob) bMob.style.display = esDuenio ? '' : 'none';
     var ba = document.getElementById('mh-banner-solo-lectura');
     if(ba) ba.style.display = _duenioSoloLectura() ? 'block' : 'none';
     if(!esDuenio){ var pa = document.getElementById('panel-administracion'); if(pa && pa.classList.contains('act')) showPanel('dash'); }
@@ -21029,7 +21033,7 @@ function _admFilaCompu(d){
   var esCel = (d.descripcion || '').indexOf('📱') === 0;
   var bt = '';
   if(!esCel){
-    if(d.estado === 'pendiente' || d.estado === 'rechazado') bt += '<button onclick="aprobarDispositivoUI(' + d.id + ')" style="padding:5px 12px;background:linear-gradient(135deg,var(--g5),var(--g4));color:#fff;border:none;border-radius:7px;font-size:.75rem;font-weight:700;cursor:pointer;margin-right:6px;font-family:\'Outfit\',sans-serif;">Aprobar</button>';
+    if(d.estado === 'pendiente' || d.estado === 'rechazado') bt += '<button onclick="aprobarDispositivoUI(' + d.id + ')" style="padding:5px 12px;background:linear-gradient(135deg,var(--g5),var(--g4));color:#fff;border:none;border-radius:7px;font-size:.75rem;font-weight:700;cursor:pointer;margin-right:6px;font-family:\'Outfit\',sans-serif;">' + (d.estado === 'rechazado' ? _DNP_TXT.volverAprobar : 'Aprobar') + '</button>';
     if(d.estado === 'pendiente' || d.estado === 'aprobado') bt += '<button onclick="rechazarDispositivoUI(' + d.id + ')" style="padding:5px 12px;background:#fff;color:#dc2626;border:1px solid #fca5a5;border-radius:7px;font-size:.75rem;font-weight:700;cursor:pointer;font-family:\'Outfit\',sans-serif;">Bloquear</button>';
   }
   return '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--g9);flex-wrap:wrap;">'
@@ -21104,13 +21108,33 @@ function _aseFraseCompus(){
   return _aseOn() ? 'Para sumar una computadora o tablet nueva, entrá con tu cuenta desde ese equipo y tocá «Aprobar este equipo» en Administración. Desde acá podés bloquear equipos.' : 'Aprobá o bloqueá las computadoras desde donde entran tus médicos.';
 }
 function _aseEsCelularLocal(){ var ua = navigator.userAgent || ''; return /iPhone|iPod/.test(ua) || (/Android/.test(ua) && /Mobile/.test(ua)); }
+// ══ EL DUEÑO NUNCA PIERDE SU ACCESO (06/12/2026, orden de la Dra., análisis DS, CLAUDE.md 10.582) ══
+// Regla: bloquear o revocar un equipo cierra solo la parte clínica de los MÉDICOS. El dueño entra a todo desde cualquier equipo, también desde un celular
+// (el servidor lo decide: SQL 42). Para la app, un dueño en un equipo sin aprobar, bloqueado o en un celular cuenta como «aprobado» en todo lo clínico;
+// el estado REAL del equipo queda aparte (window._mhEquipoEstado) para la tarjeta «Este equipo» y el botón «Aprobar este equipo».
+// TEXTOS: aprobados por la Dra. el 06/12/2026. Son:
+//   1) aviso antes de bloquear: «Vas a bloquear esta computadora. Los médicos no van a poder entrar desde ella. Podés volver a aprobarla cuando quieras.»
+//   2) botón de un equipo bloqueado: «Volver a aprobar»
+//   3) tarjeta «Este equipo» sin aprobar: «Este equipo todavía no está aprobado. Los médicos no pueden entrar desde acá. Vos sí podés ver todo.»
+//   4) tarjeta «Este equipo» en un celular: «Estás entrando desde un celular. Vos podés ver todo y administrar el centro. Los médicos no pueden entrar desde celulares.»
+var _DNP_TXT = {
+  avisoBloquear: 'Vas a bloquear esta computadora. Los médicos no van a poder entrar desde ella. Podés volver a aprobarla cuando quieras.',
+  volverAprobar: 'Volver a aprobar',
+  equipoSinAprobar: 'Este equipo todavía no está aprobado. Los médicos no pueden entrar desde acá. Vos sí podés ver todo.',
+  equipoCelular: 'Estás entrando desde un celular. Vos podés ver todo y administrar el centro. Los médicos no pueden entrar desde celulares.'
+};
+function _dnpEstadoEfectivo(estado){
+  window._mhEquipoEstado = estado;
+  return (estado === 'dueno_sin_aprobar' || estado === 'dueno_celular') ? 'aprobado' : estado;
+}
 function _aseTarjeta(){
   if(!_aseOn()) return '';
-  var e = window._mhEstadoAparato;
-  if(e !== 'aprobado' && e !== 'dueno_sin_aprobar') return '';
+  var e = window._mhEquipoEstado || window._mhEstadoAparato;
+  if(e !== 'aprobado' && e !== 'dueno_sin_aprobar' && e !== 'dueno_celular') return '';
+  if(e === 'dueno_celular') return _admTarjeta('🖥️ Este equipo', '<div style="font-size:.85rem;color:var(--g3);">' + _DNP_TXT.equipoCelular + '</div>');
   var cuerpo = (e === 'aprobado')
     ? '<div style="font-size:.85rem;color:var(--g3);">Este equipo está aprobado para el centro.</div>'
-    : '<div style="font-size:.85rem;color:var(--g3);">Este equipo todavía no está aprobado. Mientras tanto no se ven pacientes ni historias desde acá.</div>' + _admBoton('Aprobar este equipo', '_admAprobarEsteEquipo()');
+    : '<div style="font-size:.85rem;color:var(--g3);">' + _DNP_TXT.equipoSinAprobar + '</div>' + _admBoton('Aprobar este equipo', '_admAprobarEsteEquipo()');
   return _admTarjeta('🖥️ Este equipo', cuerpo);
 }
 function _aseCerrarConfirmar(){
@@ -21837,8 +21861,8 @@ function mlIngresar(){
         }
         return;
       }
-      window._mhEstadoAparato = estadoDisp.estado;   // Corrección A (28/11/2026): estado de ESTA computadora al entrar
-      window._mhAvisoDuenoSinAprobar = (estadoDisp.estado === 'dueno_sin_aprobar');   // Etapa 3: el dueño entra; el aviso sale al terminar de entrar
+      window._mhEstadoAparato = _dnpEstadoEfectivo(estadoDisp.estado);   // Corrección A (28/11/2026): estado de ESTA computadora al entrar
+      window._mhAvisoDuenoSinAprobar = (window._mhEstadoAparato === 'dueno_sin_aprobar');   // Etapa 3: el dueño entra; el aviso sale al terminar de entrar
       continuarLoginTrasDispositivo(authId, u);
     });
   });
@@ -21953,8 +21977,8 @@ function _verificarDispositivoConReintento(session, intento){
         return;
       }
       _ocultarVerificandoSesion();
-      window._mhEstadoAparato = estadoDisp.estado;   // Corrección A (28/11/2026): estado de ESTA computadora al entrar
-      window._mhAvisoDuenoSinAprobar = (estadoDisp.estado === 'dueno_sin_aprobar');   // Etapa 3
+      window._mhEstadoAparato = _dnpEstadoEfectivo(estadoDisp.estado);   // Corrección A (28/11/2026): estado de ESTA computadora al entrar
+      window._mhAvisoDuenoSinAprobar = (window._mhEstadoAparato === 'dueno_sin_aprobar');   // Etapa 3
       continuarLoginTrasDispositivo(session.user.id, session.user.email);
     });
   });
