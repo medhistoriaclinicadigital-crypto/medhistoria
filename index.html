@@ -1093,7 +1093,7 @@ function mhcdRechazarCookies(){
 </script>
 <div id="miLoginModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(4,20,8,0.88);z-index:999999;backdrop-filter:blur(8px);overflow-y:auto;-webkit-overflow-scrolling:touch;">
   <div style="position:relative;margin:20px auto;background:white;padding:36px 32px 28px;border-radius:18px;width:400px;max-width:92vw;text-align:center;box-shadow:0 24px 64px rgba(0,0,0,0.5);">
-    <button onclick="document.getElementById('miLoginModal').style.display='none'" style="position:absolute;top:14px;right:16px;background:none;border:none;font-size:1.3rem;color:#aaa;cursor:pointer;line-height:1;">✕</button>
+    <button onclick="document.getElementById('miLoginModal').style.display='none';if(typeof _regCompletarSalir==='function')_regCompletarSalir();" style="position:absolute;top:14px;right:16px;background:none;border:none;font-size:1.3rem;color:#aaa;cursor:pointer;line-height:1;">✕</button>
     <div style="margin:0 auto 12px;display:flex;justify-content:center;">
       <svg width="70" height="84" viewBox="0 0 200 240" xmlns="http://www.w3.org/2000/svg">
         <linearGradient id="vara_mod" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#0a3d1f"/><stop offset="40%" stop-color="#34c464"/><stop offset="60%" stop-color="#6dde96"/><stop offset="100%" stop-color="#0a3d1f"/></linearGradient>
@@ -22217,6 +22217,7 @@ function togglePass(id, btn){
 }
 
 function mlTab(t){
+  if(typeof _regCompletarSalir === 'function') _regCompletarSalir();
   document.getElementById('ml-form-ing').style.display = t==='ing'?'block':'none';
   document.getElementById('ml-form-reg').style.display = t==='reg'?'block':'none';
   document.getElementById('tab-ing').style.color = t==='ing'?'#22a050':'#aaa';
@@ -22301,6 +22302,8 @@ function mlIngresar(){
           alert('🔒 Este dispositivo todavía no fue aprobado.\n\nPedile al dueño del Centro Médico que lo apruebe desde "Mi Centro Médico" → Dispositivos autorizados, y volvé a intentar.');
         } else if(estadoDisp.estado === 'rechazado'){
           alert(_aseOn() ? '🔒 Acceso no disponible desde este dispositivo.' : '🔒 El acceso desde este dispositivo fue bloqueado por el dueño del Centro Médico.\n\nSi creés que es un error, contactalo directamente.');
+        } else if(estadoDisp.estado === 'sin_usuario'){
+          _regCompletar(u, p);
         } else {
           alert('🔒 No se pudo verificar el acceso desde este dispositivo. Escribinos a consultas@medhistoriaclinicaonline.com si el problema persiste.');
         }
@@ -22727,6 +22730,65 @@ function _inviEntrar(email, pass, nombre, centro, libre){
   });
 }
 
+// ══ REGISTRO DE PRUEBA GRATIS SIN CUENTAS A MEDIAS (08/12/2026, orden escrita de la Dra., CLAUDE.md 10.605) ══
+// La página espera al servidor antes de dar la cuenta por creada. TEXTOS APROBADOS por la Dra. en su orden.
+var _REG_TXT = {
+  matricula: 'Esa matrícula ya está registrada en MedHistoria. Si es tuya, ingresá con tu correo y tu contraseña. Si te equivocaste al escribirla, corregila e intentá de nuevo.',
+  dni: 'Ese DNI ya está registrado en MedHistoria. Si es tuyo, ingresá con tu correo y tu contraseña. Si te equivocaste al escribirlo, corregilo e intentá de nuevo.',
+  otro: 'No pudimos crear tu cuenta. No se guardó nada: podés intentar de nuevo con el mismo correo. Si el problema sigue, escribinos a consultas@medhistoriaclinicaonline.com.',
+  aMedias: 'Tu registro quedó sin terminar. Completá tus datos para terminar de crear tu cuenta.'
+};
+function _regSalirSesion(){
+  try{ return Promise.resolve(sb.auth.signOut({ scope:'local' })).catch(function(e){ console.warn('[catch]', e); }); }
+  catch(e){ console.warn('[catch]', e); return Promise.resolve(); }
+}
+// Crea el acceso. Si el correo ya tiene acceso, sigue SOLO si la contraseña es la misma y la cuenta no tiene ficha (quedó a medias).
+function _regAbrirCuenta(email, pass){
+  return sb.auth.signUp({ email: email, password: pass }).then(function(r){
+    if(!r.error) return { authId: r.data && r.data.user ? r.data.user.id : null };
+    var msg = r.error.message || '';
+    if(msg.toLowerCase().indexOf('already') === -1) return { aviso: 'No se pudo crear la cuenta: ' + msg };
+    return sb.auth.signInWithPassword({ email: email, password: pass }).then(function(rs){
+      var id = !rs.error && rs.data && rs.data.user ? rs.data.user.id : null;
+      if(!id) return { aviso: 'Ya existe una cuenta con ese email.' };
+      return sb.from('usuarios').select('id').eq('auth_id', id).then(function(rf){
+        if(!rf.error && rf.data && !rf.data.length) return { authId: id };
+        return _regSalirSesion().then(function(){ return rf.error ? { rechazo: rf.error } : { aviso: 'Ya existe una cuenta con ese email.' }; });
+      });
+    });
+  });
+}
+// Guarda la ficha y devuelve la respuesta real. Si falló pero la ficha ya está (por ejemplo, un pedido repetido), cuenta como guardada.
+function _regGuardarFicha(authId, fila){
+  return sb.from('usuarios').insert([fila]).select().then(function(r2){
+    if(!r2.error) return r2;
+    return sb.from('usuarios').select('*').eq('auth_id', authId).then(function(rf){
+      return (!rf.error && rf.data && rf.data.length) ? { data: rf.data, error: null } : r2;
+    }, function(){ return r2; });
+  });
+}
+function _regRechazo(err){
+  console.error('Registro rechazado:', err);
+  var m = String((err && err.message) || '') + ' ' + String((err && err.details) || '');
+  var texto = /cuenta individual con esa matr[ií]cula|usuarios_matricula_individual_uq/i.test(m) ? _REG_TXT.matricula
+    : (/cuenta individual con ese DNI|usuarios_dni_individual_uq/i.test(m) ? _REG_TXT.dni : _REG_TXT.otro);
+  _tarjetaAvisoArriba({ icono: '🪪', titulo: '', parrafos: [ texto ] });
+}
+// Cuenta que ya quedó a medias: al ingresar se abre el registro con el mismo correo para completar la ficha.
+function _regCompletar(email, pass){
+  mlTab('reg');
+  var poner = function(id, v){ var el = document.getElementById(id); if(el) el.value = v; };
+  poner('ml-reg-email', email); poner('ml-reg-pass', pass); poner('ml-reg-pass2', pass); poner('ml-pass', '');
+  var em = document.getElementById('ml-reg-email'); if(em) em.readOnly = true;
+  window._regCompletando = true;
+  _tarjetaAvisoArriba({ icono: '📝', titulo: '', parrafos: [ _REG_TXT.aMedias ] });
+}
+function _regCompletarSalir(){
+  if(!window._regCompletando) return;
+  window._regCompletando = false;
+  ['ml-reg-email','ml-reg-pass','ml-reg-pass2'].forEach(function(id){ var el = document.getElementById(id); if(el){ el.value = ''; el.readOnly = false; } });
+}
+
 function mlRegistrar(){
   var nombre = ((document.getElementById('ml-reg-nombre')||{}).value||'').trim();
   var sexo = ((document.getElementById('ml-reg-sexo')||{}).value||'');
@@ -22759,19 +22821,18 @@ function mlRegistrar(){
 
   var planElegido = ((document.getElementById('ml-reg-plan')||document.getElementById('reg-plan')||{}).value||'Prueba Gratuita');
   var btnReg = document.querySelector('#ml-form-reg .form-submit') || document.querySelector('#ml-form-reg button[onclick="mlRegistrar()"]');
+  // 10.605: un solo envío a la vez, y nada se da por creado hasta que el servidor guarde la ficha.
+  if(window._regEnCurso) return;
+  window._regEnCurso = true;
   if(btnReg){ btnReg.disabled = true; }
+  window._reingresoCancelado = true;
+  var terminar = function(){ window._regEnCurso = false; if(btnReg){ btnReg.disabled = false; } };
+  var rechazar = function(err){ usuarioActual = null; _regSalirSesion().then(function(){ terminar(); _regRechazo(err); }); };
 
-  sb.auth.signUp({ email: email, password: pass }).then(function(r){
-    if(btnReg){ btnReg.disabled = false; }
-    if(r.error){
-      if(r.error.message && r.error.message.toLowerCase().indexOf('already') !== -1){
-        alert('Ya existe una cuenta con ese email.');
-      } else {
-        alert('No se pudo crear la cuenta: ' + r.error.message);
-      }
-      return;
-    }
-    var authId = r.data && r.data.user ? r.data.user.id : null;
+  _regAbrirCuenta(email, pass).then(function(cta){
+    if(cta.aviso){ terminar(); alert(cta.aviso); return; }
+    if(cta.rechazo){ terminar(); _regRechazo(cta.rechazo); return; }
+    var authId = cta.authId;
 
     var matReg = _matriculaParaGuardar(mn, mp);
     var nuevoUser = {
@@ -22786,16 +22847,16 @@ function mlRegistrar(){
       pais: pais, region: prov, ciudad: ciudad,
       plan: planElegido
     };
-    usuarioActual = nuevoUser;
-
-    sb.from('usuarios').insert([{
+    _regGuardarFicha(authId, {
       auth_id: authId,
       nombre: nombre, email: email,
       especialidad: esp, matricula: matReg.matricula, matricula_mp: matReg.matricula_mp,
      telefono: tel, dni: dni, cuil_cuit: (cuil || null), rol: 'medico', pais: pais, sexo: sexo
-    }]).select().then(function(r2){
-      if(r2.error && _esErrorProfesionalDuplicado(r2.error)){ usuarioActual = null; try{ sb.auth.signOut({ scope:'local' }); }catch(eDup){ console.warn('[catch]', eDup); } _avisoProfesionalDuplicado(r2.error); return; }
-      if(r2.error) console.error('Error guardando en Supabase:', r2.error);
+    }).then(function(r2){
+      if(r2.error){ rechazar(r2.error); return; }
+      terminar();
+      usuarioActual = nuevoUser;
+      _regCompletarSalir();
       registrarAceptacionLegal();
 
       // Guardar la solicitud real en el reporte del panel admin (incluida Prueba Gratuita)
@@ -22828,66 +22889,65 @@ function mlRegistrar(){
       } else {
         try{ cargarMiCentro(function(){ sincronizarPacientesSupabase(); }); }catch(e){ console.warn('[catch]', e); }
       }
-    });
+        ['ml-reg-nombre','ml-reg-dni','ml-reg-cuil','ml-reg-tel','ml-reg-mn','ml-reg-mp','ml-reg-esp','ml-reg-subesp','ml-reg-inst','ml-reg-provincia','ml-reg-ciudad','ml-reg-email','ml-reg-pass','ml-reg-pass2','ml-reg-codigo-centro'].forEach(function(id){
+          var el=document.getElementById(id); if(el) el.value='';
+        });
+        try{ var sx=document.getElementById('ml-reg-sexo'); if(sx) sx.selectedIndex=0; }catch(e){ console.warn('[catch]', e); }
+        try{ var px=document.getElementById('ml-reg-pais'); if(px) px.selectedIndex=0; }catch(e){ console.warn('[catch]', e); }
+        try{ var pl=document.getElementById('ml-reg-plan'); if(pl) pl.selectedIndex=0; }catch(e){ console.warn('[catch]', e); }
+        try{ var tc=document.getElementById('ml-reg-terminos'); if(tc) tc.checked=false; }catch(e){ console.warn('[catch]', e); }
 
-    ['ml-reg-nombre','ml-reg-dni','ml-reg-cuil','ml-reg-tel','ml-reg-mn','ml-reg-mp','ml-reg-esp','ml-reg-subesp','ml-reg-inst','ml-reg-provincia','ml-reg-ciudad','ml-reg-email','ml-reg-pass','ml-reg-pass2','ml-reg-codigo-centro'].forEach(function(id){
-      var el=document.getElementById(id); if(el) el.value='';
-    });
-    try{ var sx=document.getElementById('ml-reg-sexo'); if(sx) sx.selectedIndex=0; }catch(e){ console.warn('[catch]', e); }
-    try{ var px=document.getElementById('ml-reg-pais'); if(px) px.selectedIndex=0; }catch(e){ console.warn('[catch]', e); }
-    try{ var pl=document.getElementById('ml-reg-plan'); if(pl) pl.selectedIndex=0; }catch(e){ console.warn('[catch]', e); }
-    try{ var tc=document.getElementById('ml-reg-terminos'); if(tc) tc.checked=false; }catch(e){ console.warn('[catch]', e); }
-
-    document.getElementById('miLoginModal').style.display='none';
-    var landing = document.getElementById('landing');
-    var app = document.getElementById('app');
-    if(landing) landing.style.display='none';
-    document.body.classList.add('in-app');
-    if(app){ app.style.display='block'; }
-    try{ iniciarControlInactividad(); }catch(e){ console.warn('[catch]', e); }
-    setTimeout(function(){ window.scrollTo(0,0); },30);
-    try{ document.getElementById('dash-fecha').textContent = ( function(){ var s = new Date().toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long',year:'numeric'}); return s.charAt(0).toUpperCase()+s.slice(1); })(); }catch(e){ console.warn('[catch]', e); }
-    try{ document.getElementById('app-user-name').textContent = _nombreEncabezado(usuarioActual||{nombre:nombre}, ' ✏️'); }catch(e){ console.warn('[catch]', e); }
-    turnos = [];   // cuenta real: sin los turnos de ejemplo del modo demo
-    try{ cargarLocal(); renderPacientes(); renderTurnos(); }catch(e){ console.warn('[catch]', e); }
-    try{ showPanel('dash'); }catch(e){ console.warn('[catch]', e); }
-    try{ precargarDatosMedico(nuevoUser); }catch(e){ console.warn('[catch]', e); }
-    try {
-      emailjs.send('service_3cprmeh', 'template_qv3i2jf', {
-        name: nombre,
-        email: email
-      });
-      var sexoTexto = sexo === 'F' ? 'Femenino' : 'Masculino';
-      var mensajeAdmin = '🔔 NUEVO MÉDICO REGISTRADO\n\n'
-        + '━━━━━━━━━━━━━━━━━━━━\n'
-        + 'DATOS PERSONALES\n'
-        + '━━━━━━━━━━━━━━━━━━━━\n'
-        + 'Nombre: ' + nombre + '\n'
-        + 'Sexo: ' + sexoTexto + '\n'
-        + 'Email: ' + email + '\n'
-        + 'CUIL/CUIT: ' + (cuil||'(no ingresado)') + '\n'
-        + 'Dirección: ' + (direccion||'(no ingresada)') + '\n'
-        + 'País: ' + pais + '\n'
-        + 'Ciudad: ' + (ciudad||'(no ingresado)') + '\n\n'
-        + '━━━━━━━━━━━━━━━━━━━━\n'
-        + 'DATOS PROFESIONALES\n'
-        + '━━━━━━━━━━━━━━━━━━━━\n'
-        + 'Especialidad: ' + (esp||'(no ingresada)') + '\n'
-        + 'M.N.: ' + (mn||'(no ingresada)') + '\n'
-        + 'M.P.: ' + (mp||'(no ingresada)') + '\n\n'
-        + '━━━━━━━━━━━━━━━━━━━━\n'
-        + 'SUSCRIPCIÓN\n'
-        + '━━━━━━━━━━━━━━━━━━━━\n'
-        + 'Plan elegido: ' + planElegido + '\n'
-        + 'Fecha de registro: ' + new Date().toLocaleDateString('es-AR');
-      emailjs.send('service_3cprmeh', 'template_qv3i2jf', {
-        name: '🔔 NUEVO REGISTRO — ' + nombre,
-        email: 'medhistoriaclinicaonline@gmail.com',
-        message: mensajeAdmin
-      });
-    } catch(e){ console.log('EmailJS error:', e); }
-    alert('✅ Cuenta creada. Bienvenida/o, ' + nombre + '! Te enviamos un mail de bienvenida.');
-  });
+        document.getElementById('miLoginModal').style.display='none';
+        var landing = document.getElementById('landing');
+        var app = document.getElementById('app');
+        if(landing) landing.style.display='none';
+        document.body.classList.add('in-app');
+        if(app){ app.style.display='block'; }
+        try{ iniciarControlInactividad(); }catch(e){ console.warn('[catch]', e); }
+        setTimeout(function(){ window.scrollTo(0,0); },30);
+        try{ document.getElementById('dash-fecha').textContent = ( function(){ var s = new Date().toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long',year:'numeric'}); return s.charAt(0).toUpperCase()+s.slice(1); })(); }catch(e){ console.warn('[catch]', e); }
+        try{ document.getElementById('app-user-name').textContent = _nombreEncabezado(usuarioActual||{nombre:nombre}, ' ✏️'); }catch(e){ console.warn('[catch]', e); }
+        turnos = [];   // cuenta real: sin los turnos de ejemplo del modo demo
+        try{ cargarLocal(); renderPacientes(); renderTurnos(); }catch(e){ console.warn('[catch]', e); }
+        try{ showPanel('dash'); }catch(e){ console.warn('[catch]', e); }
+        try{ precargarDatosMedico(nuevoUser); }catch(e){ console.warn('[catch]', e); }
+        try {
+          emailjs.send('service_3cprmeh', 'template_qv3i2jf', {
+            name: nombre,
+            email: email
+          });
+          var sexoTexto = sexo === 'F' ? 'Femenino' : 'Masculino';
+          var mensajeAdmin = '🔔 NUEVO MÉDICO REGISTRADO\n\n'
+            + '━━━━━━━━━━━━━━━━━━━━\n'
+            + 'DATOS PERSONALES\n'
+            + '━━━━━━━━━━━━━━━━━━━━\n'
+            + 'Nombre: ' + nombre + '\n'
+            + 'Sexo: ' + sexoTexto + '\n'
+            + 'Email: ' + email + '\n'
+            + 'CUIL/CUIT: ' + (cuil||'(no ingresado)') + '\n'
+            + 'Dirección: ' + (direccion||'(no ingresada)') + '\n'
+            + 'País: ' + pais + '\n'
+            + 'Ciudad: ' + (ciudad||'(no ingresado)') + '\n\n'
+            + '━━━━━━━━━━━━━━━━━━━━\n'
+            + 'DATOS PROFESIONALES\n'
+            + '━━━━━━━━━━━━━━━━━━━━\n'
+            + 'Especialidad: ' + (esp||'(no ingresada)') + '\n'
+            + 'M.N.: ' + (mn||'(no ingresada)') + '\n'
+            + 'M.P.: ' + (mp||'(no ingresada)') + '\n\n'
+            + '━━━━━━━━━━━━━━━━━━━━\n'
+            + 'SUSCRIPCIÓN\n'
+            + '━━━━━━━━━━━━━━━━━━━━\n'
+            + 'Plan elegido: ' + planElegido + '\n'
+            + 'Fecha de registro: ' + new Date().toLocaleDateString('es-AR');
+          emailjs.send('service_3cprmeh', 'template_qv3i2jf', {
+            name: '🔔 NUEVO REGISTRO — ' + nombre,
+            email: 'medhistoriaclinicaonline@gmail.com',
+            message: mensajeAdmin
+          });
+        } catch(e){ console.log('EmailJS error:', e); }
+        alert('✅ Cuenta creada. Bienvenida/o, ' + nombre + '! Te enviamos un mail de bienvenida.');
+    }, rechazar);
+  }, rechazar);
 }
 function completarConIA(campoId, tipoCampo){
   alert('La función de IA no está disponible en esta versión. Completá el campo manualmente.');
