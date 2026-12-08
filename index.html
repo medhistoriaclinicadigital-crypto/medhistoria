@@ -688,10 +688,10 @@ body.firma-ar .firma-solo-otros { display: none !important; }
 <script>
 // Funciones globales disponibles desde la landing y los botones de planes
 function _limpiarFormPago(){
-  var campos = ['pago-nombre','pago-apellido','pago-email','pago-dni','pago-tel',
+  var campos = ['pago-nombre','pago-matricula-mp','pago-email','pago-dni','pago-tel',
     'pago-matricula','pago-especialidad','pago-institucion','pago-provincia','pago-ciudad',
     'pago-codigo-activacion','pago-centro-nombre','pago-centro-plan','pago-sexo',
-    'pago-centro-pass','pago-centro-pass2','pago-centro-razon','pago-centro-fiscal','pago-centro-mailfact','pago-direccion'];
+    'pago-centro-pass','pago-centro-pass2','pago-centro-razon','pago-centro-fiscal','pago-direccion'];
   campos.forEach(function(id){
     var el = document.getElementById(id);
     if(el) el.value = '';
@@ -1157,13 +1157,13 @@ function mhcdRechazarCookies(){
         <option value="M">Masculino (Dr.)</option>
         <option value="F">Femenino (Dra.)</option>
       </select>
-      <input id="ml-reg-dni" type="text" placeholder="DNI / Documento de identidad" style="width:100%;padding:10px 14px;margin:4px 0;border:none;border-bottom:1.5px solid #ddd;box-sizing:border-box;font-size:.9rem;display:block;outline:none;background:transparent;">
-      <input id="ml-reg-cuil" type="text" autocomplete="off" placeholder="CUIL / CUIT (ej: 27-12345678-9)" style="width:100%;padding:10px 14px;margin:4px 0;border:none;border-bottom:1.5px solid #ddd;box-sizing:border-box;font-size:.9rem;display:block;outline:none;background:transparent;">
-      <input id="ml-reg-tel" type="tel" placeholder="Teléfono / WhatsApp" style="width:100%;padding:10px 14px;margin:4px 0;border:none;border-bottom:1.5px solid #ddd;box-sizing:border-box;font-size:.9rem;display:block;outline:none;background:transparent;">
-      <input id="ml-reg-direccion" type="text" autocomplete="off" placeholder="Dirección" style="width:100%;padding:10px 14px;margin:4px 0;border:none;border-bottom:1.5px solid #ddd;box-sizing:border-box;font-size:.9rem;display:block;outline:none;background:transparent;">
+      <input id="ml-reg-dni" type="text" placeholder="DNI / Documento de identidad *" style="width:100%;padding:10px 14px;margin:4px 0;border:none;border-bottom:1.5px solid #ddd;box-sizing:border-box;font-size:.9rem;display:block;outline:none;background:transparent;">
+      <input id="ml-reg-cuil" type="text" autocomplete="off" placeholder="CUIL / CUIT * (ej: 27-12345678-9)" style="width:100%;padding:10px 14px;margin:4px 0;border:none;border-bottom:1.5px solid #ddd;box-sizing:border-box;font-size:.9rem;display:block;outline:none;background:transparent;">
+      <input id="ml-reg-tel" type="tel" placeholder="Teléfono / WhatsApp *" style="width:100%;padding:10px 14px;margin:4px 0;border:none;border-bottom:1.5px solid #ddd;box-sizing:border-box;font-size:.9rem;display:block;outline:none;background:transparent;">
+      <input id="ml-reg-direccion" type="text" autocomplete="off" placeholder="Dirección *" style="width:100%;padding:10px 14px;margin:4px 0;border:none;border-bottom:1.5px solid #ddd;box-sizing:border-box;font-size:.9rem;display:block;outline:none;background:transparent;">
 
       <div style="font-size:.72rem;font-weight:700;color:#888;text-transform:uppercase;letter-spacing:.05em;margin:10px 0 4px;">Datos profesionales</div>
-      <input id="ml-reg-mn" type="text" autocomplete="off" placeholder="M.N. (Matrícula Nacional)" style="width:100%;padding:10px 14px;margin:4px 0;border:none;border-bottom:1.5px solid #ddd;box-sizing:border-box;font-size:.9rem;display:block;outline:none;background:transparent;">
+      <input id="ml-reg-mn" type="text" autocomplete="off" placeholder="M.N. (Matrícula Nacional) *" style="width:100%;padding:10px 14px;margin:4px 0;border:none;border-bottom:1.5px solid #ddd;box-sizing:border-box;font-size:.9rem;display:block;outline:none;background:transparent;">
       <input id="ml-reg-mp" type="text" autocomplete="off" placeholder="M.P. (Matrícula Provincial, opcional)" style="width:100%;padding:10px 14px;margin:4px 0;border:none;border-bottom:1.5px solid #ddd;box-sizing:border-box;font-size:.9rem;display:block;outline:none;background:transparent;">
       <input id="ml-reg-esp" type="text" autocomplete="off" placeholder="Especialidad médica *" style="width:100%;padding:10px 14px;margin:4px 0;border:none;border-bottom:1.5px solid #ddd;box-sizing:border-box;font-size:.9rem;display:block;outline:none;background:transparent;">
       <input id="ml-reg-subesp" type="text" placeholder="Subespecialidad (opcional)" style="width:100%;padding:10px 14px;margin:4px 0;border:none;border-bottom:1.5px solid #ddd;box-sizing:border-box;font-size:.9rem;display:block;outline:none;background:transparent;">
@@ -1180,8 +1180,8 @@ function mhcdRechazarCookies(){
         <option value="uy">🇺🇾 Uruguay</option>
         <option value="otro">🌎 Otro</option>
       </select>
-      <input id="ml-reg-provincia" type="text" placeholder="Provincia / Estado" style="width:100%;padding:10px 14px;margin:4px 0;border:none;border-bottom:1.5px solid #ddd;box-sizing:border-box;font-size:.9rem;display:block;outline:none;background:transparent;">
-      <input id="ml-reg-ciudad" type="text" autocomplete="off" placeholder="Ciudad" style="width:100%;padding:10px 14px;margin:4px 0;border:none;border-bottom:1.5px solid #ddd;box-sizing:border-box;font-size:.9rem;display:block;outline:none;background:transparent;">
+      <input id="ml-reg-provincia" type="text" placeholder="Provincia / Estado *" style="width:100%;padding:10px 14px;margin:4px 0;border:none;border-bottom:1.5px solid #ddd;box-sizing:border-box;font-size:.9rem;display:block;outline:none;background:transparent;">
+      <input id="ml-reg-ciudad" type="text" autocomplete="off" placeholder="Ciudad *" style="width:100%;padding:10px 14px;margin:4px 0;border:none;border-bottom:1.5px solid #ddd;box-sizing:border-box;font-size:.9rem;display:block;outline:none;background:transparent;">
 
       <div style="font-size:.72rem;font-weight:700;color:#888;text-transform:uppercase;letter-spacing:.05em;margin:10px 0 4px;">Acceso</div>
       <input id="ml-reg-email" type="email" autocomplete="off" placeholder="Correo electrónico *" style="width:100%;padding:10px 14px;margin:4px 0;border:none;border-bottom:1.5px solid #ddd;box-sizing:border-box;font-size:.9rem;display:block;outline:none;background:transparent;">
@@ -4459,7 +4459,7 @@ Solo tenés que completar tus datos y confirmar. Vas a quedar sumado automática
               <div class="fl"><label>CUIT *<input type="text" id="fs-cuit" placeholder="20-00000000-0" maxlength="13"></div>
 
               <div class="fl full"><label>Domicilio Comercial *<input type="text" id="fs-domicilio" placeholder="Calle, número, localidad, provincia"></div>
-              <div class="fl"><label>Email de facturación *<input type="email" id="fs-email" placeholder="facturacion@ejemplo.com"></div>
+              <div class="fl"><label>Email de facturación *<input type="email" id="fs-email" readonly placeholder="facturacion@ejemplo.com"></div>
               <div class="fl"><label>Condición IVA
                 <select id="fs-iva">
                   <option>Monotributista</option>
@@ -4774,10 +4774,9 @@ Solo tenés que completar tus datos y confirmar. Vas a quedar sumado automática
       <div style="font-size:.75rem;color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:7px;padding:8px 10px;margin-top:8px;line-height:1.5;">El centro se crea al instante y ya podés usarlo. El plan completo (pacientes ilimitados) se activa automáticamente en cuanto se acredita el pago.</div>
       <div style="font-size:.75rem;color:#666;margin-top:8px;line-height:1.5;">Vas a poder agregar a los demás médicos de tu equipo apenas termines este paso.</div>
       <div id="pago-centro-datos-fiscales" style="margin-top:6px;">
-      <label style="font-size:.72rem;color:#888;display:block;margin:10px 0 3px;">Razón social<input class="mi" id="pago-centro-razon" type="text" style="margin:0;width:100%;box-sizing:border-box;"></label>
-      <label style="font-size:.72rem;color:#888;display:block;margin:10px 0 3px;">País<input class="mi" id="pago-centro-pais" type="text" value="Argentina" style="margin:0;width:100%;box-sizing:border-box;"></label>
-      <label style="font-size:.72rem;color:#888;display:block;margin:10px 0 3px;">CUIT o identificador fiscal del centro<input class="mi" id="pago-centro-fiscal" type="text" style="margin:0;width:100%;box-sizing:border-box;"></label>
-      <label style="font-size:.72rem;color:#888;display:block;margin:10px 0 3px;">Mail para enviar las facturas (opcional; si lo dejás vacío usamos el de tu cuenta)<input class="mi" id="pago-centro-mailfact" type="email" style="margin:0;width:100%;box-sizing:border-box;"></label>
+      <label style="font-size:.72rem;color:#888;display:block;margin:10px 0 3px;">Razón social *<input class="mi" id="pago-centro-razon" type="text" style="margin:0;width:100%;box-sizing:border-box;"></label>
+      <label style="font-size:.72rem;color:#888;display:block;margin:10px 0 3px;">País *<input class="mi" id="pago-centro-pais" type="text" value="Argentina" style="margin:0;width:100%;box-sizing:border-box;"></label>
+      <label style="font-size:.72rem;color:#888;display:block;margin:10px 0 3px;">CUIT o identificador fiscal del centro *<input class="mi" id="pago-centro-fiscal" type="text" style="margin:0;width:100%;box-sizing:border-box;"></label>
       </div>
       <label style="display:flex;align-items:flex-start;gap:8px;font-size:.8rem;color:#145a32;font-weight:600;margin-top:12px;padding-top:12px;border-top:1px solid #bbf7d0;cursor:pointer;">
         <input type="checkbox" id="pago-centro-tambien-medico" checked onchange="toggleCentroTambienMedico()" style="margin-top:2px;flex-shrink:0;accent-color:#22a050;width:16px;height:16px;">
@@ -4788,29 +4787,23 @@ Solo tenés que completar tus datos y confirmar. Vas a quedar sumado automática
     <!-- Datos personales -->
     <div style="font-size:.72rem;font-weight:700;color:#22a050;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;">👤 Datos personales</div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;">
-      <div><label style="font-size:.72rem;color:#888;display:block;margin-bottom:3px;">Nombre<input class="mi" id="pago-nombre" type="text" placeholder="Nombre" style="margin:0;"></div>
-      <div><label style="font-size:.72rem;color:#888;display:block;margin-bottom:3px;">Apellido<input class="mi" id="pago-apellido" type="text" placeholder="Apellido" style="margin:0;"></div>
+      <div style="grid-column:1/-1;"><label style="font-size:.72rem;color:#888;display:block;margin-bottom:3px;">Nombre y apellido completo *<input class="mi" id="pago-nombre" type="text" placeholder="Nombre y apellido completo" style="margin:0;"></div>
       <div style="grid-column:1/-1;"><label style="font-size:.72rem;color:#888;display:block;margin-bottom:3px;">Email *<input class="mi" id="pago-email" type="email" placeholder="tu@email.com" style="margin:0;"><div class="centro-medico-only" id="pago-email-ayuda-centro" style="display:none;font-size:.74rem;color:#777;margin-top:3px;">Este correo es tu usuario del centro. Tiene que ser distinto al de cualquier otra cuenta tuya de MedHistoria.</div></div>
-      <div><label style="font-size:.72rem;color:#888;display:block;margin-bottom:3px;">DNI / CUIT<input class="mi" id="pago-dni" type="text" placeholder="20.000.000" style="margin:0;"></div>
-      <div><label style="font-size:.72rem;color:#888;display:block;margin-bottom:3px;">WhatsApp<input class="mi" id="pago-tel" type="text" placeholder="11 1234-5678" style="margin:0;"></div>
-      <div style="grid-column:1/-1;"><label style="font-size:.72rem;color:#888;display:block;margin-bottom:3px;">Dirección<input class="mi" id="pago-direccion" type="text" placeholder="Calle, número, ciudad" style="margin:0;"></div>
+      <div><label style="font-size:.72rem;color:#888;display:block;margin-bottom:3px;">DNI / CUIT *<input class="mi" id="pago-dni" type="text" placeholder="20.000.000" style="margin:0;"></div>
+      <div><label style="font-size:.72rem;color:#888;display:block;margin-bottom:3px;">WhatsApp *<input class="mi" id="pago-tel" type="text" placeholder="11 1234-5678" style="margin:0;"></div>
+      <div><label style="font-size:.72rem;color:#888;display:block;margin-bottom:3px;">Provincia *<input class="mi" id="pago-provincia" type="text" placeholder="Provincia" style="margin:0;"></div>
+      <div><label style="font-size:.72rem;color:#888;display:block;margin-bottom:3px;">Ciudad *<input class="mi" id="pago-ciudad" type="text" placeholder="Ciudad" style="margin:0;"></div>
+      <div style="grid-column:1/-1;"><label style="font-size:.72rem;color:#888;display:block;margin-bottom:3px;">Dirección *<input class="mi" id="pago-direccion" type="text" placeholder="Calle, número, ciudad" style="margin:0;"></div>
     </div>
 
     <!-- Datos profesionales -->
     <div id="pago-datos-profesionales">
     <div style="font-size:.72rem;font-weight:700;color:#22a050;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;">🩺 Datos profesionales</div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;">
-      <div><label style="font-size:.72rem;color:#888;display:block;margin-bottom:3px;">Matrícula *<input class="mi" id="pago-matricula" type="text" placeholder="Nº matrícula" style="margin:0;"></div>
-      <div><label style="font-size:.72rem;color:#888;display:block;margin-bottom:3px;">Tipo
-        <select class="mi" id="pago-tipomat" style="margin:0;">
-          <option value="M.N.">M.N. - Nacional</option>
-          <option value="M.P.">M.P. - Provincial</option>
-        </select>
-      </div>
+      <div><label style="font-size:.72rem;color:#888;display:block;margin-bottom:3px;">Matrícula Nacional (M.N.) *<input class="mi" id="pago-matricula" type="text" placeholder="Nº matrícula" style="margin:0;"></div>
+      <div><label style="font-size:.72rem;color:#888;display:block;margin-bottom:3px;">Matrícula Provincial (opcional)<input class="mi" id="pago-matricula-mp" type="text" placeholder="Nº matrícula" style="margin:0;"></div>
       <div style="grid-column:1/-1;"><label style="font-size:.72rem;color:#888;display:block;margin-bottom:3px;">Especialidad *<input class="mi" id="pago-especialidad" type="text" placeholder="Ej: Cardiología" style="margin:0;"></div>
       <div style="grid-column:1/-1;"><label style="font-size:.72rem;color:#888;display:block;margin-bottom:3px;">Hospital / Clínica / Consultorio<input class="mi" id="pago-institucion" type="text" placeholder="Nombre del lugar de trabajo" style="margin:0;"></div>
-      <div><label style="font-size:.72rem;color:#888;display:block;margin-bottom:3px;">Provincia<input class="mi" id="pago-provincia" type="text" placeholder="Provincia" style="margin:0;"></div>
-      <div><label style="font-size:.72rem;color:#888;display:block;margin-bottom:3px;">Ciudad<input class="mi" id="pago-ciudad" type="text" placeholder="Ciudad" style="margin:0;"></div>
     </div>
     </div>
 
@@ -7742,12 +7735,12 @@ function procesarPago(){
     return procesarRegistroCentro();
   }
   var nombre = ((document.getElementById('pago-nombre')||{}).value||'').trim();
-  var apellido = ((document.getElementById('pago-apellido')||{}).value||'').trim();
+  var matriculaMp = ((document.getElementById('pago-matricula-mp')||{}).value||'').trim();
   var email = ((document.getElementById('pago-email')||{}).value||'').trim();
   var dni = ((document.getElementById('pago-dni')||{}).value||'').trim();
   var tel = ((document.getElementById('pago-tel')||{}).value||'').trim();
   var matricula = ((document.getElementById('pago-matricula')||{}).value||'').trim();
-  var tipomat = ((document.getElementById('pago-tipomat')||{}).value||'M.N.');
+  var tipomat = 'M.N.';
   var especialidad = ((document.getElementById('pago-especialidad')||{}).value||'').trim();
   var institucion = ((document.getElementById('pago-institucion')||{}).value||'').trim();
   var provincia = ((document.getElementById('pago-provincia')||{}).value||'').trim();
@@ -7757,8 +7750,7 @@ function procesarPago(){
   var formaPago = document.querySelector('input[name="forma-pago"]:checked');
   var pago = formaPago ? formaPago.value : 'transferencia';
 
-  if(!nombre){ alert('Ingresá tu nombre.'); return; }
-  if(!email){ alert('Ingresá tu email.'); return; }
+  if(_faltaDato([[nombre,'Nombre y apellido completo'], [email,'Email'], [dni,'DNI / CUIT'], [tel,'WhatsApp'], [provincia,'Provincia'], [ciudad,'Ciudad'], [direccion,'Dirección']])) return;
 
   var overlayPago = document.getElementById('pagoOverlay');
   var esIlimitado = overlayPago && overlayPago.getAttribute('data-registro-centro') === 'true';
@@ -7766,8 +7758,7 @@ function procesarPago(){
   var esTambienMedico = !esIlimitado || !chkTambienMedico || chkTambienMedico.checked;
 
   if(esTambienMedico){
-    if(!matricula){ alert('Ingresá tu matrícula.'); return; }
-    if(!especialidad){ alert('Ingresá tu especialidad.'); return; }
+    if(_faltaDato([[_limpiarMat(matricula, 'N'),'Matrícula Nacional (M.N.)'], [especialidad,'Especialidad']])) return;
   }
 
   var centroNombre = '';
@@ -7783,16 +7774,16 @@ function procesarPago(){
   var msg = '🏥 *NUEVA SOLICITUD DE SUSCRIPCIÓN*\n\n'
     +'📋 *'+plan+'*\n\n'
     +'👤 *DATOS PERSONALES*\n'
-    +'Nombre: '+nombre+' '+apellido+'\n'
+    +'Nombre: '+nombre+'\n'
     +'Email: '+email+'\n'
     +(dni?'DNI/CUIT: '+dni+'\n':'')
     +(tel?'WhatsApp: '+tel+'\n':'')
     +'\n🧾 *DATOS PARA FACTURAR*\n'
-    +'Nombre y apellido: '+nombre+' '+apellido+'\n'
+    +'Nombre y apellido: '+nombre+'\n'
     +'CUIT: '+(dni||'(no informado)')+'\n'
     +'Dirección: '+(direccion||'(no informada)')+'\n'
     +(esTambienMedico ? ('\n🩺 *DATOS PROFESIONALES*\n'
-      +'Matrícula: '+tipomat+' '+matricula+'\n'
+      +'Matrícula: '+tipomat+' '+matricula+(matriculaMp?' · M.P. '+matriculaMp:'')+'\n'
       +'Especialidad: '+especialidad+'\n'
       +(institucion?'Institución: '+institucion+'\n':'')
       +(provincia?'Provincia: '+provincia+'\n':'')
@@ -7808,10 +7799,10 @@ function procesarPago(){
     headers:{'Content-Type':'application/json','Accept':'application/json'},
     body:JSON.stringify({
       asunto: '🏥 NUEVA SUSCRIPCIÓN - '+plan,
-      name: nombre+' '+apellido,
+      name: nombre,
       email: email,
-      message: '📋 PLAN: '+plan+'\n👤 Nombre: '+nombre+' '+apellido+'\nEmail: '+email+'\nDNI/CUIT: '+dni+'\nWhatsApp: '+tel+'\n\n🧾 DATOS PARA FACTURAR\nNombre y apellido: '+nombre+' '+apellido+'\nCUIT: '+(dni||'(no informado)')+'\nDirección: '+(direccion||'(no informada)')
-        +(esTambienMedico ? ('\n\n🩺 Matrícula: '+tipomat+' '+matricula+'\nEspecialidad: '+especialidad+'\nInstitución: '+institucion+'\nProvincia: '+provincia+' - '+ciudad) : '')
+      message: '📋 PLAN: '+plan+'\n👤 Nombre: '+nombre+'\nEmail: '+email+'\nDNI/CUIT: '+dni+'\nWhatsApp: '+tel+'\n\n🧾 DATOS PARA FACTURAR\nNombre y apellido: '+nombre+'\nCUIT: '+(dni||'(no informado)')+'\nDirección: '+(direccion||'(no informada)')
+        +(esTambienMedico ? ('\n\n🩺 Matrícula: '+tipomat+' '+matricula+(matriculaMp?' · M.P. '+matriculaMp:'')+'\nEspecialidad: '+especialidad+'\nInstitución: '+institucion+'\nProvincia: '+provincia+' - '+ciudad) : '')
         +(esIlimitado?'\n\n🏥 Centro Médico: '+centroNombre+'\n'+rolCentroTxt:'')+'\n\n💰 Forma de pago: '+pago.toUpperCase()
     })
   }).catch(function(){});
@@ -7821,7 +7812,7 @@ function procesarPago(){
   // rechaza (RAISE EXCEPTION, código P0001), mostramos su mensaje real en
   // vez de un "✅ enviada" que no fue verdad.
   sb.from('solicitudes_suscripcion').insert({
-    medico_nombre: nombre+' '+apellido,
+    medico_nombre: nombre,
     medico_email: email,
     plan: _pagoPlanActual || plan,
     precio: _pagoPrecioActual || 0,
@@ -7876,8 +7867,8 @@ function _acModoCentro(esCentro){
     var el = document.getElementById(id), n = el && el.parentNode && el.parentNode.firstChild;
     if(n && n.nodeType === 3) n.nodeValue = esCentro ? deCentro : comun;
   };
-  poner('pago-dni', 'DNI', 'DNI / CUIT');
-  poner('pago-direccion', 'Domicilio fiscal', 'Dirección');
+  poner('pago-dni', 'DNI *', 'DNI / CUIT *');
+  poner('pago-direccion', 'Domicilio fiscal *', 'Dirección *');
   _acUbicarDomicilio(esCentro);
 }
 // 08/12/2026 (10.601): se mueve el mismo campo (no se duplica), así lo escrito no se pierde.
@@ -7914,8 +7905,8 @@ function procesarRegistroCentro(){
   // en profundidad — abrirRegistroCentro ya bloquea la apertura del form).
   if(_centroRegistroBloqueado()){ _avisoCentroEnPreparacion(); return; }
   var g = function(id){ var el = document.getElementById(id); return el ? (el.value||'').trim() : ''; };
-  var nombre = g('pago-nombre'), apellido = g('pago-apellido');
-  var nombreCompleto = (nombre + ' ' + apellido).trim();
+  var nombreCompleto = g('pago-nombre');
+  var provincia = g('pago-provincia'), ciudad = g('pago-ciudad');
   var email = g('pago-email').toLowerCase();
   var dni = g('pago-dni'), tel = g('pago-tel'), domicilio = g('pago-direccion');
   var sexo = g('pago-sexo');
@@ -7923,27 +7914,20 @@ function procesarRegistroCentro(){
   var pass2 = (document.getElementById('pago-centro-pass2')||{}).value || '';
   var centroNombre = g('pago-centro-nombre');
   var plan = g('pago-centro-plan');
-  var razon = g('pago-centro-razon'), pais = g('pago-centro-pais'), fiscal = g('pago-centro-fiscal'), mailFact = g('pago-centro-mailfact');
+  var razon = g('pago-centro-razon'), pais = g('pago-centro-pais'), fiscal = g('pago-centro-fiscal');
   var chkMed = document.getElementById('pago-centro-tambien-medico');
   var esTambienMedico = !chkMed || chkMed.checked;
-  var matricula = g('pago-matricula'), tipomat = g('pago-tipomat') || 'M.N.';
+  var matricula = _limpiarMat(g('pago-matricula'), 'N'), matriculaMp = _limpiarMat(g('pago-matricula-mp'), 'P');
   var especialidad = g('pago-especialidad');
   var chkTerm = document.getElementById('pago-acepto-terminos');
 
   // ── Validación ──
-  if(!nombreCompleto){ alert('Ingresá tu nombre y apellido.'); return; }
-  if(!sexo){ alert(esTambienMedico ? 'Elegí el tratamiento (Dr. o Dra.).' : 'Ingresá: Sexo.'); return; }
-  if(!email){ alert('Ingresá tu email.'); return; }
-  if(['chico','mediano','grande'].indexOf(plan) === -1){ alert('Elegí un plan para el centro.'); return; }
-  if(!centroNombre){ alert('Ingresá el nombre de tu Centro Médico.'); return; }
-  if(!razon){ alert('Ingresá: Razón social.'); return; }
-  if(!pais){ alert('Ingresá: País.'); return; }
-  if(!fiscal){ alert('Ingresá: CUIT o identificador fiscal del centro.'); return; }
-  if(!domicilio){ alert('Ingresá: Domicilio fiscal.'); return; }
-  if(esTambienMedico){
-    if(!matricula){ alert('Ingresá tu matrícula.'); return; }
-    if(!especialidad){ alert('Ingresá tu especialidad.'); return; }
-  }
+  if(_faltaDato([[centroNombre,'Nombre del Centro Médico']])) return;
+  if(['chico','mediano','grande'].indexOf(plan) === -1){ alert('Ingresá: Plan del centro.'); return; }
+  if(_faltaDato([[razon,'Razón social'], [pais,'País'], [fiscal,'CUIT o identificador fiscal del centro'], [domicilio,'Domicilio fiscal'],
+    [nombreCompleto,'Nombre y apellido completo'], [email,'Email'], [dni,'DNI'], [tel,'WhatsApp'], [provincia,'Provincia'], [ciudad,'Ciudad']])) return;
+  if(esTambienMedico && _faltaDato([[matricula,'Matrícula Nacional (M.N.)'], [especialidad,'Especialidad']])) return;
+  if(_faltaDato([[sexo, esTambienMedico ? 'Tratamiento' : 'Sexo'], [pass,'Contraseña'], [pass2,'Confirmar contraseña']])) return;
   if(!pass || pass.length < 8){ alert('La contraseña debe tener al menos 8 caracteres.'); return; }
   if(pass !== pass2){ alert('Las contraseñas no coinciden.'); return; }
   if(!chkTerm || !chkTerm.checked){ alert('Tenés que aceptar los Términos y Condiciones, la Política de Privacidad y la Política de Cookies.'); return; }
@@ -7959,8 +7943,8 @@ function procesarRegistroCentro(){
     // ── 1. Alta completa en el servidor ──
     return sb.functions.invoke('alta-centro-medico', { body: {
       nombre: nombreCompleto, sexo: sexo, email: email, password: pass, telefono: tel, dni: dni,
-      es_medico: esTambienMedico, matricula: (esTambienMedico && matricula) ? (tipomat + ' ' + matricula) : '', especialidad: esTambienMedico ? especialidad : '',
-      centro_nombre: centroNombre, plan: plan, razon_social: razon, pais: pais, identificador_fiscal: fiscal, domicilio_fiscal: domicilio, mail_facturacion: mailFact
+      es_medico: esTambienMedico, matricula: (esTambienMedico && matricula) ? ('M.N. ' + matricula) : '', matricula_mp: esTambienMedico ? matriculaMp : '', especialidad: esTambienMedico ? especialidad : '', provincia: provincia, ciudad: ciudad,
+      centro_nombre: centroNombre, plan: plan, razon_social: razon, pais: pais, identificador_fiscal: fiscal, domicilio_fiscal: domicilio
     } });
   }).then(function(rf){
     var r = rf && !rf.error && rf.data;
@@ -14828,6 +14812,7 @@ function _inicioMesSigMP(){ var h = new Date(); return new Date(h.getFullYear(),
 // ── fin «Mi plan» ──
 
 function switchFactTab(btn, id){
+  if(id === 'fact-suscripcion') _fsPonerCorreo();
   document.querySelectorAll('#panel-facturacion .hc-tab').forEach(function(b){ b.classList.remove('on'); });
   btn.classList.add('on');
  ['fact-part','fact-miplan','fact-suscripcion'].forEach(function(t){
@@ -14837,7 +14822,13 @@ function switchFactTab(btn, id){
   if(id === 'fact-miplan') renderMiPlan();
 }
 
+// 10.609: las facturas se envían siempre al correo de la cuenta (el servidor también lo fuerza).
+function _fsPonerCorreo(){
+  var el = document.getElementById('fs-email');
+  if(el) el.value = (usuarioActual && usuarioActual.email) || '';
+}
 function solicitarFactura(){
+  _fsPonerCorreo();
   var nombre = (document.getElementById('fs-nombre')||{}).value||'';
   var cuit = (document.getElementById('fs-cuit')||{}).value||'';
   var email = (document.getElementById('fs-email')||{}).value||'';
@@ -14891,7 +14882,7 @@ function solicitarFactura(){
     rehabilitar();
     document.getElementById('fs-nombre').value='';
     document.getElementById('fs-cuit').value='';
-    document.getElementById('fs-email').value='';
+    _fsPonerCorreo();
     var obsEl = document.getElementById('fs-obs'); if(obsEl) obsEl.value='';
     document.getElementById('fs-periodo').value='';
     document.getElementById('fs-domicilio').value='';
@@ -21132,8 +21123,7 @@ var _DF_CAMPOS = [
   ['df-razon', 'razon_social', 'Razón social', 'text', true],
   ['df-pais', 'pais', 'País', 'text', true],
   ['df-fiscal', 'identificador_fiscal', 'CUIT o identificador fiscal del centro', 'text', true],
-  ['df-domicilio', 'domicilio_fiscal', 'Domicilio fiscal', 'text', true],
-  ['df-mail', 'mail_facturacion', 'Mail para enviar las facturas (opcional; si lo dejás vacío usamos el de tu cuenta)', 'email', false]
+  ['df-domicilio', 'domicilio_fiscal', 'Domicilio fiscal', 'text', true]
 ];
 function _dfCerrar(){ var ov = document.getElementById('df-overlay'); if(ov) ov.remove(); }
 function _dfAbrir(){
@@ -21168,7 +21158,7 @@ function _dfGuardar(){
   }
   var btn = document.getElementById('df-guardar'); if(btn) btn.disabled = true;
   var falla = function(e){ console.warn('[datos fiscales]', e); if(btn) btn.disabled = false; alert(_INVI_TXT.falla); };
-  Promise.resolve(sb.rpc('guardar_datos_fiscales_centro', { p_razon_social: v.razon_social, p_pais: v.pais, p_identificador_fiscal: v.identificador_fiscal, p_domicilio_fiscal: v.domicilio_fiscal, p_mail_facturacion: v.mail_facturacion })).then(function(r){
+  Promise.resolve(sb.rpc('guardar_datos_fiscales_centro', { p_razon_social: v.razon_social, p_pais: v.pais, p_identificador_fiscal: v.identificador_fiscal, p_domicilio_fiscal: v.domicilio_fiscal, p_mail_facturacion: '' })).then(function(r){
     if(!r || r.error){ falla(r && r.error); return; }
     _dfCerrar();
     _tarjetaAviso({ icono: '✅', titulo: _DF_TXT.listo, parrafos: [] });
@@ -22655,11 +22645,17 @@ function _inviPintar(telefono){
     + sec(_inviT('secDatos'))
     + _inviCampo('invi-nombre', 'text', 'Nombre y apellido completo *')
     + '<select id="invi-sexo" style="width:100%;padding:10px 14px;margin:4px 0;border:none;border-bottom:1.5px solid #ddd;box-sizing:border-box;font-size:.9rem;display:block;outline:none;background:transparent;color:#555;"><option value="">Sexo *</option><option value="M">Masculino (Dr.)</option><option value="F">Femenino (Dra.)</option></select>'
-    + _inviCampo('invi-mn', 'text', 'M.N. (Matrícula Nacional)')
+    + _inviCampo('invi-dni', 'text', 'DNI / Documento de identidad *')
+    + _inviCampo('invi-cuil', 'text', 'CUIL / CUIT * (ej: 27-12345678-9)')
+    + _inviCampo('invi-mn', 'text', 'M.N. (Matrícula Nacional) *')
     + _inviCampo('invi-mp', 'text', 'M.P. (Matrícula Provincial, opcional)')
     + _inviCampo('invi-esp', 'text', 'Especialidad médica *')
     + _inviCampo('invi-tel', 'tel', _inviT('tel'), { ac: 'tel' })
     + '<div id="invi-tel-ayuda" style="font-size:.74rem;color:#777;margin:0 0 2px 2px;">' + escHtml(_inviT('telAyuda')) + '</div>'
+    + _inviCampo('invi-direccion', 'text', 'Dirección *')
+    + '<select id="invi-pais" style="width:100%;padding:10px 14px;margin:4px 0;border:none;border-bottom:1.5px solid #ddd;box-sizing:border-box;font-size:.9rem;display:block;outline:none;background:transparent;"><option value="ar">🇦🇷 Argentina</option><option value="es">🇪🇸 España</option><option value="mx">🇲🇽 México</option><option value="co">🇨🇴 Colombia</option><option value="cl">🇨🇱 Chile</option><option value="pe">🇵🇪 Perú</option><option value="uy">🇺🇾 Uruguay</option><option value="otro">🌎 Otro</option></select>'
+    + _inviCampo('invi-provincia', 'text', 'Provincia / Estado *')
+    + _inviCampo('invi-ciudad', 'text', 'Ciudad *')
     + sec(_inviT('secAcceso'))
     + _inviCampo('invi-email', 'email', 'Correo electrónico * (es tu usuario)', { ac: 'username' })
     + '<div id="invi-email-ayuda" style="font-size:.74rem;color:#777;margin:0 0 2px 2px;">' + escHtml(_inviT('emailAyuda')) + '</div>'
@@ -22678,19 +22674,18 @@ function _inviEnviar(){
   var nombre = v('invi-nombre'), sexo = v('invi-sexo'), mn = v('invi-mn'), mp = v('invi-mp'), esp = v('invi-esp'), tel = v('invi-tel'), email = v('invi-email');
   var pass = ((document.getElementById('invi-pass') || {}).value || ''), pass2 = ((document.getElementById('invi-pass2') || {}).value || '');
   var chk = document.getElementById('invi-acepto');
-  if(!nombre){ alert('Ingresá tu nombre completo.'); return; }
-  if(!sexo){ alert('Seleccioná tu sexo.'); return; }
-  if(!mn && !mp){ alert('Ingresá al menos una matrícula (M.N. o M.P.).'); return; }
-  if(!esp){ alert('Ingresá tu especialidad.'); return; }
+  var dni = v('invi-dni'), cuil = v('invi-cuil'), direccion = v('invi-direccion'), pais = v('invi-pais'), provincia = v('invi-provincia'), ciudad = v('invi-ciudad');
+  if(_faltaDato([[nombre,'Nombre y apellido completo'], [sexo,'Sexo'], [dni,'DNI'], [cuil,'CUIL / CUIT'], [_limpiarMat(mn, 'N'),'Matrícula Nacional (M.N.)'], [esp,'Especialidad médica'], [tel,'WhatsApp'],
+    [direccion,'Dirección'], [pais,'País'], [provincia,'Provincia / Estado'], [ciudad,'Ciudad'], [email,'Correo electrónico'], [pass,'Contraseña'], [pass2,'Confirmar contraseña']])) return;
   if(tel.replace(/[^0-9]/g, '').length < 8){ _inviCartel('faltaTel', { icono: '📱' }, false); return; }
-  if(!email){ alert('Ingresá tu email.'); return; }
   if(!pass || pass.length < 8){ alert('La contraseña debe tener al menos 8 caracteres.'); return; }
   if(pass !== pass2){ alert('Las contraseñas no coinciden.'); return; }
   if(!chk || !chk.checked){ alert('Tenés que aceptar los Términos y Condiciones, la Política de Privacidad y la Política de Cookies para crear tu cuenta.'); return; }
   _inviEnCurso = true;
   var btn = document.getElementById('invi-boton'); if(btn) btn.disabled = true;
   var libre = function(){ _inviEnCurso = false; if(btn) btn.disabled = false; };
-  _inviLlamar({ accion: 'registrar', codigo: _inviCodigo, nombre: nombre, sexo: sexo, mn: mn, mp: mp, especialidad: esp, telefono: tel, email: email, password: pass }).then(function(r){
+  _inviLlamar({ accion: 'registrar', codigo: _inviCodigo, nombre: nombre, sexo: sexo, mn: mn, mp: mp, especialidad: esp, telefono: tel, email: email, password: pass,
+    dni: dni, cuil: cuil, direccion: direccion, pais: pais, provincia: provincia, ciudad: ciudad }).then(function(r){
     if(!r.ok){
       libre();
       if(r.codigo === 'duplicado'){ _avisoProfesionalDuplicado({ message: 'cuenta individual con ' + (r.por === 'dni' ? 'ese DNI' : 'esa matrícula') }); return; }
@@ -22789,6 +22784,13 @@ function _regCompletarSalir(){
   ['ml-reg-email','ml-reg-pass','ml-reg-pass2'].forEach(function(id){ var el = document.getElementById(id); if(el){ el.value = ''; el.readOnly = false; } });
 }
 
+// 08/12/2026 (10.609): datos obligatorios. Un aviso por campo, con el formato aprobado «Ingresá: <campo>.»
+function _faltaDato(lista){
+  for(var i = 0; i < lista.length; i++){
+    if(!String(lista[i][0] == null ? '' : lista[i][0]).trim()){ alert('Ingresá: ' + lista[i][1] + '.'); return true; }
+  }
+  return false;
+}
 function mlRegistrar(){
   var nombre = ((document.getElementById('ml-reg-nombre')||{}).value||'').trim();
   var sexo = ((document.getElementById('ml-reg-sexo')||{}).value||'');
@@ -22810,11 +22812,9 @@ function mlRegistrar(){
   var codigoCentro = ((document.getElementById('ml-reg-codigo-centro')||{}).value||'').trim();
   var chkTerminos = document.getElementById('reg-acepto-todo');
 
-  if(!nombre){ alert('Ingresá tu nombre completo.'); return; }
-  if(!sexo){ alert('Seleccioná tu sexo.'); return; }
-  if(!mn && !mp){ alert('Ingresá al menos una matrícula (M.N. o M.P.).'); return; }
-  if(!esp){ alert('Ingresá tu especialidad.'); return; }
-  if(!email){ alert('Ingresá tu email.'); return; }
+  if(_faltaDato([[nombre,'Nombre y apellido completo'], [sexo,'Sexo'], [dni,'DNI'], [cuil,'CUIL / CUIT'], [tel,'Teléfono / WhatsApp'], [direccion,'Dirección'],
+    [_limpiarMat(mn, 'N'),'Matrícula Nacional (M.N.)'], [esp,'Especialidad médica'], [((document.getElementById('ml-reg-pais')||{}).value||''),'País'], [prov,'Provincia / Estado'], [ciudad,'Ciudad'],
+    [email,'Correo electrónico'], [pass,'Contraseña'], [pass2,'Confirmar contraseña']])) return;
   if(!pass || pass.length < 8){ alert('La contraseña debe tener al menos 8 caracteres.'); return; }
   if(pass !== pass2){ alert('Las contraseñas no coinciden.'); return; }
   if(!chkTerminos || !chkTerminos.checked){ alert('Tenés que aceptar los Términos y Condiciones, la Política de Privacidad y la Política de Cookies para crear tu cuenta.'); return; }
@@ -22851,7 +22851,8 @@ function mlRegistrar(){
       auth_id: authId,
       nombre: nombre, email: email,
       especialidad: esp, matricula: matReg.matricula, matricula_mp: matReg.matricula_mp,
-     telefono: tel, dni: dni, cuil_cuit: (cuil || null), rol: 'medico', pais: pais, sexo: sexo
+     telefono: tel, dni: dni, cuil_cuit: (cuil || null), rol: 'medico', pais: pais, sexo: sexo,
+      direccion: direccion, provincia: prov, ciudad: ciudad, subespecialidad: (subesp || null)
     }).then(function(r2){
       if(r2.error){ rechazar(r2.error); return; }
       terminar();
