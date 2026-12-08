@@ -692,7 +692,7 @@ function _limpiarFormPago(){
   var campos = ['pago-nombre','pago-apellido','pago-email','pago-dni','pago-tel',
     'pago-matricula','pago-especialidad','pago-institucion','pago-provincia','pago-ciudad',
     'pago-codigo-activacion','pago-centro-nombre','pago-centro-plan','pago-sexo',
-    'pago-centro-pass','pago-centro-pass2'];
+    'pago-centro-pass','pago-centro-pass2','pago-centro-razon','pago-centro-fiscal','pago-centro-mailfact','pago-direccion'];
   campos.forEach(function(id){
     var el = document.getElementById(id);
     if(el) el.value = '';
@@ -701,6 +701,9 @@ function _limpiarFormPago(){
   if(tipomat) tipomat.value = 'M.N.';
   var term = document.getElementById('pago-acepto-terminos');
   if(term) term.checked = false;
+  var paisC = document.getElementById('pago-centro-pais'); if(paisC) paisC.value = 'Argentina';
+  var ovM = document.getElementById('pagoOverlay');
+  if(typeof _acModoCentro === 'function') _acModoCentro(!!ovM && ovM.getAttribute('data-registro-centro') === 'true');
 }
 
 // ── IA Extra (PRÓXIMAMENTE, sin fecha de lanzamiento): el botón NO contrata ni cobra nada, solo abre un contacto para avisar interés. ──
@@ -753,10 +756,26 @@ function toggleCentroTambienMedico(){
   var overlay = document.getElementById('pagoOverlay');
   var esCentro = overlay && overlay.getAttribute('data-registro-centro') === 'true';
   var chk = document.getElementById('pago-centro-tambien-medico');
+  _acTratamientoOSexo(esCentro && !!chk && !chk.checked);
   var datos = document.getElementById('pago-datos-profesionales');
   if(!datos) return;
   var mostrar = !esCentro || !chk || chk.checked;
   datos.style.display = mostrar ? 'block' : 'none';
+}
+
+// 08/12/2026 (10.601): el valor que viaja al servidor sigue siendo F / M; solo cambian el rótulo y lo que se lee.
+function _acTratamientoOSexo(comoSexo){
+  var sel = document.getElementById('pago-sexo');
+  if(!sel) return;
+  var rot = sel.parentNode && sel.parentNode.firstChild;
+  if(rot && rot.nodeType === 3) rot.nodeValue = comoSexo ? 'Sexo *' : 'Tratamiento *';
+  var elegido = sel.value;
+  var m = sel.querySelector('option[value="M"]'), f = sel.querySelector('option[value="F"]');
+  if(!m || !f) return;
+  m.textContent = comoSexo ? 'Hombre' : 'Doctor (Dr.)';
+  f.textContent = comoSexo ? 'Mujer' : 'Doctora (Dra.)';
+  if(comoSexo) sel.insertBefore(f, m); else sel.insertBefore(m, f);
+  sel.value = elegido;
 }
 
 // Mismo formulario, en modo "registro de Centro Médico": el médico elige el
@@ -1052,7 +1071,7 @@ function mhcdRechazarCookies(){
 </script>
 <div id="miLoginModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(4,20,8,0.88);z-index:999999;backdrop-filter:blur(8px);overflow-y:auto;-webkit-overflow-scrolling:touch;">
   <div style="position:relative;margin:20px auto;background:white;padding:36px 32px 28px;border-radius:18px;width:400px;max-width:92vw;text-align:center;box-shadow:0 24px 64px rgba(0,0,0,0.5);">
-    <button onclick="document.getElementById('miLoginModal').style.display='none'" style="position:absolute;top:14px;right:16px;background:none;border:none;font-size:1.3rem;color:#aaa;cursor:pointer;line-height:1;">✕</button>
+    <button onclick="document.getElementById('miLoginModal').style.display='none';if(typeof _regCompletarSalir==='function')_regCompletarSalir();" style="position:absolute;top:14px;right:16px;background:none;border:none;font-size:1.3rem;color:#aaa;cursor:pointer;line-height:1;">✕</button>
     <div style="margin:0 auto 12px;display:flex;justify-content:center;">
       <svg width="70" height="84" viewBox="0 0 200 240" xmlns="http://www.w3.org/2000/svg">
         <linearGradient id="vara_mod" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#0a3d1f"/><stop offset="40%" stop-color="#34c464"/><stop offset="60%" stop-color="#6dde96"/><stop offset="100%" stop-color="#0a3d1f"/></linearGradient>
@@ -2504,7 +2523,7 @@ Solo tenés que completar tus datos y confirmar. Vas a quedar sumado automática
       <button class="sb-item" onclick="showPanel('vademecum')"><span class="sb-icon">💊</span><span>Vademécum</span></button>
       <button class="sb-item" onclick="showPanel('calculadoras')"><span class="sb-icon">🧮</span><span>Calculadoras</span></button>
       <button class="sb-item" onclick="showPanel('firma-medico')"><span class="sb-icon">✍️</span><span id="sb-firma-lbl">Mi Firma Digital</span></button>
-      <button class="sb-item" onclick="showPanel('centro-medico')"><span class="sb-icon">🏥</span><span>Mi Centro Médico</span></button>
+      <button class="sb-item" onclick="showPanel('centro-medico')" style="display:none;"><span class="sb-icon">🏥</span><span>Mi Centro Médico</span></button>
       <button class="sb-item" onclick="abrirMejorarPlanIndividual()"><span class="sb-icon">⬆️</span><span>Mejorar mi plan</span></button>
       <button class="sb-item" onclick="showPanel('analitica')"><span class="sb-icon">📊</span><span>Analítica</span></button>
       <button class="sb-item" onclick="showPanel('telemed')"><span class="sb-icon">📹</span><span>Telemedicina</span></button>
@@ -4601,7 +4620,7 @@ Solo tenés que completar tus datos y confirmar. Vas a quedar sumado automática
         <details id="centro-guia-detalle" style="background:#f0fdf4;border:1.5px solid var(--g8);border-radius:12px;padding:14px 18px;margin-bottom:24px;max-width:640px;">
           <summary style="cursor:pointer;font-weight:700;color:var(--g3);font-size:.88rem;">❓ ¿Cómo funciona esto? (tocá para ver la guía)</summary>
           <div style="font-size:.83rem;color:var(--g3);line-height:1.75;margin-top:12px;">
-            <p style="margin:0 0 10px;"><strong>1. Crear el centro.</strong> Cualquier médico puede crearlo escribiendo un nombre acá abajo. Quien lo crea queda automáticamente como el primer miembro.</p>
+            <p style="margin:0 0 10px;"><strong>1. Crear el centro.</strong> Lo crea quien lo administra, sea médico o no, registrándose desde la portada con una cuenta nueva solo para el centro. Quien lo crea es el dueño.</p>
             <p style="margin:0 0 10px;"><strong>2. Agregar a los demás médicos.</strong> Escribís el mail de cada médico y tocás "Agregar". <strong>Importante:</strong> el médico tiene que haber completado su propio registro completo en la app antes (nombre, matrícula, etc.) — no alcanza con que exista solo el mail. Si te dice "no encontramos ningún médico registrado", pedile que primero termine de crear su cuenta y complete su perfil en la app, y después lo agregás.</p>
             <p style="margin:0 0 10px;"><strong>3. Pacientes compartidos.</strong> Cuando un médico del centro carga un paciente nuevo, automáticamente queda visible para todos los médicos del centro — no hace falta que cada uno lo cargue por separado. Vas a ver un cartelito 🏥 azul en esos pacientes, para diferenciarlos de los que sean solo tuyos.</p>
             <p style="margin:0 0 10px;"><strong>4. Cada médico firma lo suyo.</strong> Aunque el paciente sea compartido, cada médico usa su propia firma y su propio usuario — nunca se mezclan ni se pierde quién hizo cada cambio.</p>
@@ -4611,7 +4630,8 @@ Solo tenés que completar tus datos y confirmar. Vas a quedar sumado automática
 
         <!-- SI NO PERTENECE A NINGÚN CENTRO -->
         <div id="centro-sin-centro" style="display:none;background:#fff;border-radius:14px;border:1.5px solid var(--g9);padding:24px 20px;max-width:520px;">
-          <div style="font-weight:700;color:var(--g2);font-size:.95rem;margin-bottom:10px;">Todavía no formás parte de ningún Centro Médico</div>
+          <div style="font-weight:700;color:var(--g2);font-size:.95rem;margin-bottom:10px;" id="centro-sin-titulo">Todavía no formás parte de ningún Centro Médico</div>
+          <div id="centro-crear-bloque">
           <p style="font-size:.83rem;color:var(--muted);line-height:1.6;margin-bottom:16px;">Si trabajás en un centro médico con otros profesionales y quieren compartir la ficha de sus pacientes (para que cualquiera vea antecedentes, medicación y estudios cargados por los demás), podés crear el centro acá.</p>
           <input type="text" id="centro-nombre-nuevo" placeholder="Nombre del centro médico" style="width:100%;box-sizing:border-box;padding:10px 14px;border:1.5px solid var(--g8);border-radius:8px;font-size:.9rem;font-family:'Outfit',sans-serif;margin-bottom:12px;">
           <label style="font-size:.78rem;color:var(--muted);display:block;margin-bottom:4px;">Plan del centro:</label>
@@ -4624,6 +4644,11 @@ Solo tenés que completar tus datos y confirmar. Vas a quedar sumado automática
           <input type="text" id="centro-direccion-nueva" placeholder="Dirección (para la factura)" style="width:100%;box-sizing:border-box;padding:10px 14px;border:1.5px solid var(--g8);border-radius:8px;font-size:.9rem;font-family:'Outfit',sans-serif;margin-bottom:12px;">
           <div style="font-size:.75rem;color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:7px;padding:8px 10px;margin-bottom:12px;line-height:1.5;">El centro se crea al instante y ya podés usarlo. El plan completo (pacientes ilimitados) se activa automáticamente en cuanto se acredita el pago.</div>
           <button onclick="crearCentroMedico()" style="padding:10px 24px;background:linear-gradient(135deg,var(--g5),var(--g4));color:#fff;border:none;border-radius:10px;font-size:.88rem;font-weight:700;cursor:pointer;font-family:'Outfit',sans-serif;">Crear Centro Médico</button>
+          </div>
+          <div id="centro-crear-individual" style="display:none;">
+            <p style="font-size:.85rem;color:var(--muted);line-height:1.6;margin-bottom:14px;">Para crear un centro registrate con una cuenta nueva, con otro correo, desde la portada. Esta cuenta es individual y sigue como está.</p>
+            <button onclick="_acIrAPortada()" style="padding:10px 24px;background:linear-gradient(135deg,var(--g5),var(--g4));color:#fff;border:none;border-radius:10px;font-size:.88rem;font-weight:700;cursor:pointer;font-family:'Outfit',sans-serif;">Inscribir mi Centro Médico</button>
+          </div>
           <div style="border-top:1px solid var(--g9);margin-top:20px;padding-top:16px;">
             <div style="font-weight:700;color:var(--g2);font-size:.9rem;margin-bottom:4px;">¿Te invitaron a un centro?</div>
             <p style="font-size:.8rem;color:var(--muted);line-height:1.6;margin-bottom:10px;">Si tu centro te sacó y te mandó un código nuevo, pegalo acá para volver.</p>
@@ -4744,9 +4769,15 @@ Solo tenés que completar tus datos y confirmar. Vas a quedar sumado automática
       </label>
       <div style="font-size:.75rem;color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:7px;padding:8px 10px;margin-top:8px;line-height:1.5;">El centro se crea al instante y ya podés usarlo. El plan completo (pacientes ilimitados) se activa automáticamente en cuanto se acredita el pago.</div>
       <div style="font-size:.75rem;color:#666;margin-top:8px;line-height:1.5;">Vas a poder agregar a los demás médicos de tu equipo apenas termines este paso.</div>
+      <div id="pago-centro-datos-fiscales" style="margin-top:6px;">
+      <label style="font-size:.72rem;color:#888;display:block;margin:10px 0 3px;">Razón social<input class="mi" id="pago-centro-razon" type="text" style="margin:0;width:100%;box-sizing:border-box;"></label>
+      <label style="font-size:.72rem;color:#888;display:block;margin:10px 0 3px;">País<input class="mi" id="pago-centro-pais" type="text" value="Argentina" style="margin:0;width:100%;box-sizing:border-box;"></label>
+      <label style="font-size:.72rem;color:#888;display:block;margin:10px 0 3px;">CUIT o identificador fiscal del centro<input class="mi" id="pago-centro-fiscal" type="text" style="margin:0;width:100%;box-sizing:border-box;"></label>
+      <label style="font-size:.72rem;color:#888;display:block;margin:10px 0 3px;">Mail para enviar las facturas (opcional; si lo dejás vacío usamos el de tu cuenta)<input class="mi" id="pago-centro-mailfact" type="email" style="margin:0;width:100%;box-sizing:border-box;"></label>
+      </div>
       <label style="display:flex;align-items:flex-start;gap:8px;font-size:.8rem;color:#145a32;font-weight:600;margin-top:12px;padding-top:12px;border-top:1px solid #bbf7d0;cursor:pointer;">
         <input type="checkbox" id="pago-centro-tambien-medico" checked onchange="toggleCentroTambienMedico()" style="margin-top:2px;flex-shrink:0;accent-color:#22a050;width:16px;height:16px;">
-        <span>¿Sos médico y también vas a atender pacientes en este centro? Si tildás esto, además de administrador quedás como su primer médico — completá tu matrícula y especialidad abajo. Si el centro lo administra alguien que no es médico, destildá esto.</span>
+        <span>¿Sos médico y también vas a atender pacientes en este centro? Si no, destildá: vas a administrar el centro sin cargar historias clínicas.</span>
       </label>
     </div>
 
@@ -4755,7 +4786,7 @@ Solo tenés que completar tus datos y confirmar. Vas a quedar sumado automática
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;">
       <div><label style="font-size:.72rem;color:#888;display:block;margin-bottom:3px;">Nombre<input class="mi" id="pago-nombre" type="text" placeholder="Nombre" style="margin:0;"></div>
       <div><label style="font-size:.72rem;color:#888;display:block;margin-bottom:3px;">Apellido<input class="mi" id="pago-apellido" type="text" placeholder="Apellido" style="margin:0;"></div>
-      <div style="grid-column:1/-1;"><label style="font-size:.72rem;color:#888;display:block;margin-bottom:3px;">Email *<input class="mi" id="pago-email" type="email" placeholder="tu@email.com" style="margin:0;"></div>
+      <div style="grid-column:1/-1;"><label style="font-size:.72rem;color:#888;display:block;margin-bottom:3px;">Email *<input class="mi" id="pago-email" type="email" placeholder="tu@email.com" style="margin:0;"><div class="centro-medico-only" id="pago-email-ayuda-centro" style="display:none;font-size:.74rem;color:#777;margin-top:3px;">Este correo es tu usuario del centro. Tiene que ser distinto al de cualquier otra cuenta tuya de MedHistoria.</div></div>
       <div><label style="font-size:.72rem;color:#888;display:block;margin-bottom:3px;">DNI / CUIT<input class="mi" id="pago-dni" type="text" placeholder="20.000.000" style="margin:0;"></div>
       <div><label style="font-size:.72rem;color:#888;display:block;margin-bottom:3px;">WhatsApp<input class="mi" id="pago-tel" type="text" placeholder="11 1234-5678" style="margin:0;"></div>
       <div style="grid-column:1/-1;"><label style="font-size:.72rem;color:#888;display:block;margin-bottom:3px;">Dirección<input class="mi" id="pago-direccion" type="text" placeholder="Calle, número, ciudad" style="margin:0;"></div>
@@ -5770,7 +5801,7 @@ function guardarPerfil(){
       }
     });
   }
-  document.getElementById('app-user-name').textContent = nombreConTitulo(usuarioActual||{nombre:nombre}) + ' ✏️';
+  document.getElementById('app-user-name').textContent = _nombreEncabezado(usuarioActual||{nombre:nombre}, ' ✏️');
   precargarDatosMedico(usuarioActual);
   document.getElementById('modal-perfil').remove();
   alert('✅ Perfil actualizado correctamente.');
@@ -5864,6 +5895,7 @@ function cerrarApp(forzar){
     try{ _limpiarAlmacenamientoAlCerrarSesion(); }catch(e){ console.warn('[catch]', e); }   // borra lo guardado en la pestaña (la sesión de Supabase ya se cerró arriba)
     // Cierre por inactividad: se deja UNA marca («1», sin datos) DESPUÉS de borrar, para mostrar el aviso «Sesión cerrada» al recargar.
     try{ if(window._avisoTrasCierre === 'inactividad') sessionStorage.setItem('mhcd_aviso_inactividad', '1'); }catch(e){ console.warn('[catch]', e); }
+    try{ if(window._acAbrirTrasCierre) sessionStorage.setItem('mhcd_abrir_centro', '1'); }catch(e){ console.warn('[catch]', e); }
     location.replace(location.origin + location.pathname);
   };
   if(pSalida && typeof pSalida.then === 'function'){ pSalida.then(recargar, recargar); } else { recargar(); }
@@ -7826,6 +7858,53 @@ function procesarPago(){
 //     activar_plan_centro(centro_id) — el MISMO endpoint que usa hoy el botón
 //     del Panel Admin. El estado de pago vive siempre en centros_medicos.plan_estado.
 // ─────────────────────────────────────────────────────────────────────────────
+// ══ ALTA DE CENTROS POR EL SERVIDOR (orden escrita de la Dra., 08/12/2026; análisis EH, opción A; CLAUDE.md 10.597) ══
+// Un solo paso: la función de servidor «alta-centro-medico» crea la cuenta NUEVA del dueño (solo para el centro), el centro y la solicitud.
+// El interruptor del servidor manda: con el alta cerrada no se crea nada. Textos 1 a 7 aprobados (EH, sección 4).
+var _AC_TXT = {
+  individual: 'Para crear un centro registrate con una cuenta nueva, con otro correo, desde la portada. Esta cuenta es individual y sigue como está.',
+  correo: 'No pudimos crear la cuenta con ese correo. Usá un correo distinto al de cualquier otra cuenta tuya de MedHistoria.',
+  noPuede: 'Esta cuenta es individual y no puede crear un centro. Registrate con una cuenta nueva desde la portada.'
+};
+// El mismo formulario sirve para la suscripción individual: solo en modo «centro» el campo es «DNI» y la dirección es «Domicilio fiscal».
+function _acModoCentro(esCentro){
+  var poner = function(id, deCentro, comun){
+    var el = document.getElementById(id), n = el && el.parentNode && el.parentNode.firstChild;
+    if(n && n.nodeType === 3) n.nodeValue = esCentro ? deCentro : comun;
+  };
+  poner('pago-dni', 'DNI', 'DNI / CUIT');
+  poner('pago-direccion', 'Domicilio fiscal', 'Dirección');
+  _acUbicarDomicilio(esCentro);
+}
+// 08/12/2026 (10.601): se mueve el mismo campo (no se duplica), así lo escrito no se pierde.
+function _acUbicarDomicilio(esCentro){
+  var inp = document.getElementById('pago-direccion');
+  var caja = inp && inp.parentNode && inp.parentNode.parentNode;
+  var fiscal = document.getElementById('pago-centro-fiscal');
+  if(!caja || !fiscal) return;
+  if(!window._acDomicilioLugar) window._acDomicilioLugar = caja.parentNode;
+  if(esCentro){
+    var trasCuit = fiscal.parentNode;
+    trasCuit.parentNode.insertBefore(caja, trasCuit.nextSibling);
+    caja.style.marginTop = '10px';
+    inp.style.width = '100%'; inp.style.boxSizing = 'border-box';
+  } else {
+    window._acDomicilioLugar.appendChild(caja);
+    caja.style.marginTop = '';
+    inp.style.width = ''; inp.style.boxSizing = '';
+  }
+}
+// Botón del aviso en «Mi Centro Médico»: sale de la cuenta (recarga limpia) y abre el formulario de la portada.
+function _acIrAPortada(){ window._acAbrirTrasCierre = true; cerrarApp(); }
+window.addEventListener('load', function(){
+  try{
+    if(sessionStorage.getItem('mhcd_abrir_centro') === '1'){
+      sessionStorage.removeItem('mhcd_abrir_centro');
+      setTimeout(function(){ try{ abrirRegistroCentro(); }catch(e){ console.warn('[catch]', e); } }, 900);
+    }
+  }catch(e){ console.warn('[catch]', e); }
+});
+
 function procesarRegistroCentro(){
   // FRENO: sin datos bancarios reales no se completa la inscripción (defensa
   // en profundidad — abrirRegistroCentro ya bloquea la apertura del form).
@@ -7834,25 +7913,29 @@ function procesarRegistroCentro(){
   var nombre = g('pago-nombre'), apellido = g('pago-apellido');
   var nombreCompleto = (nombre + ' ' + apellido).trim();
   var email = g('pago-email').toLowerCase();
-  var dni = g('pago-dni'), tel = g('pago-tel'), direccion = g('pago-direccion');
+  var dni = g('pago-dni'), tel = g('pago-tel'), domicilio = g('pago-direccion');
   var sexo = g('pago-sexo');
   var pass = (document.getElementById('pago-centro-pass')||{}).value || '';
   var pass2 = (document.getElementById('pago-centro-pass2')||{}).value || '';
   var centroNombre = g('pago-centro-nombre');
   var plan = g('pago-centro-plan');
+  var razon = g('pago-centro-razon'), pais = g('pago-centro-pais'), fiscal = g('pago-centro-fiscal'), mailFact = g('pago-centro-mailfact');
   var chkMed = document.getElementById('pago-centro-tambien-medico');
   var esTambienMedico = !chkMed || chkMed.checked;
   var matricula = g('pago-matricula'), tipomat = g('pago-tipomat') || 'M.N.';
   var especialidad = g('pago-especialidad');
-  var provincia = g('pago-provincia'), ciudad = g('pago-ciudad');
   var chkTerm = document.getElementById('pago-acepto-terminos');
 
   // ── Validación ──
   if(!nombreCompleto){ alert('Ingresá tu nombre y apellido.'); return; }
-  if(!sexo){ alert('Elegí el tratamiento (Dr. o Dra.).'); return; }
+  if(!sexo){ alert(esTambienMedico ? 'Elegí el tratamiento (Dr. o Dra.).' : 'Ingresá: Sexo.'); return; }
   if(!email){ alert('Ingresá tu email.'); return; }
   if(['chico','mediano','grande'].indexOf(plan) === -1){ alert('Elegí un plan para el centro.'); return; }
   if(!centroNombre){ alert('Ingresá el nombre de tu Centro Médico.'); return; }
+  if(!razon){ alert('Ingresá: Razón social.'); return; }
+  if(!pais){ alert('Ingresá: País.'); return; }
+  if(!fiscal){ alert('Ingresá: CUIT o identificador fiscal del centro.'); return; }
+  if(!domicilio){ alert('Ingresá: Domicilio fiscal.'); return; }
   if(esTambienMedico){
     if(!matricula){ alert('Ingresá tu matrícula.'); return; }
     if(!especialidad){ alert('Ingresá tu especialidad.'); return; }
@@ -7864,86 +7947,57 @@ function procesarRegistroCentro(){
   var btn = document.getElementById('pago-submit-btn');
   var rehabilitar = function(){ if(btn){ btn.disabled = false; btn.textContent = '✦ Crear mi Centro Médico'; } };
   if(btn){ btn.disabled = true; btn.textContent = 'Creando tu centro…'; }
+  var falla = function(){ rehabilitar(); alert(_INVI_TXT.falla); };
 
-  var formaPago = 'transferencia'; // GANCHO cobro automático: 'debito_ca' | 'tarjeta'
-  var precio = _precioPlanCentro(plan);
-  var matriculaTxt = (esTambienMedico && matricula) ? (tipomat + ' ' + matricula) : '';
-
-  // ── 0. Cerrar cualquier sesión previa (visitante con sesión vieja en el
-  //       navegador): signUp/RPC tienen que correr como la cuenta nueva. ──
-  Promise.resolve(sb.auth.signOut()).catch(function(){}).then(function(){
-
-  // ── 1. Cuenta de auth ──
-  sb.auth.signUp({ email: email, password: pass }).then(function(r){
-    if(r.error){
+  window._reingresoCancelado = true;
+  // ── 0. Cerrar cualquier sesión previa (visitante con sesión vieja en el navegador). ──
+  Promise.resolve(sb.auth.signOut({ scope: 'local' })).catch(function(){}).then(function(){
+    // ── 1. Alta completa en el servidor ──
+    return sb.functions.invoke('alta-centro-medico', { body: {
+      nombre: nombreCompleto, sexo: sexo, email: email, password: pass, telefono: tel, dni: dni,
+      es_medico: esTambienMedico, matricula: (esTambienMedico && matricula) ? (tipomat + ' ' + matricula) : '', especialidad: esTambienMedico ? especialidad : '',
+      centro_nombre: centroNombre, plan: plan, razon_social: razon, pais: pais, identificador_fiscal: fiscal, domicilio_fiscal: domicilio, mail_facturacion: mailFact
+    } });
+  }).then(function(rf){
+    var r = rf && !rf.error && rf.data;
+    if(!r){ console.warn('[alta centro]', rf && rf.error); falla(); return; }
+    if(!r.ok){
       rehabilitar();
-      alert(/already/i.test(r.error.message||'')
-        ? 'Ya existe una cuenta con ese email. Iniciá sesión y creá el centro desde "Mi Centro Médico".'
-        : ('No se pudo crear la cuenta: ' + r.error.message));
+      if(r.codigo === 'cerrada'){ _avisoCentroEnPreparacion(); return; }
+      if(r.codigo === 'correo'){ alert(_AC_TXT.correo); return; }
+      if(r.codigo === 'limite'){ alert(_INVI_TXT.limite); return; }
+      alert(_INVI_TXT.falla);
       return;
     }
-    var authId = r.data && r.data.user ? r.data.user.id : null;
-
-    // ── 2. Fila en usuarios (crear_centro_medico la busca por auth_id) ──
-    usuarioActual = { id: authId, auth_id: authId, usuario: email, email: email, nombre: nombreCompleto,
-      sexo: sexo, dni: dni, telefono: tel, especialidad: especialidad, matricula: matriculaTxt,
-      plan: plan, region: provincia, ciudad: ciudad, pais: 'ar' };
-    sb.from('usuarios').insert([{
-      auth_id: authId, nombre: nombreCompleto, email: email,
-      especialidad: especialidad, matricula: matriculaTxt,
-      telefono: tel, dni: dni, rol: 'medico', pais: 'ar', sexo: sexo
-    }]).select('id').then(function(r2){
-      if(r2.error && _esErrorProfesionalDuplicado(r2.error)){ rehabilitar(); usuarioActual = null; try{ sb.auth.signOut({ scope:'local' }); }catch(eDup){ console.warn('[catch]', eDup); } _avisoProfesionalDuplicado(r2.error); return; }
-      if(r2.error) console.error('Registro de centro: error guardando usuario:', r2.error);
-      if(r2.data && r2.data[0] && r2.data[0].id) usuarioActual.id = r2.data[0].id;
-      registrarAceptacionLegal();
-
-      // ── 3. Crear el centro (RPC, plan_estado 'pendiente_pago') ──
-      sb.rpc('crear_centro_medico', { p_nombre: centroNombre, p_plan: plan, p_cuit: dni || null, p_direccion: direccion || null }).then(function(r3){
-        rehabilitar();
-        if(r3.error){
-          console.error('Registro de centro: error creando centro:', r3.error);
-          alert(r3.error.code === 'P0001'
-            ? ('⚠️ '+r3.error.message+'\n\nTu cuenta quedó creada — entrá y creá el centro desde "Mi Centro Médico".')
-            : '⚠️ Tu cuenta se creó, pero hubo un problema al crear el centro. Entrá y probá desde "Mi Centro Médico".');
-          _entrarAppPostRegistroCentro();
-          return;
-        }
-        var creado = r3.data && r3.data[0];
-
-        // ── 4. Registrar para el Panel Admin + avisar a la operadora ──
-        sb.from('solicitudes_suscripcion').insert({
-          medico_nombre: nombreCompleto, medico_email: email,
-          plan: plan, precio: precio, tipo: 'nuevo_centro_medico',
-          forma_pago: formaPago, cuit: dni, direccion: direccion,
-          centro_id: creado ? creado.centro_id : null
-        }).then(function(rs){ if(rs.error) console.error('Registro de centro: error guardando solicitud:', rs.error); });
-        fetch('https://formspree.io/f/meenywzq', {
-          method:'POST', headers:{'Content-Type':'application/json','Accept':'application/json'},
-          body: JSON.stringify({
-            asunto: '🏥 NUEVO CENTRO MÉDICO (registro landing) — esperar transferencia',
-            name: nombreCompleto, email: email,
-            message: 'Médico: '+nombreCompleto+' ('+email+')\n'
-              + 'Centro: '+centroNombre+(creado ? (' (id '+creado.centro_id+')') : '')+'\n'
-              + 'Plan: '+plan+' — u$s '+precio+'/mes · Forma de pago: '+formaPago+'\n'
-              + 'CUIT: '+(dni||'(no informado)')+' · Dirección: '+(direccion||'(no informada)')+'\n'
-              + 'Rol: '+(esTambienMedico ? 'dueño + primer médico' : 'solo administrador')+'\n\n'
-              + 'El centro está creado y capado a 35 pacientes. Cuando llegue la transferencia: Panel Admin → Reportes reales → Centros pendientes de pago → Confirmar pago.'
-          })
-        }).catch(function(){});
-
-        // ── 5. Entrar a la app + mostrar datos para transferir ──
-        _entrarAppPostRegistroCentro(function(){
-          if(formaPago === 'transferencia'){
+    // ── 2. Aviso a la operadora: armado por el servidor, enviado por el mismo canal de siempre ──
+    if(r.aviso){
+      fetch('https://formspree.io/f/meenywzq', { method:'POST', headers:{'Content-Type':'application/json','Accept':'application/json'}, body: JSON.stringify(r.aviso) }).catch(function(){});
+    }
+    // ── 3. Ingresar con la cuenta nueva ──
+    sb.auth.signInWithPassword({ email: email, password: pass }).then(function(rl){
+      var sinEntrar = function(){ rehabilitar(); try{ cerrarPago(); }catch(e){ console.warn('[catch]', e); } _tarjetaAviso({ icono: '✅', titulo: _INVI_TXT.exitoSinEntrar, parrafos: [] }); };
+      if(rl.error || !rl.data || !rl.data.user){ sinEntrar(); return; }
+      var authId = rl.data.user.id;
+      try{ registrarAceptacionLegal(); }catch(e){ console.warn('[catch]', e); }
+      Promise.resolve(sb.rpc('verificar_dispositivo', { p_device_token: _deviceToken(), p_descripcion: _descripcionDispositivo() })).then(function(rd){
+        var d = (rd && !rd.error && rd.data && rd.data[0]) || null;
+        if(d && !d.permitido){ try{ sb.auth.signOut({ scope: 'local' }); }catch(e){ console.warn('[catch]', e); } sinEntrar(); return; }
+        if(d){ window._mhEstadoAparato = _dnpEstadoEfectivo(d.estado); window._mhAvisoDuenoSinAprobar = (window._mhEstadoAparato === 'dueno_sin_aprobar'); }
+        sb.from('usuarios').select('*').eq('auth_id', authId).then(function(rp){
+          var perfil = (rp.data && rp.data[0]) || { nombre: nombreCompleto, email: email, sexo: sexo, es_medico: esTambienMedico, tipo_cuenta: 'miembro_centro' };
+          perfil.auth_id = authId;
+          _normalizarPerfilCargado(perfil);
+          usuarioActual = perfil;
+          rehabilitar();
+          // ── 4. Entrar a la app y mostrar los datos para transferir (como siempre) ──
+          _entrarAppPostRegistroCentro(function(){
             abrirPanelTransferenciaCentro(plan);
-          }
-          // GANCHO cobro automático: else → modal de captura de tarjeta / débito.
+            try{ if(window._mhAvisoDuenoSinAprobar){ window._mhAvisoDuenoSinAprobar = false; _avisoDuenoSinAprobar(); } }catch(e){ console.warn('[catch]', e); }
+          });
         });
-      });
+      }, function(e){ console.warn('[alta centro]', e); sinEntrar(); });
     });
-  });
-
-  }); // fin del wrapper signOut()
+  }).catch(function(e){ console.warn('[alta centro]', e); falla(); });
 }
 
 // Cierra el overlay de pago, sale de la landing y entra a la app ya logueado,
@@ -7958,7 +8012,7 @@ function _entrarAppPostRegistroCentro(cb){
   try{ iniciarControlInactividad(); }catch(e){ console.warn('[catch]', e); }
   setTimeout(function(){ window.scrollTo(0,0); }, 30);
   try{ document.getElementById('dash-fecha').textContent = (function(){ var s=new Date().toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long',year:'numeric'}); return s.charAt(0).toUpperCase()+s.slice(1); })(); }catch(e){ console.warn('[catch]', e); }
-  try{ document.getElementById('app-user-name').textContent = nombreConTitulo(usuarioActual) + ' ✏️'; }catch(e){ console.warn('[catch]', e); }
+  try{ document.getElementById('app-user-name').textContent = _nombreEncabezado(usuarioActual, ' ✏️'); }catch(e){ console.warn('[catch]', e); }
   turnos = [];   // cuenta real: sin los turnos de ejemplo del modo demo
   try{ cargarLocal(); renderPacientes(); renderTurnos(); }catch(e){ console.warn('[catch]', e); }
   try{ showPanel('dash'); }catch(e){ console.warn('[catch]', e); }
@@ -8483,6 +8537,17 @@ function renderCentroMedico(){
   if(!miCentro){
     sinCentro.style.display = 'block';
     conCentro.style.display = 'none';
+    // 08/12/2026: una cuenta individual no crea un centro desde acá (se registra con una cuenta nueva desde la portada).
+    var esIndiv = !(usuarioActual && usuarioActual.tipo_cuenta === 'miembro_centro');
+    var bCrear = document.getElementById('centro-crear-bloque'), bIndiv = document.getElementById('centro-crear-individual');
+    // 08/12/2026: la cuenta de centro sin centro (médico sacado) ve solo el espacio para pegar un código nuevo.
+    var bTit = document.getElementById('centro-sin-titulo');
+    if(bTit) bTit.style.display = esIndiv ? '' : 'none';
+    if(bCrear) bCrear.style.display = 'none';
+    var inpCod = document.getElementById('centro-codigo-unirse');
+    var cajaCod = inpCod && inpCod.parentNode && inpCod.parentNode.parentNode;
+    if(cajaCod){ cajaCod.style.borderTop = esIndiv ? '1px solid var(--g9)' : 'none'; cajaCod.style.marginTop = esIndiv ? '20px' : '0'; cajaCod.style.paddingTop = esIndiv ? '16px' : '0'; }
+    if(bIndiv) bIndiv.style.display = esIndiv ? 'block' : 'none';
     return;
   }
   sinCentro.style.display = 'none';
@@ -8836,6 +8901,7 @@ function crearCentroMedico(){
   sb.rpc('crear_centro_medico', { p_nombre: nombre, p_plan: planElegido, p_cuit: cuit || null, p_direccion: direccion || null }).then(function(r){
     if(r.error){
       console.error('Error creando centro médico:', r.error);
+      if(r.error.code === '42501'){ alert(_AC_TXT.noPuede); return; }   // 08/12/2026: cerrojo del servidor (SQL 48)
       alert(r.error.code === 'P0001' ? ('⚠️ '+r.error.message) : '❌ No se pudo crear el centro. Probá de nuevo en unos segundos.');
       return;
     }
@@ -20898,9 +20964,12 @@ function _admActualizarEntrada(){
     var bMob = document.getElementById('mob-more-administracion'); if(bMob) bMob.style.display = esDuenio ? '' : 'none';
     // ETAPA 1 (pantalla única): quien ya tiene centro no ve «Mi Centro Médico» (queda para la cuenta sin centro: crear el centro o sumarse con código). El nombre del centro está en la barra verde.
     var mcBtn = document.querySelector('.sb-item[onclick="showPanel(\'centro-medico\')"]');
-    if(mcBtn) mcBtn.style.display = (miCentro && miCentro.id) ? 'none' : '';
+    // 08/12/2026 (10.601): la cuenta individual (incluida la prueba gratis) no ve nada de Centro Médico.
+    var esDeCentro = !!(usuarioActual && usuarioActual.tipo_cuenta === 'miembro_centro');
+    if(mcBtn) mcBtn.style.display = ((miCentro && miCentro.id) || !esDeCentro) ? 'none' : '';
     var pcm = document.getElementById('panel-centro-medico');
     if(pcm && pcm.classList.contains('act') && miCentro && miCentro.id){ showPanel(esDuenio ? 'administracion' : 'dash'); }
+    else if(pcm && pcm.classList.contains('act') && !esDeCentro){ showPanel('dash'); }
     var ba = document.getElementById('mh-banner-solo-lectura');
     if(ba) ba.style.display = _duenioSoloLectura() ? 'block' : 'none';
     if(!esDuenio){ var pa = document.getElementById('panel-administracion'); if(pa && pa.classList.contains('act')) showPanel('dash'); }
@@ -20931,6 +21000,62 @@ function _admEstadoCompu(lista, medicoId){
   if(!mejor) return _aseOn() ? 'Todavía no usó una computadora del centro' : 'Todavía no registró una computadora';
   return mejor.estado === 'aprobado' ? 'Computadora aprobada' : (mejor.estado === 'pendiente' ? (_aseOn() ? 'Equipo sin aprobar' : 'Esperando aprobación') : 'Computadora bloqueada');
 }
+// ══ DATOS PARA FACTURAR DEL CENTRO (08/12/2026, orden escrita de la Dra., CLAUDE.md 10.598). Solo el dueño; el servidor lo vuelve a controlar (SQL 47e). ══
+// TEXTOS 1 a 5: APROBADOS por la Dra. el 08/12/2026 (los rótulos de los campos ya estaban aprobados).
+var _DF_TXT = {
+  titulo: '🧾 Datos para facturar',
+  ayuda: 'Son los datos que usamos para las facturas de tu centro.',
+  abrir: 'Ver y corregir',
+  guardar: 'Guardar',
+  listo: 'Listo. Guardamos los datos para facturar.'
+};
+var _DF_CAMPOS = [
+  ['df-razon', 'razon_social', 'Razón social', 'text', true],
+  ['df-pais', 'pais', 'País', 'text', true],
+  ['df-fiscal', 'identificador_fiscal', 'CUIT o identificador fiscal del centro', 'text', true],
+  ['df-domicilio', 'domicilio_fiscal', 'Domicilio fiscal', 'text', true],
+  ['df-mail', 'mail_facturacion', 'Mail para enviar las facturas (opcional; si lo dejás vacío usamos el de tu cuenta)', 'email', false]
+];
+function _dfCerrar(){ var ov = document.getElementById('df-overlay'); if(ov) ov.remove(); }
+function _dfAbrir(){
+  if(!(miCentro && miCentro.id && esDuenioDeCentro())) return;
+  _dfCerrar();
+  var ov = document.createElement('div');
+  ov.id = 'df-overlay';
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(4,20,8,.7);z-index:99990;display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:24px 12px;';
+  ov.innerHTML = '<div role="dialog" aria-modal="true" style="background:#fff;border-radius:14px;max-width:460px;width:100%;padding:22px;">'
+    + '<div style="font-weight:700;color:var(--g2);font-size:1.05rem;margin-bottom:6px;">' + escHtml(_DF_TXT.titulo) + '</div>'
+    + '<div id="df-cuerpo" style="font-size:.85rem;color:var(--muted);">Cargando...</div></div>';
+  document.body.appendChild(ov);
+  Promise.resolve(sb.rpc('ver_datos_fiscales_centro')).then(function(r){
+    var cuerpo = document.getElementById('df-cuerpo');
+    if(!cuerpo) return;
+    var d = r && !r.error && r.data && r.data[0];
+    var botonCerrar = '<button id="df-cancelar" onclick="_dfCerrar()" style="padding:8px 16px;background:#fff;color:var(--g3);border:1px solid var(--g8);border-radius:8px;font-size:.8rem;font-weight:700;cursor:pointer;">Cancelar</button>';
+    if(!d){ console.warn('[datos fiscales]', r && r.error); cuerpo.innerHTML = '<div style="color:#dc2626;margin-bottom:10px;">No se pudo cargar esta parte. Probá de nuevo en un rato.</div>' + botonCerrar; return; }
+    cuerpo.innerHTML = _DF_CAMPOS.map(function(c){
+      return '<label style="display:block;font-size:.74rem;color:#777;margin:10px 0 3px;">' + escHtml(c[2]) + '<input class="mi" id="' + c[0] + '" type="' + c[3] + '" style="margin:0;width:100%;box-sizing:border-box;"></label>';
+    }).join('') + '<div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px;">' + botonCerrar
+      + '<button id="df-guardar" onclick="_dfGuardar()" style="padding:8px 16px;background:linear-gradient(135deg,var(--g5),var(--g4));color:#fff;border:none;border-radius:8px;font-size:.8rem;font-weight:700;cursor:pointer;">' + escHtml(_DF_TXT.guardar) + '</button></div>';
+    _DF_CAMPOS.forEach(function(c){ document.getElementById(c[0]).value = d[c[1]] || ''; });
+  }, function(e){ console.warn('[datos fiscales]', e); var c2 = document.getElementById('df-cuerpo'); if(c2) c2.textContent = 'No se pudo cargar esta parte. Probá de nuevo en un rato.'; });
+}
+function _dfGuardar(){
+  var v = {};
+  for(var i = 0; i < _DF_CAMPOS.length; i++){
+    var c = _DF_CAMPOS[i], el = document.getElementById(c[0]);
+    v[c[1]] = ((el && el.value) || '').trim();
+    if(c[4] && !v[c[1]]){ alert('Ingresá: ' + c[2] + '.'); return; }
+  }
+  var btn = document.getElementById('df-guardar'); if(btn) btn.disabled = true;
+  var falla = function(e){ console.warn('[datos fiscales]', e); if(btn) btn.disabled = false; alert(_INVI_TXT.falla); };
+  Promise.resolve(sb.rpc('guardar_datos_fiscales_centro', { p_razon_social: v.razon_social, p_pais: v.pais, p_identificador_fiscal: v.identificador_fiscal, p_domicilio_fiscal: v.domicilio_fiscal, p_mail_facturacion: v.mail_facturacion })).then(function(r){
+    if(!r || r.error){ falla(r && r.error); return; }
+    _dfCerrar();
+    _tarjetaAviso({ icono: '✅', titulo: _DF_TXT.listo, parrafos: [] });
+  }, falla);
+}
+
 function _admRender(){
   var cont = document.getElementById('adm-contenido');
   if(!cont) return;
@@ -20943,7 +21068,7 @@ function _admRender(){
     var errTxt = '<div style="color:#dc2626;font-size:.85rem;">No se pudo cargar esta parte. Probá de nuevo en un rato.</div>';
     var medicos = (!rm.error && rm.data) ? rm.data : null;
     var compus = (!rd.error && rd.data) ? rd.data : null;
-    var html = _aseTarjeta();
+    var html = '<div id="adm-nombre-centro" style="font-family:\'Cormorant Garamond\',serif;font-size:2.1rem;font-weight:700;line-height:1.2;color:var(--g2);background:#f0fdf4;border:1.5px solid var(--g8);border-radius:14px;padding:16px 20px;margin-bottom:14px;overflow-wrap:anywhere;">🏥 ' + escHtml(miCentro.nombre || '') + '</div>' + _aseTarjeta();
     // 1) Resumen
     var pend = compus ? compus.filter(function(d){ return d.estado === 'pendiente'; }).length : null;
     var lim = getLimiteMedicosCentro();
@@ -20975,6 +21100,8 @@ function _admRender(){
     html += _admTarjeta('💼 Plan del centro', '<div style="font-size:.85rem;color:var(--g3);">' + escHtml(_admPlanTexto()) + '</div>' + (pagoPend ? _admBoton('Ver datos de transferencia', 'verDatosTransferenciaCentro()') : _admBoton('Mejorar plan', 'abrirMejorarPlan()')));
     // 6) Nombre
     html += _admTarjeta('✏️ Nombre del centro', '<div style="font-size:.85rem;color:var(--g3);">' + escHtml(miCentro.nombre || '') + '</div>' + _admBoton('Cambiar nombre', 'editarNombreCentro()'));
+    // 7) Datos para facturar (08/12/2026; solo llega acá el dueño)
+    html += _admTarjeta(escHtml(_DF_TXT.titulo), '<div style="font-size:.85rem;color:var(--g3);">' + escHtml(_DF_TXT.ayuda) + '</div>' + _admBoton(escHtml(_DF_TXT.abrir), '_dfAbrir()'));
     cont.innerHTML = html;
   }).catch(function(e){
     console.warn('[catch]', e);
@@ -21971,6 +22098,7 @@ function togglePass(id, btn){
 }
 
 function mlTab(t){
+  if(typeof _regCompletarSalir === 'function') _regCompletarSalir();
   document.getElementById('ml-form-ing').style.display = t==='ing'?'block':'none';
   document.getElementById('ml-form-reg').style.display = t==='reg'?'block':'none';
   document.getElementById('tab-ing').style.color = t==='ing'?'#22a050':'#aaa';
@@ -22055,6 +22183,8 @@ function mlIngresar(){
           alert('🔒 Este dispositivo todavía no fue aprobado.\n\nPedile al dueño del Centro Médico que lo apruebe desde "Mi Centro Médico" → Dispositivos autorizados, y volvé a intentar.');
         } else if(estadoDisp.estado === 'rechazado'){
           alert(_aseOn() ? '🔒 Acceso no disponible desde este dispositivo.' : '🔒 El acceso desde este dispositivo fue bloqueado por el dueño del Centro Médico.\n\nSi creés que es un error, contactalo directamente.');
+        } else if(estadoDisp.estado === 'sin_usuario'){
+          _regCompletar(u, p);
         } else {
           alert('🔒 No se pudo verificar el acceso desde este dispositivo. Escribinos a consultas@medhistoriaclinicaonline.com si el problema persiste.');
         }
@@ -22091,7 +22221,7 @@ function continuarLoginTrasDispositivo(authId, emailFallback){
       try{ iniciarControlInactividad(); }catch(e){ console.warn('[catch]', e); }
       setTimeout(function(){ window.scrollTo(0,0); },30);
       try{ document.getElementById('dash-fecha').textContent = ( function(){ var s = new Date().toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long'}); return s.charAt(0).toUpperCase()+s.slice(1); })(); }catch(e){ console.warn('[catch]', e); }
-      try{ document.getElementById('app-user-name').textContent = nombreConTitulo(perfil) + ' 👨‍⚕️'; }catch(e){ console.warn('[catch]', e); }
+      try{ document.getElementById('app-user-name').textContent = _nombreEncabezado(perfil, ' 👨‍⚕️'); }catch(e){ console.warn('[catch]', e); }
       try{ var evMed = document.getElementById('evol-medico'); if(evMed) evMed.value = nombreConTitulo(perfil); }catch(e){ console.warn('[catch]', e); }
       turnos = [];   // cuenta real: sin los turnos de ejemplo del modo demo
       try{ cargarLocal(); renderPacientes(); renderTurnos(); }catch(e){ console.warn('[catch]', e); }
@@ -22196,6 +22326,12 @@ function guardarLegajoRenapdis(){
     if(inp) inp.value = localStorage.getItem('medhistoria_legajo_renapdis') || '';
   });
 })();
+
+// 08/12/2026 (10.601): en el ENCABEZADO, quien administra sin ser médico figura solo con su nombre (PDF, historia y demás quedan igual).
+function _nombreEncabezado(u, adorno){
+  if(u && u.es_medico === false) return String(u.nombre || '').replace(/^\s*Dra?\.\s*/, '');
+  return nombreConTitulo(u) + adorno;
+}
 
 function nombreConTitulo(u){
   if(!u) return 'Dr. Usuario';
@@ -22475,6 +22611,65 @@ function _inviEntrar(email, pass, nombre, centro, libre){
   });
 }
 
+// ══ REGISTRO DE PRUEBA GRATIS SIN CUENTAS A MEDIAS (08/12/2026, orden escrita de la Dra., CLAUDE.md 10.605) ══
+// La página espera al servidor antes de dar la cuenta por creada. TEXTOS APROBADOS por la Dra. en su orden.
+var _REG_TXT = {
+  matricula: 'Esa matrícula ya está registrada en MedHistoria. Si es tuya, ingresá con tu correo y tu contraseña. Si te equivocaste al escribirla, corregila e intentá de nuevo.',
+  dni: 'Ese DNI ya está registrado en MedHistoria. Si es tuyo, ingresá con tu correo y tu contraseña. Si te equivocaste al escribirlo, corregilo e intentá de nuevo.',
+  otro: 'No pudimos crear tu cuenta. No se guardó nada: podés intentar de nuevo con el mismo correo. Si el problema sigue, escribinos a consultas@medhistoriaclinicaonline.com.',
+  aMedias: 'Tu registro quedó sin terminar. Completá tus datos para terminar de crear tu cuenta.'
+};
+function _regSalirSesion(){
+  try{ return Promise.resolve(sb.auth.signOut({ scope:'local' })).catch(function(e){ console.warn('[catch]', e); }); }
+  catch(e){ console.warn('[catch]', e); return Promise.resolve(); }
+}
+// Crea el acceso. Si el correo ya tiene acceso, sigue SOLO si la contraseña es la misma y la cuenta no tiene ficha (quedó a medias).
+function _regAbrirCuenta(email, pass){
+  return sb.auth.signUp({ email: email, password: pass }).then(function(r){
+    if(!r.error) return { authId: r.data && r.data.user ? r.data.user.id : null };
+    var msg = r.error.message || '';
+    if(msg.toLowerCase().indexOf('already') === -1) return { aviso: 'No se pudo crear la cuenta: ' + msg };
+    return sb.auth.signInWithPassword({ email: email, password: pass }).then(function(rs){
+      var id = !rs.error && rs.data && rs.data.user ? rs.data.user.id : null;
+      if(!id) return { aviso: 'Ya existe una cuenta con ese email.' };
+      return sb.from('usuarios').select('id').eq('auth_id', id).then(function(rf){
+        if(!rf.error && rf.data && !rf.data.length) return { authId: id };
+        return _regSalirSesion().then(function(){ return rf.error ? { rechazo: rf.error } : { aviso: 'Ya existe una cuenta con ese email.' }; });
+      });
+    });
+  });
+}
+// Guarda la ficha y devuelve la respuesta real. Si falló pero la ficha ya está (por ejemplo, un pedido repetido), cuenta como guardada.
+function _regGuardarFicha(authId, fila){
+  return sb.from('usuarios').insert([fila]).select().then(function(r2){
+    if(!r2.error) return r2;
+    return sb.from('usuarios').select('*').eq('auth_id', authId).then(function(rf){
+      return (!rf.error && rf.data && rf.data.length) ? { data: rf.data, error: null } : r2;
+    }, function(){ return r2; });
+  });
+}
+function _regRechazo(err){
+  console.error('Registro rechazado:', err);
+  var m = String((err && err.message) || '') + ' ' + String((err && err.details) || '');
+  var texto = /cuenta individual con esa matr[ií]cula|usuarios_matricula_individual_uq/i.test(m) ? _REG_TXT.matricula
+    : (/cuenta individual con ese DNI|usuarios_dni_individual_uq/i.test(m) ? _REG_TXT.dni : _REG_TXT.otro);
+  _tarjetaAvisoArriba({ icono: '🪪', titulo: '', parrafos: [ texto ] });
+}
+// Cuenta que ya quedó a medias: al ingresar se abre el registro con el mismo correo para completar la ficha.
+function _regCompletar(email, pass){
+  mlTab('reg');
+  var poner = function(id, v){ var el = document.getElementById(id); if(el) el.value = v; };
+  poner('ml-reg-email', email); poner('ml-reg-pass', pass); poner('ml-reg-pass2', pass); poner('ml-pass', '');
+  var em = document.getElementById('ml-reg-email'); if(em) em.readOnly = true;
+  window._regCompletando = true;
+  _tarjetaAvisoArriba({ icono: '📝', titulo: '', parrafos: [ _REG_TXT.aMedias ] });
+}
+function _regCompletarSalir(){
+  if(!window._regCompletando) return;
+  window._regCompletando = false;
+  ['ml-reg-email','ml-reg-pass','ml-reg-pass2'].forEach(function(id){ var el = document.getElementById(id); if(el){ el.value = ''; el.readOnly = false; } });
+}
+
 function mlRegistrar(){
   var nombre = ((document.getElementById('ml-reg-nombre')||{}).value||'').trim();
   var sexo = ((document.getElementById('ml-reg-sexo')||{}).value||'');
@@ -22507,19 +22702,18 @@ function mlRegistrar(){
 
   var planElegido = ((document.getElementById('ml-reg-plan')||document.getElementById('reg-plan')||{}).value||'Prueba Gratuita');
   var btnReg = document.querySelector('#ml-form-reg .form-submit') || document.querySelector('#ml-form-reg button[onclick="mlRegistrar()"]');
+  // 10.605: un solo envío a la vez, y nada se da por creado hasta que el servidor guarde la ficha.
+  if(window._regEnCurso) return;
+  window._regEnCurso = true;
   if(btnReg){ btnReg.disabled = true; }
+  window._reingresoCancelado = true;
+  var terminar = function(){ window._regEnCurso = false; if(btnReg){ btnReg.disabled = false; } };
+  var rechazar = function(err){ usuarioActual = null; _regSalirSesion().then(function(){ terminar(); _regRechazo(err); }); };
 
-  sb.auth.signUp({ email: email, password: pass }).then(function(r){
-    if(btnReg){ btnReg.disabled = false; }
-    if(r.error){
-      if(r.error.message && r.error.message.toLowerCase().indexOf('already') !== -1){
-        alert('Ya existe una cuenta con ese email.');
-      } else {
-        alert('No se pudo crear la cuenta: ' + r.error.message);
-      }
-      return;
-    }
-    var authId = r.data && r.data.user ? r.data.user.id : null;
+  _regAbrirCuenta(email, pass).then(function(cta){
+    if(cta.aviso){ terminar(); alert(cta.aviso); return; }
+    if(cta.rechazo){ terminar(); _regRechazo(cta.rechazo); return; }
+    var authId = cta.authId;
 
     var matReg = _matriculaParaGuardar(mn, mp);
     var nuevoUser = {
@@ -22534,16 +22728,16 @@ function mlRegistrar(){
       pais: pais, region: prov, ciudad: ciudad,
       plan: planElegido
     };
-    usuarioActual = nuevoUser;
-
-    sb.from('usuarios').insert([{
+    _regGuardarFicha(authId, {
       auth_id: authId,
       nombre: nombre, email: email,
       especialidad: esp, matricula: matReg.matricula, matricula_mp: matReg.matricula_mp,
      telefono: tel, dni: dni, cuil_cuit: (cuil || null), rol: 'medico', pais: pais, sexo: sexo
-    }]).select().then(function(r2){
-      if(r2.error && _esErrorProfesionalDuplicado(r2.error)){ usuarioActual = null; try{ sb.auth.signOut({ scope:'local' }); }catch(eDup){ console.warn('[catch]', eDup); } _avisoProfesionalDuplicado(r2.error); return; }
-      if(r2.error) console.error('Error guardando en Supabase:', r2.error);
+    }).then(function(r2){
+      if(r2.error){ rechazar(r2.error); return; }
+      terminar();
+      usuarioActual = nuevoUser;
+      _regCompletarSalir();
       registrarAceptacionLegal();
 
       // Guardar la solicitud real en el reporte del panel admin (incluida Prueba Gratuita)
@@ -22576,66 +22770,65 @@ function mlRegistrar(){
       } else {
         try{ cargarMiCentro(function(){ sincronizarPacientesSupabase(); }); }catch(e){ console.warn('[catch]', e); }
       }
-    });
+        ['ml-reg-nombre','ml-reg-dni','ml-reg-cuil','ml-reg-tel','ml-reg-mn','ml-reg-mp','ml-reg-esp','ml-reg-subesp','ml-reg-inst','ml-reg-provincia','ml-reg-ciudad','ml-reg-email','ml-reg-pass','ml-reg-pass2','ml-reg-codigo-centro'].forEach(function(id){
+          var el=document.getElementById(id); if(el) el.value='';
+        });
+        try{ var sx=document.getElementById('ml-reg-sexo'); if(sx) sx.selectedIndex=0; }catch(e){ console.warn('[catch]', e); }
+        try{ var px=document.getElementById('ml-reg-pais'); if(px) px.selectedIndex=0; }catch(e){ console.warn('[catch]', e); }
+        try{ var pl=document.getElementById('ml-reg-plan'); if(pl) pl.selectedIndex=0; }catch(e){ console.warn('[catch]', e); }
+        try{ var tc=document.getElementById('ml-reg-terminos'); if(tc) tc.checked=false; }catch(e){ console.warn('[catch]', e); }
 
-    ['ml-reg-nombre','ml-reg-dni','ml-reg-cuil','ml-reg-tel','ml-reg-mn','ml-reg-mp','ml-reg-esp','ml-reg-subesp','ml-reg-inst','ml-reg-provincia','ml-reg-ciudad','ml-reg-email','ml-reg-pass','ml-reg-pass2','ml-reg-codigo-centro'].forEach(function(id){
-      var el=document.getElementById(id); if(el) el.value='';
-    });
-    try{ var sx=document.getElementById('ml-reg-sexo'); if(sx) sx.selectedIndex=0; }catch(e){ console.warn('[catch]', e); }
-    try{ var px=document.getElementById('ml-reg-pais'); if(px) px.selectedIndex=0; }catch(e){ console.warn('[catch]', e); }
-    try{ var pl=document.getElementById('ml-reg-plan'); if(pl) pl.selectedIndex=0; }catch(e){ console.warn('[catch]', e); }
-    try{ var tc=document.getElementById('ml-reg-terminos'); if(tc) tc.checked=false; }catch(e){ console.warn('[catch]', e); }
-
-    document.getElementById('miLoginModal').style.display='none';
-    var landing = document.getElementById('landing');
-    var app = document.getElementById('app');
-    if(landing) landing.style.display='none';
-    document.body.classList.add('in-app');
-    if(app){ app.style.display='block'; }
-    try{ iniciarControlInactividad(); }catch(e){ console.warn('[catch]', e); }
-    setTimeout(function(){ window.scrollTo(0,0); },30);
-    try{ document.getElementById('dash-fecha').textContent = ( function(){ var s = new Date().toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long',year:'numeric'}); return s.charAt(0).toUpperCase()+s.slice(1); })(); }catch(e){ console.warn('[catch]', e); }
-    try{ document.getElementById('app-user-name').textContent = nombreConTitulo(usuarioActual||{nombre:nombre}) + ' ✏️'; }catch(e){ console.warn('[catch]', e); }
-    turnos = [];   // cuenta real: sin los turnos de ejemplo del modo demo
-    try{ cargarLocal(); renderPacientes(); renderTurnos(); }catch(e){ console.warn('[catch]', e); }
-    try{ showPanel('dash'); }catch(e){ console.warn('[catch]', e); }
-    try{ precargarDatosMedico(nuevoUser); }catch(e){ console.warn('[catch]', e); }
-    try {
-      emailjs.send('service_3cprmeh', 'template_qv3i2jf', {
-        name: nombre,
-        email: email
-      });
-      var sexoTexto = sexo === 'F' ? 'Femenino' : 'Masculino';
-      var mensajeAdmin = '🔔 NUEVO MÉDICO REGISTRADO\n\n'
-        + '━━━━━━━━━━━━━━━━━━━━\n'
-        + 'DATOS PERSONALES\n'
-        + '━━━━━━━━━━━━━━━━━━━━\n'
-        + 'Nombre: ' + nombre + '\n'
-        + 'Sexo: ' + sexoTexto + '\n'
-        + 'Email: ' + email + '\n'
-        + 'CUIL/CUIT: ' + (cuil||'(no ingresado)') + '\n'
-        + 'Dirección: ' + (direccion||'(no ingresada)') + '\n'
-        + 'País: ' + pais + '\n'
-        + 'Ciudad: ' + (ciudad||'(no ingresado)') + '\n\n'
-        + '━━━━━━━━━━━━━━━━━━━━\n'
-        + 'DATOS PROFESIONALES\n'
-        + '━━━━━━━━━━━━━━━━━━━━\n'
-        + 'Especialidad: ' + (esp||'(no ingresada)') + '\n'
-        + 'M.N.: ' + (mn||'(no ingresada)') + '\n'
-        + 'M.P.: ' + (mp||'(no ingresada)') + '\n\n'
-        + '━━━━━━━━━━━━━━━━━━━━\n'
-        + 'SUSCRIPCIÓN\n'
-        + '━━━━━━━━━━━━━━━━━━━━\n'
-        + 'Plan elegido: ' + planElegido + '\n'
-        + 'Fecha de registro: ' + new Date().toLocaleDateString('es-AR');
-      emailjs.send('service_3cprmeh', 'template_qv3i2jf', {
-        name: '🔔 NUEVO REGISTRO — ' + nombre,
-        email: 'medhistoriaclinicaonline@gmail.com',
-        message: mensajeAdmin
-      });
-    } catch(e){ console.log('EmailJS error:', e); }
-    alert('✅ Cuenta creada. Bienvenida/o, ' + nombre + '! Te enviamos un mail de bienvenida.');
-  });
+        document.getElementById('miLoginModal').style.display='none';
+        var landing = document.getElementById('landing');
+        var app = document.getElementById('app');
+        if(landing) landing.style.display='none';
+        document.body.classList.add('in-app');
+        if(app){ app.style.display='block'; }
+        try{ iniciarControlInactividad(); }catch(e){ console.warn('[catch]', e); }
+        setTimeout(function(){ window.scrollTo(0,0); },30);
+        try{ document.getElementById('dash-fecha').textContent = ( function(){ var s = new Date().toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long',year:'numeric'}); return s.charAt(0).toUpperCase()+s.slice(1); })(); }catch(e){ console.warn('[catch]', e); }
+        try{ document.getElementById('app-user-name').textContent = _nombreEncabezado(usuarioActual||{nombre:nombre}, ' ✏️'); }catch(e){ console.warn('[catch]', e); }
+        turnos = [];   // cuenta real: sin los turnos de ejemplo del modo demo
+        try{ cargarLocal(); renderPacientes(); renderTurnos(); }catch(e){ console.warn('[catch]', e); }
+        try{ showPanel('dash'); }catch(e){ console.warn('[catch]', e); }
+        try{ precargarDatosMedico(nuevoUser); }catch(e){ console.warn('[catch]', e); }
+        try {
+          emailjs.send('service_3cprmeh', 'template_qv3i2jf', {
+            name: nombre,
+            email: email
+          });
+          var sexoTexto = sexo === 'F' ? 'Femenino' : 'Masculino';
+          var mensajeAdmin = '🔔 NUEVO MÉDICO REGISTRADO\n\n'
+            + '━━━━━━━━━━━━━━━━━━━━\n'
+            + 'DATOS PERSONALES\n'
+            + '━━━━━━━━━━━━━━━━━━━━\n'
+            + 'Nombre: ' + nombre + '\n'
+            + 'Sexo: ' + sexoTexto + '\n'
+            + 'Email: ' + email + '\n'
+            + 'CUIL/CUIT: ' + (cuil||'(no ingresado)') + '\n'
+            + 'Dirección: ' + (direccion||'(no ingresada)') + '\n'
+            + 'País: ' + pais + '\n'
+            + 'Ciudad: ' + (ciudad||'(no ingresado)') + '\n\n'
+            + '━━━━━━━━━━━━━━━━━━━━\n'
+            + 'DATOS PROFESIONALES\n'
+            + '━━━━━━━━━━━━━━━━━━━━\n'
+            + 'Especialidad: ' + (esp||'(no ingresada)') + '\n'
+            + 'M.N.: ' + (mn||'(no ingresada)') + '\n'
+            + 'M.P.: ' + (mp||'(no ingresada)') + '\n\n'
+            + '━━━━━━━━━━━━━━━━━━━━\n'
+            + 'SUSCRIPCIÓN\n'
+            + '━━━━━━━━━━━━━━━━━━━━\n'
+            + 'Plan elegido: ' + planElegido + '\n'
+            + 'Fecha de registro: ' + new Date().toLocaleDateString('es-AR');
+          emailjs.send('service_3cprmeh', 'template_qv3i2jf', {
+            name: '🔔 NUEVO REGISTRO — ' + nombre,
+            email: 'medhistoriaclinicaonline@gmail.com',
+            message: mensajeAdmin
+          });
+        } catch(e){ console.log('EmailJS error:', e); }
+        alert('✅ Cuenta creada. Bienvenida/o, ' + nombre + '! Te enviamos un mail de bienvenida.');
+    }, rechazar);
+  }, rechazar);
 }
 function completarConIA(campoId, tipoCampo){
   alert('La función de IA no está disponible en esta versión. Completá el campo manualmente.');
