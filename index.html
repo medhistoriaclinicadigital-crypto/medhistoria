@@ -777,10 +777,26 @@ function toggleCentroTambienMedico(){
   var overlay = document.getElementById('pagoOverlay');
   var esCentro = overlay && overlay.getAttribute('data-registro-centro') === 'true';
   var chk = document.getElementById('pago-centro-tambien-medico');
+  _acTratamientoOSexo(esCentro && !!chk && !chk.checked);
   var datos = document.getElementById('pago-datos-profesionales');
   if(!datos) return;
   var mostrar = !esCentro || !chk || chk.checked;
   datos.style.display = mostrar ? 'block' : 'none';
+}
+
+// 08/12/2026 (10.601): el valor que viaja al servidor sigue siendo F / M; solo cambian el rótulo y lo que se lee.
+function _acTratamientoOSexo(comoSexo){
+  var sel = document.getElementById('pago-sexo');
+  if(!sel) return;
+  var rot = sel.parentNode && sel.parentNode.firstChild;
+  if(rot && rot.nodeType === 3) rot.nodeValue = comoSexo ? 'Sexo *' : 'Tratamiento *';
+  var elegido = sel.value;
+  var m = sel.querySelector('option[value="M"]'), f = sel.querySelector('option[value="F"]');
+  if(!m || !f) return;
+  m.textContent = comoSexo ? 'Hombre' : 'Doctor (Dr.)';
+  f.textContent = comoSexo ? 'Mujer' : 'Doctora (Dra.)';
+  if(comoSexo) sel.insertBefore(f, m); else sel.insertBefore(m, f);
+  sel.value = elegido;
 }
 
 // Mismo formulario, en modo "registro de Centro Médico": el médico elige el
@@ -2489,7 +2505,7 @@ Solo tenés que completar tus datos y confirmar. Vas a quedar sumado automática
       <button class="sb-item" onclick="showPanel('vademecum')"><span class="sb-icon">💊</span><span>Vademécum</span></button>
       <button class="sb-item" onclick="showPanel('calculadoras')"><span class="sb-icon">🧮</span><span>Calculadoras</span></button>
       <button class="sb-item" onclick="showPanel('firma-medico')"><span class="sb-icon">✍️</span><span id="sb-firma-lbl">Mi Firma Digital</span></button>
-      <button class="sb-item" onclick="showPanel('centro-medico')"><span class="sb-icon">🏥</span><span>Mi Centro Médico</span></button>
+      <button class="sb-item" onclick="showPanel('centro-medico')" style="display:none;"><span class="sb-icon">🏥</span><span>Mi Centro Médico</span></button>
       <button class="sb-item" onclick="abrirMejorarPlanIndividual()"><span class="sb-icon">⬆️</span><span>Mejorar mi plan</span></button>
       <button class="sb-item" onclick="showPanel('analitica')"><span class="sb-icon">📊</span><span>Analítica</span></button>
       <button class="sb-item" onclick="showPanel('telemed')"><span class="sb-icon">📹</span><span>Telemedicina</span></button>
@@ -5789,7 +5805,7 @@ function guardarPerfil(){
       }
     });
   }
-  document.getElementById('app-user-name').textContent = nombreConTitulo(usuarioActual||{nombre:nombre}) + ' ✏️';
+  document.getElementById('app-user-name').textContent = _nombreEncabezado(usuarioActual||{nombre:nombre}, ' ✏️');
   precargarDatosMedico(usuarioActual);
   document.getElementById('modal-perfil').remove();
   alert('✅ Perfil actualizado correctamente.');
@@ -7862,6 +7878,25 @@ function _acModoCentro(esCentro){
   };
   poner('pago-dni', 'DNI', 'DNI / CUIT');
   poner('pago-direccion', 'Domicilio fiscal', 'Dirección');
+  _acUbicarDomicilio(esCentro);
+}
+// 08/12/2026 (10.601): se mueve el mismo campo (no se duplica), así lo escrito no se pierde.
+function _acUbicarDomicilio(esCentro){
+  var inp = document.getElementById('pago-direccion');
+  var caja = inp && inp.parentNode && inp.parentNode.parentNode;
+  var fiscal = document.getElementById('pago-centro-fiscal');
+  if(!caja || !fiscal) return;
+  if(!window._acDomicilioLugar) window._acDomicilioLugar = caja.parentNode;
+  if(esCentro){
+    var trasCuit = fiscal.parentNode;
+    trasCuit.parentNode.insertBefore(caja, trasCuit.nextSibling);
+    caja.style.marginTop = '10px';
+    inp.style.width = '100%'; inp.style.boxSizing = 'border-box';
+  } else {
+    window._acDomicilioLugar.appendChild(caja);
+    caja.style.marginTop = '';
+    inp.style.width = ''; inp.style.boxSizing = '';
+  }
 }
 // Botón del aviso en «Mi Centro Médico»: sale de la cuenta (recarga limpia) y abre el formulario de la portada.
 function _acIrAPortada(){ window._acAbrirTrasCierre = true; cerrarApp(); }
@@ -7897,7 +7932,7 @@ function procesarRegistroCentro(){
 
   // ── Validación ──
   if(!nombreCompleto){ alert('Ingresá tu nombre y apellido.'); return; }
-  if(!sexo){ alert('Elegí el tratamiento (Dr. o Dra.).'); return; }
+  if(!sexo){ alert(esTambienMedico ? 'Elegí el tratamiento (Dr. o Dra.).' : 'Ingresá: Sexo.'); return; }
   if(!email){ alert('Ingresá tu email.'); return; }
   if(['chico','mediano','grande'].indexOf(plan) === -1){ alert('Elegí un plan para el centro.'); return; }
   if(!centroNombre){ alert('Ingresá el nombre de tu Centro Médico.'); return; }
@@ -7981,7 +8016,7 @@ function _entrarAppPostRegistroCentro(cb){
   try{ iniciarControlInactividad(); }catch(e){ console.warn('[catch]', e); }
   setTimeout(function(){ window.scrollTo(0,0); }, 30);
   try{ document.getElementById('dash-fecha').textContent = (function(){ var s=new Date().toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long',year:'numeric'}); return s.charAt(0).toUpperCase()+s.slice(1); })(); }catch(e){ console.warn('[catch]', e); }
-  try{ document.getElementById('app-user-name').textContent = nombreConTitulo(usuarioActual) + ' ✏️'; }catch(e){ console.warn('[catch]', e); }
+  try{ document.getElementById('app-user-name').textContent = _nombreEncabezado(usuarioActual, ' ✏️'); }catch(e){ console.warn('[catch]', e); }
   turnos = [];   // cuenta real: sin los turnos de ejemplo del modo demo
   try{ cargarLocal(); renderPacientes(); renderTurnos(); }catch(e){ console.warn('[catch]', e); }
   try{ showPanel('dash'); }catch(e){ console.warn('[catch]', e); }
@@ -21048,9 +21083,12 @@ function _admActualizarEntrada(){
     var bMob = document.getElementById('mob-more-administracion'); if(bMob) bMob.style.display = esDuenio ? '' : 'none';
     // ETAPA 1 (pantalla única): quien ya tiene centro no ve «Mi Centro Médico» (queda para la cuenta sin centro: crear el centro o sumarse con código). El nombre del centro está en la barra verde.
     var mcBtn = document.querySelector('.sb-item[onclick="showPanel(\'centro-medico\')"]');
-    if(mcBtn) mcBtn.style.display = (miCentro && miCentro.id) ? 'none' : '';
+    // 08/12/2026 (10.601): la cuenta individual (incluida la prueba gratis) no ve nada de Centro Médico.
+    var esDeCentro = !!(usuarioActual && usuarioActual.tipo_cuenta === 'miembro_centro');
+    if(mcBtn) mcBtn.style.display = ((miCentro && miCentro.id) || !esDeCentro) ? 'none' : '';
     var pcm = document.getElementById('panel-centro-medico');
     if(pcm && pcm.classList.contains('act') && miCentro && miCentro.id){ showPanel(esDuenio ? 'administracion' : 'dash'); }
+    else if(pcm && pcm.classList.contains('act') && !esDeCentro){ showPanel('dash'); }
     var ba = document.getElementById('mh-banner-solo-lectura');
     if(ba) ba.style.display = _duenioSoloLectura() ? 'block' : 'none';
     if(!esDuenio){ var pa = document.getElementById('panel-administracion'); if(pa && pa.classList.contains('act')) showPanel('dash'); }
@@ -21149,7 +21187,7 @@ function _admRender(){
     var errTxt = '<div style="color:#dc2626;font-size:.85rem;">No se pudo cargar esta parte. Probá de nuevo en un rato.</div>';
     var medicos = (!rm.error && rm.data) ? rm.data : null;
     var compus = (!rd.error && rd.data) ? rd.data : null;
-    var html = _aseTarjeta();
+    var html = '<div id="adm-nombre-centro" style="font-family:\'Cormorant Garamond\',serif;font-size:2.1rem;font-weight:700;line-height:1.2;color:var(--g2);background:#f0fdf4;border:1.5px solid var(--g8);border-radius:14px;padding:16px 20px;margin-bottom:14px;overflow-wrap:anywhere;">🏥 ' + escHtml(miCentro.nombre || '') + '</div>' + _aseTarjeta();
     // 1) Resumen
     var pend = compus ? compus.filter(function(d){ return d.estado === 'pendiente'; }).length : null;
     var lim = getLimiteMedicosCentro();
@@ -22299,7 +22337,7 @@ function continuarLoginTrasDispositivo(authId, emailFallback){
       try{ iniciarControlInactividad(); }catch(e){ console.warn('[catch]', e); }
       setTimeout(function(){ window.scrollTo(0,0); },30);
       try{ document.getElementById('dash-fecha').textContent = ( function(){ var s = new Date().toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long'}); return s.charAt(0).toUpperCase()+s.slice(1); })(); }catch(e){ console.warn('[catch]', e); }
-      try{ document.getElementById('app-user-name').textContent = nombreConTitulo(perfil) + ' 👨‍⚕️'; }catch(e){ console.warn('[catch]', e); }
+      try{ document.getElementById('app-user-name').textContent = _nombreEncabezado(perfil, ' 👨‍⚕️'); }catch(e){ console.warn('[catch]', e); }
       try{ var evMed = document.getElementById('evol-medico'); if(evMed) evMed.value = nombreConTitulo(perfil); }catch(e){ console.warn('[catch]', e); }
       turnos = [];   // cuenta real: sin los turnos de ejemplo del modo demo
       try{ cargarLocal(); renderPacientes(); renderTurnos(); }catch(e){ console.warn('[catch]', e); }
@@ -22404,6 +22442,12 @@ function guardarLegajoRenapdis(){
     if(inp) inp.value = localStorage.getItem('medhistoria_legajo_renapdis') || '';
   });
 })();
+
+// 08/12/2026 (10.601): en el ENCABEZADO, quien administra sin ser médico figura solo con su nombre (PDF, historia y demás quedan igual).
+function _nombreEncabezado(u, adorno){
+  if(u && u.es_medico === false) return String(u.nombre || '').replace(/^\s*Dra?\.\s*/, '');
+  return nombreConTitulo(u) + adorno;
+}
 
 function nombreConTitulo(u){
   if(!u) return 'Dr. Usuario';
@@ -22803,7 +22847,7 @@ function mlRegistrar(){
     try{ iniciarControlInactividad(); }catch(e){ console.warn('[catch]', e); }
     setTimeout(function(){ window.scrollTo(0,0); },30);
     try{ document.getElementById('dash-fecha').textContent = ( function(){ var s = new Date().toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long',year:'numeric'}); return s.charAt(0).toUpperCase()+s.slice(1); })(); }catch(e){ console.warn('[catch]', e); }
-    try{ document.getElementById('app-user-name').textContent = nombreConTitulo(usuarioActual||{nombre:nombre}) + ' ✏️'; }catch(e){ console.warn('[catch]', e); }
+    try{ document.getElementById('app-user-name').textContent = _nombreEncabezado(usuarioActual||{nombre:nombre}, ' ✏️'); }catch(e){ console.warn('[catch]', e); }
     turnos = [];   // cuenta real: sin los turnos de ejemplo del modo demo
     try{ cargarLocal(); renderPacientes(); renderTurnos(); }catch(e){ console.warn('[catch]', e); }
     try{ showPanel('dash'); }catch(e){ console.warn('[catch]', e); }
