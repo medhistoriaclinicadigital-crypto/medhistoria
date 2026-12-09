@@ -18442,7 +18442,7 @@ function _htmlVentanaEstudio(estudio, url){
 }
 var _obtenerUrlEstudioOrig = _obtenerUrlEstudio;
 _obtenerUrlEstudio = function(estudio, downloadName){
-  if(_esCentroSinMedico()){ _avisoEstudio(_TXT_EST_NO_MEDICO); return Promise.resolve(null); }
+  if(_esCentroSinMedico() && !_duenioSoloLectura()){ _avisoEstudio(_TXT_EST_NO_MEDICO); return Promise.resolve(null); }   // 10.627: la dueña del centro que no es médica SÍ abre archivos (ver y descargar)
   var enCentro = (typeof miCentro !== 'undefined' && miCentro && miCentro.id);
   var avisoDeSiempre = function(){ alert(enCentro ? (_aseOn() ? 'No se pudo generar el link del archivo. Si el problema persiste, probá de nuevo en unos minutos.' : 'No se pudo generar el link del archivo. Si el problema persiste, puede ser que tu dispositivo todavía no esté aprobado.') : 'No se pudo generar el link del archivo.'); return null; };
   return Promise.resolve(sb.functions.invoke('estudio-signed-url', { body: { estudio_id: estudio.id, device_token: _deviceToken(), download: downloadName || undefined } })).then(function(r){
@@ -21520,6 +21520,254 @@ showPanel = function(id){
   }catch(e1){ console.warn('[catch]', e1); }
   return r2;
 };
+// ── 10/12/2026 (10.627, orden escrita de la Dra.): MENÚ DE LA DUEÑA DEL CENTRO QUE NO ES MÉDICA ──
+// Solo AGREGA (envoltorios y funciones nuevas); para médicos, miembros y cuentas individuales no cambia nada (todo se activa solo si _duenioSoloLectura()).
+// Regla del 28/11 cambiada por la Dra.: la dueña no médica SÍ abre archivos de estudios (ver y descargar; el servidor es el SQL 54a, pendiente de que la Dra. lo corra).
+// Ve: Administración (equipo, código, computadoras), Pacientes, Historia Clínica completa (solo lectura), archivos de estudios (también ANULADOS, con su cartel),
+// imprimir y descargar la historia, resumen con IA SIN datos personales, Agenda (solo ver) y Facturación. NO ve ni usa: Recetas, Derivaciones, Estudios (pedidos),
+// la zona de subir archivos y Firma Electrónica. No escribe nada. Cada acción (imprimir, descargar, resumen con IA) se anota con su nombre en accesos_hc
+// (`registrar_accion_duenio`, SQL 54a); ver la historia y abrir/descargar archivos ya los anota el servidor. Si no se puede anotar, la acción NO se hace.
+// Textos nuevos PROPUESTOS (a aprobar por la Dra.): _DNM_TXT_*.
+var _DNM_TXT_NO_ANOTO = 'No se pudo anotar esta acción en el registro, así que no se hizo. Probá de nuevo en unos minutos.';
+var _DNM_TXT_IA_FALLA = 'No se pudo conectar con el asistente de IA. Probá de nuevo más tarde.';
+var _DNM_TXT_IA_AVISO = 'Generado por IA — revisar antes de usar.';
+var _DNM_OCULTAR_PANELES = ['recetas', 'derivaciones', 'estudios', 'firma-medico'];
+function _dnmOcultar(el, ocultar){
+  if(!el) return;
+  if(ocultar){
+    if(!el.hasAttribute('data-dnm')) el.setAttribute('data-dnm', el.style.display ? el.style.display : '-');
+    el.style.display = 'none';
+  } else if(el.hasAttribute('data-dnm')){
+    var v = el.getAttribute('data-dnm'); el.style.display = (v === '-') ? '' : v; el.removeAttribute('data-dnm');
+  }
+}
+function _dnmAplicarMenu(){
+  try{
+    var activa = _duenioSoloLectura();
+    _DNM_OCULTAR_PANELES.forEach(function(id){
+      var sels = ['.sb-item[onclick="showPanel(\'' + id + '\')"]', '.mob-btn[onclick^="showPanelMob(\'' + id + '\'"]', '.mob-more-btn[onclick^="showPanelMob(\'' + id + '\'"]'];
+      sels.forEach(function(s){ Array.prototype.forEach.call(document.querySelectorAll(s), function(b){ _dnmOcultar(b, activa); }); });
+    });
+    _dnmOcultar(document.getElementById('drop-zone'), activa);          // zona de subir archivos (ella no sube)
+    _dnmOcultar(document.getElementById('estudios-cupo'), activa);
+    Array.prototype.forEach.call(document.querySelectorAll('#estudios-lista button[onclick^="eliminarEstudio("]'), function(b){ _dnmOcultar(b, activa); });   // anular: no escribe
+    // Botón «Descargar» al lado de «Imprimir» en la pestaña Resumen (solo ella)
+    var bi = document.querySelector('button[onclick="imprimirResumenTab()"]');
+    if(bi && bi.parentNode){
+      var bd = document.getElementById('dnm-btn-descargar');
+      if(!bd && activa){
+        bd = document.createElement('button'); bd.id = 'dnm-btn-descargar'; bd.className = 'form-submit';
+        bd.style.cssText = 'padding:10px 20px;background:linear-gradient(135deg,var(--g4),var(--g3));';
+        bd.textContent = '⬇️ Descargar'; bd.setAttribute('onclick', 'dnmDescargarHC()');
+        bi.parentNode.insertBefore(bd, bi.nextSibling);
+      }
+      if(bd) bd.style.display = activa ? '' : 'none';
+    }
+  }catch(e){ console.warn('[catch]', e); }
+}
+var _admActualizarEntradaDnmOrig = _admActualizarEntrada;
+_admActualizarEntrada = function(){ var r = _admActualizarEntradaDnmOrig.apply(this, arguments); _dnmAplicarMenu(); return r; };
+var _showPanelDnmOrig = showPanel;
+showPanel = function(id){
+  try{ if(_duenioSoloLectura() && _DNM_OCULTAR_PANELES.indexOf(id) >= 0) return _showPanelDnmOrig.call(this, 'dash'); }catch(e){ console.warn('[catch]', e); }
+  var r = _showPanelDnmOrig.apply(this, arguments);
+  _dnmAplicarMenu();
+  return r;
+};
+var _renderEstudiosDnmOrig = renderEstudios;
+renderEstudios = function(){ var r = _renderEstudiosDnmOrig.apply(this, arguments); _dnmAplicarMenu(); return r; };
+
+// ── Datos de la historia del paciente abierto (los mismos que arma «Resumen») ──
+function _dnmPaciente(){ return (pacienteHCActualIdx >= 0 && pacientes[pacienteHCActualIdx]) ? pacientes[pacienteHCActualIdx] : null; }
+function _dnmDatos(p){
+  var ga = function(id){ var el = document.getElementById(id); return el ? (el.value || '').trim() : ''; };
+  var ex = p.examen || {}, diag = p.diagnostico || {};
+  var evs = (p.evoluciones && p.evoluciones.length) ? p.evoluciones.slice() : (evoluciones || []).slice();
+  evs.sort(function(a, b){ return (a.fechaISO || a.fecha || '').localeCompare(b.fechaISO || b.fecha || ''); });
+  var edad = ga('hc-edad') || (p.edad ? String(p.edad) : '');
+  var d = {
+    personales: [['Paciente', _nombreVisible(ga('hc-paciente') || p.nombre || '')], ['DNI', ga('hc-dni') || p.dni || ''], ['Fecha de nacimiento', ga('hc-fnac') || p.fnac || ''],
+      ['Edad', edad], ['Sexo', ga('hc-sexo') || p.sexo || ''], ['Nacionalidad', ga('hc-nacionalidad') || p.nacionalidad || ''], ['Domicilio', ga('hc-domicilio') || p.domicilio || ''],
+      ['Localidad', ga('hc-localidad') || p.localidad || ''], ['Teléfono', ga('hc-tel') || p.tel || ''], ['Email', ga('hc-email') || p.email || ''],
+      ['Obra social', ga('hc-os') || p.os || ''], ['N° de afiliado', ga('hc-afiliado') || p.afiliado || '']],
+    antecedentes: [['Antecedentes personales', ga('hc-ant-personal') || p.antPersonal || ''], ['Antecedentes familiares', ga('hc-ant-familiar') || p.antFamiliar || ''],
+      ['Antecedentes quirúrgicos', ga('hc-ant-quirurgico') || p.antQuirurgico || ''], ['Alergias', ga('hc-alergias') || p.alergias || '']],
+    medicacion: ga('hc-medicacion') || p.medicacion || '',
+    examen: [['Peso (kg)', ga('ex-peso') || ex.peso], ['Talla (cm)', ga('ex-talla') || ex.talla], ['Tensión arterial', ga('ex-ta') || ex.ta], ['Frec. cardíaca', ga('ex-fc') || ex.fc],
+      ['Frec. respiratoria', ga('ex-fr') || ex.fr], ['Temperatura', ga('ex-temp') || ex.temp], ['Saturación O2', ga('ex-sat') || ex.sat], ['IMC', ga('ex-imc') || ex.imc],
+      ['Examen por sistemas', ga('ex-sistemas') || ex.sistemas], ['Observaciones', ga('ex-obs') || ex.obs]],
+    diagnostico: [['Diagnóstico principal', ga('hc-diag-principal') || diag.principal || ''], ['Diagnósticos secundarios', ga('hc-diag-secundarios') || diag.secundarios || '']],
+    evoluciones: evs.map(function(e){
+      return { fecha: ((e.fecha || '') + (e.hora ? ' ' + e.hora + ' hs' : '')).trim(), medico: e.medico || '',
+        campos: [['Signos vitales', [e.ta && ('TA ' + e.ta), e.fc && ('FC ' + e.fc), e.peso && ('Peso ' + e.peso), e.temp && ('Temp ' + e.temp)].filter(Boolean).join(' · ')],
+          ['Evolución clínica', e.cuadro || ''], ['Examen físico', e.examen || ''], ['Diagnóstico', e.diag || ''], ['Indicaciones y plan', e.plan || ''], ['Próxima consulta', e.proxima || '']] };
+    }),
+    estudios: (estudiosAdjuntos || []).map(function(e){
+      var a = (typeof _datosAnulacionEstudio === 'function') ? _datosAnulacionEstudio(e, null) : null;
+      return { nombre: e.nombre || '', cat: e.cat || '', fecha: e.fecha || '', desc: e.desc || '', anulado: a ? (a.motivo + ' — ' + a.quien) : '' };
+    })
+  };
+  return d;
+}
+function _dnmLleno(pares){ return (pares || []).filter(function(x){ return x[1] !== undefined && x[1] !== null && String(x[1]).trim() !== ''; }); }
+// Texto clínico para la IA: TODO lo clínico escrito, SIN nombre, DNI, fecha de nacimiento, domicilio, teléfono, email ni obra social.
+function _dnmTextoClinicoIA(d){
+  var t = '';
+  var add = function(titulo, pares){ var l = _dnmLleno(pares); if(!l.length) return; t += titulo + ':\n' + l.map(function(x){ return '- ' + x[0] + ': ' + x[1]; }).join('\n') + '\n\n'; };
+  var sx = _dnmLleno([d.personales[3], d.personales[4]]);   // solo edad y sexo (datos clínicos); nada identificatorio
+  if(sx.length) add('Datos del caso', sx);
+  add('Antecedentes y alergias', d.antecedentes);
+  t += 'Medicación habitual: ' + (d.medicacion ? d.medicacion : 'no registrada') + '\n\n';
+  add('Examen físico', d.examen);
+  add('Diagnóstico', d.diagnostico);
+  if(d.evoluciones.length){
+    t += 'Evoluciones (de la más antigua a la más nueva):\n';
+    d.evoluciones.forEach(function(e){ var c = _dnmLleno(e.campos); if(!c.length && !e.fecha) return; t += '* ' + (e.fecha || 'sin fecha') + '\n' + c.map(function(x){ return '  - ' + x[0] + ': ' + x[1]; }).join('\n') + '\n'; });
+  }
+  return t;
+}
+// Alergias y medicación: copia textual, SIEMPRE se agrega debajo del resumen (la IA no puede omitirlas ni inventarlas)
+function _dnmBloqueSeguro(d){
+  var al = d.antecedentes[3][1] ? d.antecedentes[3][1] : 'no registradas';
+  return 'Alergias (copia textual de la historia): ' + al + '\nMedicación habitual (copia textual de la historia): ' + (d.medicacion ? d.medicacion : 'no registrada');
+}
+function _dnmFechaHora(){ var n = new Date(), p2 = function(x){ return ('0' + x).slice(-2); }; return p2(n.getDate()) + '/' + p2(n.getMonth() + 1) + '/' + n.getFullYear() + ' ' + p2(n.getHours()) + ':' + p2(n.getMinutes()); }
+function _dnmAviso(texto){ try{ _tarjetaAviso({ icono: '🔒', titulo: 'Historia clínica', parrafos: [ texto ] }); }catch(e){ alert(texto); } }
+// Anota en el servidor (con su nombre) y recién ahí hace la acción. Si no se pudo anotar, no se hace.
+function _dnmConRegistro(accion, detalle, siga){
+  var p = _dnmPaciente();
+  if(!p){ _dnmAviso('Abrí primero la historia de un paciente.'); return; }
+  _audIdServidor(p, function(pid){
+    if(!pid){ _dnmAviso(_DNM_TXT_NO_ANOTO); return; }
+    Promise.resolve(sb.rpc('registrar_accion_duenio', { p_paciente_id: pid, p_accion: accion, p_detalle: detalle || null })).then(function(r){
+      if(r && !r.error && r.data === true){ siga(p); } else { console.warn('[registrar_accion_duenio]', r && r.error); _dnmAviso(_DNM_TXT_NO_ANOTO); }
+    }, function(x){ console.warn('[catch]', x); _dnmAviso(_DNM_TXT_NO_ANOTO); });
+  });
+}
+// ── Impresión y PDF (lo mismo se imprime y se descarga) ──
+function _dnmSecciones(d, soloResumenIA){
+  var s = [];
+  if(soloResumenIA) return s;
+  s.push({ t: 'Datos del paciente', l: _dnmLleno(d.personales) });
+  s.push({ t: 'Antecedentes y alergias', l: _dnmLleno(d.antecedentes) });
+  s.push({ t: 'Medicación habitual', l: d.medicacion ? [['', d.medicacion]] : [] });
+  s.push({ t: 'Examen físico', l: _dnmLleno(d.examen) });
+  s.push({ t: 'Diagnóstico', l: _dnmLleno(d.diagnostico) });
+  d.evoluciones.forEach(function(e, i){ s.push({ t: 'Evolución ' + (i + 1) + (e.fecha ? ' — ' + e.fecha : '') + (e.medico ? ' — ' + e.medico : ''), l: _dnmLleno(e.campos) }); });
+  s.push({ t: 'Estudios adjuntos (archivos)', l: d.estudios.map(function(e){ return [e.nombre + (e.anulado ? '  [ANULADO]' : ''), [e.cat, e.fecha, e.desc, e.anulado].filter(Boolean).join(' · ')]; }) });
+  return s;
+}
+function _dnmEncabezado(d, titulo){
+  var u = usuarioActual || {}, centro = (miCentro && miCentro.nombre) ? miCentro.nombre : '';
+  var nombre = d.personales[0][1] || '';
+  return { titulo: titulo, centro: centro, paciente: nombre, dni: d.personales[1][1] || '', pie: 'Emitido por ' + nombreConTitulo(u) + ' (administración del centro) el ' + _dnmFechaHora() };
+}
+function _dnmHtml(d, titulo, textoIA){
+  var h = _dnmEncabezado(d, titulo), esc = escHtml;
+  var html = '<h1 style="font-family:Georgia,serif;color:#0a3d1f;margin:0 0 4px;">' + esc(h.titulo) + '</h1>'
+    + (h.centro ? '<div style="color:#555;font-size:13px;">' + esc(h.centro) + '</div>' : '')
+    + '<div style="margin:8px 0 14px;font-size:14px;"><b>Paciente:</b> ' + esc(h.paciente) + (h.dni ? ' · <b>DNI:</b> ' + esc(h.dni) : '') + '</div>';
+  if(textoIA !== undefined){
+    html += '<div style="border:2px solid #b45309;background:#fffbeb;color:#92400e;padding:8px 12px;border-radius:6px;font-weight:700;margin-bottom:12px;">' + esc(_DNM_TXT_IA_AVISO) + '</div>'
+      + '<div style="white-space:pre-wrap;font-size:14px;line-height:1.55;">' + esc(textoIA) + '</div>';
+  } else {
+    _dnmSecciones(d, false).forEach(function(s){
+      if(!s.l.length) return;
+      html += '<h3 style="font-family:Georgia,serif;color:#145a32;border-bottom:1px solid #bbf7d0;padding-bottom:3px;margin:16px 0 6px;">' + esc(s.t) + '</h3>'
+        + s.l.map(function(x){ return '<div style="font-size:13.5px;margin:3px 0;white-space:pre-wrap;">' + (x[0] ? '<b>' + esc(x[0]) + ':</b> ' : '') + esc(x[1]) + '</div>'; }).join('');
+    });
+  }
+  return '<html><head><title>' + esc(h.titulo) + '</title></head><body style="font-family:Arial,sans-serif;color:#111;padding:24px;max-width:800px;margin:auto;">' + html
+    + '<div style="margin-top:22px;border-top:1px solid #ccc;padding-top:6px;font-size:11px;color:#666;">' + esc(h.pie) + '</div></body></html>';
+}
+function _dnmAbrirImpresion(html){
+  var w = null; try{ w = window.open('', '_blank'); }catch(e){ w = null; }
+  if(!w){ _dnmAviso('No se pudo abrir la ventana para imprimir. Permití las ventanas emergentes para este sitio y volvé a tocar «Imprimir».'); return; }
+  w.document.write(html); w.document.close();
+  setTimeout(function(){ try{ w.print(); }catch(e){ console.warn('[catch]', e); } }, 500);
+}
+function _dnmPdf(d, titulo, textoIA, nombreArchivo){
+  var jsPDF = window.jspdf ? window.jspdf.jsPDF : (window.jsPDF || null);
+  if(!jsPDF){ alert('Librería PDF no cargada. Verificá tu conexión a internet.'); return; }
+  var h = _dnmEncabezado(d, titulo), doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true }), y = 18, M = 16, W = 178;
+  var linea = function(txt, tam, neg, color){
+    doc.setFont('helvetica', neg ? 'bold' : 'normal'); doc.setFontSize(tam); doc.setTextColor(color || 20, color || 20, color || 20);
+    doc.splitTextToSize(String(txt), W).forEach(function(l){ if(y > 280){ doc.addPage(); y = 18; } doc.text(l, M, y); y += tam * 0.5 + 1.6; });
+  };
+  linea(h.titulo, 16, true, 10); if(h.centro) linea(h.centro, 10, false, 90);
+  y += 2; linea('Paciente: ' + h.paciente + (h.dni ? '   DNI: ' + h.dni : ''), 11, true);
+  y += 3;
+  if(textoIA !== undefined){ linea(_DNM_TXT_IA_AVISO, 11, true, 146); y += 2; linea(textoIA, 10.5, false); }
+  else { _dnmSecciones(d, false).forEach(function(s){ if(!s.l.length) return; y += 2; linea(s.t, 12, true, 20); s.l.forEach(function(x){ linea((x[0] ? x[0] + ': ' : '') + x[1], 10, false); }); }); }
+  y += 6; linea(h.pie, 8, false, 100);
+  doc.save(nombreArchivo);
+}
+function _dnmNombreArchivo(pref, d){ return pref + '-' + (d.personales[0][1] || 'paciente').replace(/[^A-Za-z0-9]+/g, '_').slice(0, 40) + '.pdf'; }
+var _imprimirResumenTabDnmOrig = imprimirResumenTab;
+imprimirResumenTab = function(){
+  if(!_duenioSoloLectura()) return _imprimirResumenTabDnmOrig.apply(this, arguments);
+  _dnmConRegistro('impresion', { tipo: 'historia_completa' }, function(p){ _dnmAbrirImpresion(_dnmHtml(_dnmDatos(p), 'Historia clínica')); });
+};
+function dnmDescargarHC(){
+  if(!_duenioSoloLectura()) return;
+  _dnmConRegistro('exportacion', { tipo: 'historia_completa' }, function(p){ var d = _dnmDatos(p); _dnmPdf(d, 'Historia clínica', undefined, _dnmNombreArchivo('Historia-clinica', d)); });
+}
+// ── Resumen con IA (sin datos personales; consume el cupo de IA por ia-proxy) ──
+var _generarResumenCompletoIADnmOrig = generarResumenCompletoIA;
+generarResumenCompletoIA = function(){
+  if(!_duenioSoloLectura()) return _generarResumenCompletoIADnmOrig.apply(this, arguments);
+  return _dnmResumenIA();
+};
+var _DNM_SISTEMA_IA = 'Sos un médico que redacta un resumen clínico en español rioplatense para el administrador de un centro médico que lo necesita por un pedido de la historia clínica. '
+  + 'No tenés ni debés pedir nombre ni datos personales del paciente: nunca los inventes. Usá SOLO lo que figura en los datos; no inventes ni deduzcas nada. '
+  + 'Incluí SIEMPRE las alergias y la medicación habitual tal como figuran (si dicen que no hay registro, decilo). Resumí antecedentes, estado actual y evolución en 2 a 5 párrafos cortos. Devolvé solo el resumen.';
+async function _dnmResumenIA(){
+  var p = _dnmPaciente(), btn = document.querySelector('[onclick="generarResumenCompletoIA()"]');
+  var volver = function(){ if(btn){ btn.textContent = '✨ Generar Resumen con IA'; btn.disabled = false; } };
+  if(!p){ _dnmAviso('Abrí primero la historia de un paciente.'); return; }
+  var d = _dnmDatos(p), clinico = _dnmTextoClinicoIA(d);
+  if(!_dnmLleno(d.antecedentes).length && !d.medicacion && !d.evoluciones.length && !_dnmLleno(d.examen).length){ alert('No hay datos clínicos cargados todavía para este paciente.'); return; }
+  if(btn){ btn.textContent = '⏳ Generando...'; btn.disabled = true; }
+  _dnmConRegistro('resumen_ia', { funcion: 'resumen_hc_duenia' }, function(){
+    Promise.resolve(sb.functions.invoke('ia-proxy', { body: { funcion: 'resumen_hc_duenia', model: 'claude-sonnet-5-5', max_tokens: 1500, system: _DNM_SISTEMA_IA,
+      messages: [{ role: 'user', content: 'Datos clínicos del caso (sin datos personales):\n\n' + clinico + '\nRedactá el resumen.' }] } })).then(function(r){
+      var texto = (r && r.data && r.data.content && r.data.content[0] && r.data.content[0].text) ? r.data.content[0].text : '';
+      if(texto){ _dnmMostrarResumenIA(p, d, texto); volver(); return null; }
+      var porDefecto = _DNM_TXT_IA_FALLA;
+      if(r && r.data && r.data.error) porDefecto = String(r.data.error);
+      return _msgErrorFuncion(r && r.error, porDefecto).then(function(m){ _dnmAviso(m); volver(); });
+    }, function(x){ console.warn('[catch]', x); _dnmAviso(_DNM_TXT_IA_FALLA); volver(); });
+  });
+  setTimeout(volver, 60000);
+}
+function _dnmMostrarResumenIA(p, d, texto){
+  var completo = texto.trim() + '\n\n' + _dnmBloqueSeguro(d);
+  var cajaTxt = document.getElementById('res-ia-texto'), caja = document.getElementById('res-ia-box');
+  if(!cajaTxt || !caja) return;
+  cajaTxt.textContent = completo; caja.style.display = 'block';
+  var av = document.getElementById('dnm-ia-aviso');
+  if(!av){
+    av = document.createElement('div'); av.id = 'dnm-ia-aviso'; av.style.cssText = 'margin-top:10px;';
+    av.innerHTML = '<div style="font-weight:700;color:#92400e;margin-bottom:8px;">' + escHtml(_DNM_TXT_IA_AVISO) + '</div>'
+      + '<button class="form-submit" style="padding:8px 16px;margin-right:8px;" onclick="dnmImprimirResumenIA()">🖨️ Imprimir resumen</button>'
+      + '<button class="form-submit" style="padding:8px 16px;" onclick="dnmDescargarResumenIA()">⬇️ Descargar resumen (PDF)</button>';
+    caja.appendChild(av);
+  }
+  window.__dnmResumenIA = { idx: pacienteHCActualIdx, texto: completo };
+}
+function _dnmResumenGuardado(){
+  var r = window.__dnmResumenIA, p = _dnmPaciente();
+  if(!r || !p || r.idx !== pacienteHCActualIdx){ _dnmAviso('Generá primero el resumen con IA.'); return null; }
+  return r;
+}
+function dnmImprimirResumenIA(){
+  if(!_duenioSoloLectura()) return; var r = _dnmResumenGuardado(); if(!r) return;
+  _dnmConRegistro('impresion', { tipo: 'resumen_ia' }, function(p){ _dnmAbrirImpresion(_dnmHtml(_dnmDatos(p), 'Resumen de historia clínica', r.texto)); });
+}
+function dnmDescargarResumenIA(){
+  if(!_duenioSoloLectura()) return; var r = _dnmResumenGuardado(); if(!r) return;
+  _dnmConRegistro('exportacion', { tipo: 'resumen_ia' }, function(p){ var d = _dnmDatos(p); _dnmPdf(d, 'Resumen de historia clínica', r.texto, _dnmNombreArchivo('Resumen-HC', d)); });
+}
 var _cargarMiCentroAdmOrig = cargarMiCentro;
 cargarMiCentro = function(callback){
   return _cargarMiCentroAdmOrig.call(this, function(){ _admActualizarEntrada(); if(callback) return callback.apply(this, arguments); });
