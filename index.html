@@ -7854,7 +7854,7 @@ function procesarPago(){
 // El interruptor del servidor manda: con el alta cerrada no se crea nada. Textos 1 a 7 aprobados (EH, sección 4).
 var _AC_TXT = {
   individual: 'Para crear un centro registrate con una cuenta nueva, con otro correo, desde la portada. Esta cuenta es individual y sigue como está.',
-  correo: 'No pudimos crear la cuenta con ese correo. Usá un correo distinto al de cualquier otra cuenta tuya de MedHistoria.',
+  correo: 'Ese correo no se puede usar para crear este centro. Si ya te registraste antes, ingresá con tu correo y tu contraseña. Si no, usá otro correo.',
   noPuede: 'Esta cuenta es individual y no puede crear un centro. Registrate con una cuenta nueva desde la portada.'
 };
 // El mismo formulario sirve para la suscripción individual: solo en modo «centro» el campo es «DNI» y la dirección es «Domicilio fiscal».
@@ -22579,7 +22579,7 @@ var _INVI_TXT = {
   noRevisar: "No pudimos revisar la invitación. Probá de nuevo en un rato.",
   lleno: "{centro} no tiene lugar para más médicos. Avisale al dueño del centro.",
   limite: "Hiciste demasiados intentos. Esperá unos minutos y probá de nuevo.",
-  correo: "No pudimos crear la cuenta con ese correo. Usá un correo distinto al de cualquier otra cuenta tuya de MedHistoria.",
+  correo: "Ese correo no se puede usar para crear esta cuenta. Si ya te registraste con este link, ingresá con tu correo y tu contraseña. Si no, usá otro correo.",
   emailAyuda: "Este correo es tu usuario para entrar. Tiene que ser distinto al de cualquier otra cuenta tuya de MedHistoria.",          // texto 25, debajo del correo
   faltaTel: "Escribí tu WhatsApp para poder comunicarnos con vos.",
   falla: "No se pudo terminar. Probá de nuevo en un rato.",
@@ -22738,13 +22738,13 @@ function _regAbrirCuenta(email, pass){
   return sb.auth.signUp({ email: email, password: pass }).then(function(r){
     if(!r.error) return { authId: r.data && r.data.user ? r.data.user.id : null };
     var msg = r.error.message || '';
-    if(msg.toLowerCase().indexOf('already') === -1) return { aviso: 'No se pudo crear la cuenta: ' + msg };
+    if(msg.toLowerCase().indexOf('already') === -1){ console.warn('[alta de acceso]', msg); return { aviso: 'No pudimos crear tu cuenta. Revisá el correo y la contraseña e intentá de nuevo. Si sigue, escribinos a consultas@medhistoriaclinicaonline.com.' }; }
     return sb.auth.signInWithPassword({ email: email, password: pass }).then(function(rs){
       var id = !rs.error && rs.data && rs.data.user ? rs.data.user.id : null;
-      if(!id) return { aviso: 'Ya existe una cuenta con ese email.' };
+      if(!id) return { aviso: 'Ya existe una cuenta con ese correo. Ingresá con tu correo y tu contraseña. Si no la recordás, tocá «¿Olvidaste tu contraseña?».' };
       return sb.from('usuarios').select('id').eq('auth_id', id).then(function(rf){
         if(!rf.error && rf.data && !rf.data.length) return { authId: id };
-        return _regSalirSesion().then(function(){ return rf.error ? { rechazo: rf.error } : { aviso: 'Ya existe una cuenta con ese email.' }; });
+        return _regSalirSesion().then(function(){ return rf.error ? { rechazo: rf.error } : { aviso: 'Ya existe una cuenta con ese correo. Ingresá con tu correo y tu contraseña. Si no la recordás, tocá «¿Olvidaste tu contraseña?».' }; });
       });
     });
   });
