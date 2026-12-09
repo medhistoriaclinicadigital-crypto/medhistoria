@@ -689,7 +689,7 @@ body.firma-ar .firma-solo-otros { display: none !important; }
 // Funciones globales disponibles desde la landing y los botones de planes
 function _limpiarFormPago(){
   var campos = ['pago-nombre','pago-matricula-mp','pago-email','pago-dni','pago-tel',
-    'pago-matricula','pago-especialidad','pago-institucion','pago-provincia','pago-ciudad',
+    'pago-matricula','pago-especialidad','pago-provincia','pago-ciudad',
     'pago-codigo-activacion','pago-centro-nombre','pago-centro-plan','pago-sexo',
     'pago-centro-pass','pago-centro-pass2','pago-centro-razon','pago-centro-fiscal','pago-direccion'];
   campos.forEach(function(id){
@@ -1167,7 +1167,6 @@ function mhcdRechazarCookies(){
       <input id="ml-reg-mp" type="text" autocomplete="off" placeholder="M.P. (Matrícula Provincial, opcional)" style="width:100%;padding:10px 14px;margin:4px 0;border:none;border-bottom:1.5px solid #ddd;box-sizing:border-box;font-size:.9rem;display:block;outline:none;background:transparent;">
       <input id="ml-reg-esp" type="text" autocomplete="off" placeholder="Especialidad médica *" style="width:100%;padding:10px 14px;margin:4px 0;border:none;border-bottom:1.5px solid #ddd;box-sizing:border-box;font-size:.9rem;display:block;outline:none;background:transparent;">
       <input id="ml-reg-subesp" type="text" placeholder="Subespecialidad (opcional)" style="width:100%;padding:10px 14px;margin:4px 0;border:none;border-bottom:1.5px solid #ddd;box-sizing:border-box;font-size:.9rem;display:block;outline:none;background:transparent;">
-      <input id="ml-reg-inst" type="text" placeholder="Hospital / Clínica / Consultorio" style="width:100%;padding:10px 14px;margin:4px 0;border:none;border-bottom:1.5px solid #ddd;box-sizing:border-box;font-size:.9rem;display:block;outline:none;background:transparent;">
 
       <div style="font-size:.72rem;font-weight:700;color:#888;text-transform:uppercase;letter-spacing:.05em;margin:10px 0 4px;">Ubicación</div>
       <select id="ml-reg-pais" style="width:100%;padding:10px 14px;margin:4px 0;border:none;border-bottom:1.5px solid #ddd;box-sizing:border-box;font-size:.9rem;display:block;outline:none;background:transparent;color:#555;">
@@ -4803,7 +4802,6 @@ Solo tenés que completar tus datos y confirmar. Vas a quedar sumado automática
       <div><label style="font-size:.72rem;color:#888;display:block;margin-bottom:3px;">Matrícula Nacional (M.N.) *<input class="mi" id="pago-matricula" type="text" placeholder="Nº matrícula" style="margin:0;"></div>
       <div><label style="font-size:.72rem;color:#888;display:block;margin-bottom:3px;">Matrícula Provincial (opcional)<input class="mi" id="pago-matricula-mp" type="text" placeholder="Nº matrícula" style="margin:0;"></div>
       <div style="grid-column:1/-1;"><label style="font-size:.72rem;color:#888;display:block;margin-bottom:3px;">Especialidad *<input class="mi" id="pago-especialidad" type="text" placeholder="Ej: Cardiología" style="margin:0;"></div>
-      <div style="grid-column:1/-1;"><label style="font-size:.72rem;color:#888;display:block;margin-bottom:3px;">Hospital / Clínica / Consultorio<input class="mi" id="pago-institucion" type="text" placeholder="Nombre del lugar de trabajo" style="margin:0;"></div>
     </div>
     </div>
 
@@ -7742,7 +7740,6 @@ function procesarPago(){
   var matricula = ((document.getElementById('pago-matricula')||{}).value||'').trim();
   var tipomat = 'M.N.';
   var especialidad = ((document.getElementById('pago-especialidad')||{}).value||'').trim();
-  var institucion = ((document.getElementById('pago-institucion')||{}).value||'').trim();
   var provincia = ((document.getElementById('pago-provincia')||{}).value||'').trim();
   var ciudad = ((document.getElementById('pago-ciudad')||{}).value||'').trim();
   var direccion = ((document.getElementById('pago-direccion')||{}).value||'').trim();
@@ -7785,7 +7782,6 @@ function procesarPago(){
     +(esTambienMedico ? ('\n🩺 *DATOS PROFESIONALES*\n'
       +'Matrícula: '+tipomat+' '+matricula+(matriculaMp?' · M.P. '+matriculaMp:'')+'\n'
       +'Especialidad: '+especialidad+'\n'
-      +(institucion?'Institución: '+institucion+'\n':'')
       +(provincia?'Provincia: '+provincia+'\n':'')
       +(ciudad?'Ciudad: '+ciudad+'\n':'')) : '')
     +(esIlimitado?'\n🏥 *CENTRO MÉDICO:* '+centroNombre+'\n'+rolCentroTxt:'')
@@ -7802,7 +7798,7 @@ function procesarPago(){
       name: nombre,
       email: email,
       message: '📋 PLAN: '+plan+'\n👤 Nombre: '+nombre+'\nEmail: '+email+'\nDNI/CUIT: '+dni+'\nWhatsApp: '+tel+'\n\n🧾 DATOS PARA FACTURAR\nNombre y apellido: '+nombre+'\nCUIT: '+(dni||'(no informado)')+'\nDirección: '+(direccion||'(no informada)')
-        +(esTambienMedico ? ('\n\n🩺 Matrícula: '+tipomat+' '+matricula+(matriculaMp?' · M.P. '+matriculaMp:'')+'\nEspecialidad: '+especialidad+'\nInstitución: '+institucion+'\nProvincia: '+provincia+' - '+ciudad) : '')
+        +(esTambienMedico ? ('\n\n🩺 Matrícula: '+tipomat+' '+matricula+(matriculaMp?' · M.P. '+matriculaMp:'')+'\nEspecialidad: '+especialidad+'\nProvincia: '+provincia+' - '+ciudad) : '')
         +(esIlimitado?'\n\n🏥 Centro Médico: '+centroNombre+'\n'+rolCentroTxt:'')+'\n\n💰 Forma de pago: '+pago.toUpperCase()
     })
   }).catch(function(){});
@@ -22802,7 +22798,6 @@ function mlRegistrar(){
   var mp = ((document.getElementById('ml-reg-mp')||{}).value||'').trim();
   var esp = ((document.getElementById('ml-reg-esp')||{}).value||'').trim();
   var subesp = ((document.getElementById('ml-reg-subesp')||{}).value||'').trim();
-  var inst = ((document.getElementById('ml-reg-inst')||{}).value||'').trim();
   var pais = ((document.getElementById('ml-reg-pais')||{}).value||'ar');
   var prov = ((document.getElementById('ml-reg-provincia')||{}).value||'').trim();
   var ciudad = ((document.getElementById('ml-reg-ciudad')||{}).value||'').trim();
@@ -22843,7 +22838,7 @@ function mlRegistrar(){
       // Mismo texto que se guarda en usuarios.matricula (abajo): la receta (getDatosDocumento) lee la matrícula de acá,
       // y sin esto la PRIMERA sesión de una cuenta nueva no podía emitir recetas hasta salir y volver a entrar.
       matricula: matReg.matricula, matricula_mp: matReg.matricula_mp,
-      subespecialidad: subesp, institucion: inst,
+      subespecialidad: subesp,
       pais: pais, region: prov, ciudad: ciudad,
       plan: planElegido
     };
@@ -22890,7 +22885,7 @@ function mlRegistrar(){
       } else {
         try{ cargarMiCentro(function(){ sincronizarPacientesSupabase(); }); }catch(e){ console.warn('[catch]', e); }
       }
-        ['ml-reg-nombre','ml-reg-dni','ml-reg-cuil','ml-reg-tel','ml-reg-mn','ml-reg-mp','ml-reg-esp','ml-reg-subesp','ml-reg-inst','ml-reg-provincia','ml-reg-ciudad','ml-reg-email','ml-reg-pass','ml-reg-pass2','ml-reg-codigo-centro'].forEach(function(id){
+        ['ml-reg-nombre','ml-reg-dni','ml-reg-cuil','ml-reg-tel','ml-reg-mn','ml-reg-mp','ml-reg-esp','ml-reg-subesp','ml-reg-provincia','ml-reg-ciudad','ml-reg-email','ml-reg-pass','ml-reg-pass2','ml-reg-codigo-centro'].forEach(function(id){
           var el=document.getElementById(id); if(el) el.value='';
         });
         try{ var sx=document.getElementById('ml-reg-sexo'); if(sx) sx.selectedIndex=0; }catch(e){ console.warn('[catch]', e); }
