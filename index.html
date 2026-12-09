@@ -13219,10 +13219,15 @@ function _audIdServidor(p, cb){
 function _audLeerServidor(p, cb){   // cb(filas del servidor | null si no se pudo)
   _audIdServidor(p, function(pacienteId){
     if(!pacienteId){ cb(null); return; }
-    _selectPacienteCentroOTabla('auditoria_hc', 'obtener_auditoria_paciente_centro', pacienteId, 'campo,valor_anterior,valor_nuevo,fecha,medico_id').eq('paciente_id', pacienteId).order('fecha', { ascending: false }).limit(_AUD_MAX).then(function(r){
-      if(r.error || !r.data){ if(r.error) console.warn('No se pudo leer el historial de cambios:', r.error); cb(null); return; }
-      cb(r.data);
-    }, function(x){ console.warn('No se pudo leer el historial de cambios:', x); cb(null); });
+    // Pide también el nombre y la matrícula congelados (SQL 53a). Si la base todavía no los tiene (error de columna inexistente), repite el pedido con las columnas de siempre.
+    var leer = function(cols, conNombre){
+      _selectPacienteCentroOTabla('auditoria_hc', 'obtener_auditoria_paciente_centro', pacienteId, cols).eq('paciente_id', pacienteId).order('fecha', { ascending: false }).limit(_AUD_MAX).then(function(r){
+        if(conNombre && r.error){ leer('campo,valor_anterior,valor_nuevo,fecha,medico_id', false); return; }
+        if(r.error || !r.data){ if(r.error) console.warn('No se pudo leer el historial de cambios:', r.error); cb(null); return; }
+        cb(r.data);
+      }, function(x){ if(conNombre){ leer('campo,valor_anterior,valor_nuevo,fecha,medico_id', false); return; } console.warn('No se pudo leer el historial de cambios:', x); cb(null); });
+    };
+    leer('campo,valor_anterior,valor_nuevo,fecha,medico_id,medico_nombre,medico_matricula', true);
   });
 }
 // Junta lo del servidor con lo de esta sesión (si ya está en el servidor no se repite) y lo ordena: lo más nuevo arriba
@@ -13246,7 +13251,7 @@ function _audJuntar(p, filasServidor, mapaMedicos){
     if(!propio && !enCentro) return;
     var t = Date.parse(f.fecha);
     lista.push({ t: isNaN(t) ? 0 : t, campo: f.campo, anterior: f.valor_anterior || '', nuevo: f.valor_nuevo || '', propio: propio,
-      medico: propio ? nombre : ((mapaMedicos && mapaMedicos[f.medico_id]) || 'Otro médico') });
+      medico: f.medico_nombre ? f.medico_nombre : (propio ? nombre : ((mapaMedicos && mapaMedicos[f.medico_id]) || 'Otro médico')), matricula: f.medico_matricula || '' });   // nombre congelado (SQL 53a) si la fila lo trae; si no, como siempre
   });
   ((p && p.auditoria) || []).forEach(function(a){
     var t = Date.parse(a.fechaISO || '');
