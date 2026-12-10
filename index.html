@@ -21768,6 +21768,139 @@ function dnmDescargarResumenIA(){
   if(!_duenioSoloLectura()) return; var r = _dnmResumenGuardado(); if(!r) return;
   _dnmConRegistro('exportacion', { tipo: 'resumen_ia' }, function(p){ var d = _dnmDatos(p); _dnmPdf(d, 'Resumen de historia clínica', r.texto, _dnmNombreArchivo('Resumen-HC', d)); });
 }
+// ── 10/12/2026 (10.633, orden escrita de la Dra.): PANTALLA DE INICIO DEL CENTRO PARA LA DUEÑA (médica o no médica) ──
+// Solo AGREGA: un panel nuevo («inicio-centro»), un acceso «🏛️ Inicio del centro» (menú lateral y «Más» del celular, solo para la dueña) y la elección de la primera pantalla al entrar.
+// No cambia el botón «Panel» ni nada de médicos, miembros o cuentas individuales (para ellos no se activa nada).
+// Al entrar: la dueña ve el inicio; si es médica y la última vez tocó «Atender mis pacientes», entra directo al Panel (se recuerda por usuario en este navegador).
+// Para que no se vea un instante el Panel: si en este navegador ya se supo que la cuenta es dueña, el Panel queda oculto hasta que carga el centro (máx. 8 s). La primera vez que entra una dueña en un navegador no se puede saber de antemano: ve el Panel un instante y pasa al inicio.
+var _IC_TXT = {
+  atenderT: 'Atender mis pacientes', atenderD: 'Tu consultorio de hoy',
+  equipoT: 'Equipo y código de invitación', equipoD: 'Médicos, código y computadoras aprobadas',
+  pacientesT: 'Pacientes del centro', pacientesD: 'Ver las historias clínicas',
+  agendaT: 'Agenda', agendaD: 'Ver los turnos',
+  factT: 'Facturación', factD: 'Plan, pagos y datos para facturar',
+  acceso: '🏛️ Inicio del centro'
+};
+var _icPendiente = null, _icDecididoPara = null, _icTimer = null;
+function _icClave(){ return 'mh_inicio_centro_' + (usuarioActual && usuarioActual.id); }
+function _icLeer(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+function _icEscribir(k, v){ try{ localStorage.setItem(k, v); }catch(e){ console.warn('[catch]', e); } }
+function _icEsDuenia(){ try{ return !!(miCentro && miCentro.id && esDuenioDeCentro()); }catch(e){ return false; } }
+function _icEsMedica(){ return !!(usuarioActual && usuarioActual.es_medico !== false); }
+function _icEstilo(){
+  if(document.getElementById('ic-estilo')) return;
+  var st = document.createElement('style'); st.id = 'ic-estilo';
+  st.textContent = 'body.ic-espera #panel-dash{visibility:hidden !important;}'
+    + '.ic-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;max-width:820px;}'
+    + '.ic-card{display:block;text-align:left;width:100%;background:#fff;border:1.5px solid var(--g9);border-left:5px solid var(--g4);border-radius:14px;padding:20px 22px;cursor:pointer;font-family:inherit;}'
+    + '.ic-card:hover{box-shadow:0 4px 16px rgba(0,0,0,.08);border-color:var(--g5);}'
+    + '.ic-card.ic-atender{background:linear-gradient(135deg,var(--g5),var(--g4));border-color:var(--g3);}'
+    + '.ic-card.ic-atender .ic-t,.ic-card.ic-atender .ic-d{color:#fff;}'
+    + '.ic-i{font-size:1.9rem;display:block;margin-bottom:6px;}.ic-t{font-weight:700;color:var(--g2);font-size:1.05rem;display:block;}.ic-d{color:var(--muted);font-size:.85rem;display:block;margin-top:3px;}';
+  document.head.appendChild(st);
+}
+function _icAsegurarDom(){
+  try{
+    _icEstilo();
+    var dash = document.getElementById('panel-dash');
+    if(dash && !document.getElementById('panel-inicio-centro')){
+      var p = document.createElement('div'); p.className = 'app-panel'; p.id = 'panel-inicio-centro';
+      p.style.display = 'none'; p.style.visibility = 'hidden'; p.style.position = 'absolute'; p.style.pointerEvents = 'none';
+      dash.parentNode.insertBefore(p, dash.nextSibling);
+    }
+    if(!document.getElementById('sb-item-inicio-centro')){
+      var ref = document.querySelector('.sb-item[onclick="showPanel(\'dash\')"]');
+      if(ref){
+        var b = document.createElement('button'); b.className = 'sb-item'; b.id = 'sb-item-inicio-centro';
+        b.setAttribute('onclick', "showPanel('inicio-centro')"); b.style.display = 'none';
+        b.innerHTML = '<span class="sb-icon">🏛️</span><span>Inicio del centro</span>';
+        ref.parentNode.insertBefore(b, ref);
+      }
+    }
+    if(!document.getElementById('mob-more-inicio-centro')){
+      var refM = document.getElementById('mob-more-administracion');
+      if(refM){
+        var bm = document.createElement('button'); bm.className = 'mob-more-btn'; bm.id = 'mob-more-inicio-centro'; bm.style.display = 'none';
+        bm.setAttribute('onclick', "showPanel('inicio-centro');toggleMore()");
+        bm.innerHTML = '<span class="mi">🏛️</span>Inicio del centro';
+        refM.parentNode.insertBefore(bm, refM);
+      }
+    }
+  }catch(e){ console.warn('[catch]', e); }
+}
+function _icActualizarAcceso(){
+  try{
+    _icAsegurarDom();
+    var d = _icEsDuenia();
+    var b = document.getElementById('sb-item-inicio-centro'); if(b) b.style.display = d ? '' : 'none';
+    var m = document.getElementById('mob-more-inicio-centro'); if(m) m.style.display = d ? '' : 'none';
+  }catch(e){ console.warn('[catch]', e); }
+}
+function _icTarjeta(clase, icono, titulo, desc, destino, camino){
+  return '<button type="button" class="ic-card ' + clase + '" data-ic-destino="' + destino + '" onclick="icIr(\'' + destino + '\',\'' + camino + '\')">'
+    + '<span class="ic-i">' + icono + '</span><span class="ic-t">' + escHtml(titulo) + '</span><span class="ic-d">' + escHtml(desc) + '</span></button>';
+}
+function _icRender(){
+  _icAsegurarDom();
+  var p = document.getElementById('panel-inicio-centro'); if(!p) return;
+  var nombreCentro = (miCentro && miCentro.nombre) ? miCentro.nombre : 'Mi centro';
+  var saludo = 'Hola, ' + _nombreEncabezado(usuarioActual, '');
+  var t = '';
+  if(_icEsMedica()) t += _icTarjeta('ic-atender', '🩺', _IC_TXT.atenderT, _IC_TXT.atenderD, 'dash', 'consultorio');
+  t += _icTarjeta('', '👥', _IC_TXT.equipoT, _IC_TXT.equipoD, 'administracion', 'centro');
+  t += _icTarjeta('', '🗂️', _IC_TXT.pacientesT, _IC_TXT.pacientesD, 'pacientes', 'centro');
+  t += _icTarjeta('', '📅', _IC_TXT.agendaT, _IC_TXT.agendaD, 'agenda', 'centro');
+  t += _icTarjeta('', '💳', _IC_TXT.factT, _IC_TXT.factD, 'facturacion', 'centro');
+  var plan = ''; try{ plan = _admPlanTexto(); }catch(e){ plan = ''; }
+  p.innerHTML = '<h2 id="ic-centro" style="font-family:\'Cormorant Garamond\',serif;font-size:1.7rem;color:var(--g2);margin-bottom:2px;">🏛️ ' + escHtml(nombreCentro) + '</h2>'
+    + '<p id="ic-saludo" style="color:var(--muted);font-size:.95rem;margin-bottom:18px;">' + escHtml(saludo) + '</p>'
+    + '<div class="ic-grid" id="ic-tarjetas">' + t + '</div>'
+    + (plan ? '<p id="ic-plan" style="color:var(--muted);font-size:.78rem;margin-top:16px;">' + escHtml(plan) + '</p>' : '');
+}
+// Toca una tarjeta: se recuerda el camino (solo para la dueña médica importa «consultorio») y se abre la pantalla
+function icIr(destino, camino){
+  try{ if(usuarioActual && usuarioActual.id && _icEsDuenia()) _icEscribir(_icClave(), camino); }catch(e){ console.warn('[catch]', e); }
+  showPanel(destino);
+}
+// Decide la primera pantalla cuando ya se cargó el centro
+function _icDecidir(){
+  try{
+    if(_icTimer){ clearTimeout(_icTimer); _icTimer = null; }
+    document.body.classList.remove('ic-espera');
+    if(!_icPendiente || _icPendiente !== usuarioActual) return;
+    _icPendiente = null; _icDecididoPara = usuarioActual;
+    if(!_icEsDuenia()) return;                                   // miembro o cuenta individual: el Panel queda como siempre
+    _icEscribir('mh_ic_duenia_' + usuarioActual.id, '1');          // pista para no mostrar el Panel un instante la próxima vez
+    if(_icEsMedica() && _icLeer(_icClave()) === 'consultorio') return;   // entra directo a su consultorio (Panel)
+    showPanel('inicio-centro');
+  }catch(e){ console.warn('[catch]', e); }
+}
+var _showPanelIcOrig = showPanel;
+showPanel = function(id){
+  try{
+    if(id === 'dash' && usuarioActual && _icDecididoPara !== usuarioActual && _icPendiente !== usuarioActual){
+      _icPendiente = usuarioActual;                                // primera vez después de entrar: se decide cuando cargue el centro
+      if(_icLeer('mh_ic_duenia_' + usuarioActual.id) === '1'){
+        _icEstilo(); document.body.classList.add('ic-espera');
+        if(_icTimer) clearTimeout(_icTimer);
+        _icTimer = setTimeout(function(){ _icDecidir(); }, 8000);
+      }
+    }
+  }catch(e){ console.warn('[catch]', e); }
+  try{ if(id === 'inicio-centro') _icRender(); }catch(e){ console.warn('[catch]', e); }   // el panel se arma ANTES de mostrarlo
+  var r = _showPanelIcOrig.apply(this, arguments);
+  try{ _icActualizarAcceso(); }catch(e){ console.warn('[catch]', e); }
+  return r;
+};
+var _cargarMiCentroIcOrig = cargarMiCentro;
+cargarMiCentro = function(callback){
+  return _cargarMiCentroIcOrig.call(this, function(){
+    var r; try{ if(callback) r = callback.apply(this, arguments); }finally{ _icDecidir(); }
+    return r;
+  });
+};
+var _admActualizarEntradaIcOrig = _admActualizarEntrada;
+_admActualizarEntrada = function(){ var r = _admActualizarEntradaIcOrig.apply(this, arguments); _icActualizarAcceso(); return r; };
 var _cargarMiCentroAdmOrig = cargarMiCentro;
 cargarMiCentro = function(callback){
   return _cargarMiCentroAdmOrig.call(this, function(){ _admActualizarEntrada(); if(callback) return callback.apply(this, arguments); });
