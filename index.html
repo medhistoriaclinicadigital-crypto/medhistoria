@@ -23535,46 +23535,57 @@ cargarMiCentro = function(callback){
     return r;
   });
 };
-// ══ DISEÑO DE LA PORTADA DEL CENTRO SIN RECUADRO BLANCO (10/12/2026, orden escrita de la Dra., CLAUDE.md 10.643) ══
-// Solo cambia el aspecto de la portada del centro (#pc-overlay): el contenido va directo sobre el fondo verde, con letras claras.
-// Vale para las tres formas de llegar (dirección propia, equipo aprobado y recién creado el centro). La portada general y las demás pantallas no cambian.
+// ══ LA PORTADA DEL CENTRO CON LA ESTÉTICA DE LA PÁGINA GENERAL (10/12/2026, orden escrita de la Dra., CLAUDE.md 10.645) ══
+// Solo cambia el aspecto de la portada del centro (#pc-overlay). Copia los estilos de la página general: barra de arriba con la marca (nav y .logo),
+// fondo verde con brillos (.hero y .orb), título grande (.hero h1 y em), texto (.hero p) y botón verde (.cta-main). La página general no se toca.
 (function(){
   if(document.getElementById('pc-estilo-verde')) return;
   var st = document.createElement('style'); st.id = 'pc-estilo-verde';
-  var c = '#pc-overlay #pc-caja';
+  var o = '#pc-overlay', c = '#pc-overlay #pc-caja';
   st.textContent = [
-    c + '{background:transparent !important;box-shadow:none !important;border-radius:0 !important;padding:12px 10px !important;}',
-    c + ' p{color:#e3f9eb !important;}',
-    c + ' #pc-marca{color:#b9f6cf !important;font-size:1.1rem !important;}',
-    c + ' #pc-nombre{color:#fff !important;font-size:2.2rem !important;}',
-    c + ' input{background:#f4fbf6 !important;color:#0f2e1b !important;border:2px solid #b9f6cf !important;border-radius:10px !important;margin:7px 0 !important;font-size:1rem !important;}',
-    c + ' input::placeholder{color:#4a6655 !important;opacity:1;}',
-    c + ' input:focus{border-color:#fff !important;box-shadow:0 0 0 3px rgba(185,246,207,.55) !important;}',
-    c + ' #pc-pass + button{color:#2f4a3a !important;}',
-    c + ' #pc-ingresar{background:#fff !important;color:#0b4a22 !important;font-size:1.08rem !important;border-radius:10px !important;box-shadow:0 8px 22px rgba(0,0,0,.28) !important;margin-top:14px !important;}',
-    c + ' #pc-ingresar:disabled{opacity:.65;}',
-    c + ' #pc-olvido{color:#fff !important;text-decoration:underline;}',
-    c + ' #pc-invitado{background:transparent !important;border:1px solid rgba(227,249,235,.45) !important;}',
-    c + ' #pc-ir{color:#e3f9eb !important;}',
-    c + ' #pc-creado{background:rgba(255,255,255,.12) !important;border:1px solid rgba(185,246,207,.75) !important;color:#fff !important;}',
-    // Más grande (orden de la Dra., mismo 10.643): ocupa buena parte de la pantalla en computadora, tablet y celular.
-    c + '{max-width:640px !important;width:100% !important;}',
-    '@media (max-width:600px){' + c + '{padding:12px 2px !important;}}',
-    '#pc-overlay{padding:24px 14px !important;}',
-    c + ' #pc-marca{font-size:clamp(1.35rem, 5.4vw, 2rem) !important;margin-bottom:22px !important;}',
-    c + ' #pc-nombre{font-size:clamp(2.7rem, 10vw, 4.4rem) !important;line-height:1.12 !important;}',
-    c + ' #pc-nombre + p{font-size:clamp(1.15rem, 4.4vw, 1.4rem) !important;margin:10px 0 26px !important;}',
-    c + ' input{font-size:1.35rem !important;padding:20px 22px !important;margin:10px 0 !important;border-radius:14px !important;}',
+    o + '{background:radial-gradient(circle at 200px 200px,rgba(34,160,80,.18) 0,transparent 300px),radial-gradient(circle at calc(100% - 150px) calc(100% - 250px),rgba(109,222,150,.12) 0,transparent 220px),linear-gradient(155deg,var(--g1) 0%,var(--g2) 45%,#061d0b 100%) !important;padding:96px 20px 48px !important;}',
+    c + '{background:transparent !important;box-shadow:none !important;border-radius:0 !important;padding:0 !important;max-width:780px !important;width:100% !important;font-family:\'Outfit\',sans-serif !important;}',
+    c + ' #pc-marca{position:fixed;top:0;left:0;right:0;z-index:2;height:64px;display:flex;align-items:center;padding:0 48px;margin:0 !important;background:rgba(4,43,16,.96);backdrop-filter:blur(16px);border-bottom:1px solid rgba(52,196,100,.18);text-align:left;}',
+    c + ' #pc-nombre{font-family:\'Cormorant Garamond\',serif !important;font-size:clamp(3rem,8vw,5.2rem) !important;color:#fff !important;line-height:1.1 !important;font-weight:700 !important;margin:0 !important;overflow-wrap:anywhere;}',
+    c + ' #pc-nombre em{color:var(--g7);font-style:normal;}',
+    c + ' p{color:var(--g8) !important;}',
+    c + ' #pc-nombre + p{font-size:clamp(1.15rem,4.4vw,1.4rem) !important;font-weight:300 !important;margin:18px 0 30px !important;line-height:1.6 !important;}',
+    c + ' input,' + c + ' #pc-ingresar{max-width:600px;margin-left:auto !important;margin-right:auto !important;}',
+    c + ' div:has(> #pc-pass){max-width:600px;margin:0 auto;}',
+    c + ' input{font-family:\'Outfit\',sans-serif !important;background:var(--cream) !important;color:var(--text) !important;border:1.5px solid rgba(109,222,150,.55) !important;border-radius:10px !important;font-size:1.25rem !important;padding:19px 22px !important;margin-top:9px !important;margin-bottom:9px !important;}',
+    c + ' input::placeholder{color:var(--muted) !important;opacity:1;}',
+    c + ' input:focus{border-color:var(--g7) !important;box-shadow:0 0 0 3px rgba(109,222,150,.4) !important;}',
     c + ' #pc-pass{padding-right:62px !important;}',
-    c + ' #pc-pass + button{font-size:1.5rem !important;right:14px !important;}',
-    c + ' #pc-ingresar{font-size:1.5rem !important;padding:21px !important;margin-top:20px !important;border-radius:14px !important;}',
-    c + ' #pc-olvido{font-size:1.2rem !important;margin-top:24px !important;}',
-    c + ' #pc-invitado{font-size:1.1rem !important;margin-top:28px !important;padding:16px 18px !important;border-radius:12px !important;}',
-    c + ' #pc-ir{font-size:1.15rem !important;}',
-    c + ' p:last-child{margin-top:26px !important;}',
-    c + ' #pc-creado{font-size:1.2rem !important;padding:16px 18px !important;margin-bottom:22px !important;border-radius:12px !important;}'
+    c + ' #pc-pass + button{color:var(--muted) !important;font-size:1.4rem !important;right:14px !important;}',
+    c + ' #pc-ingresar{display:block;width:100%;background:linear-gradient(135deg,var(--g5),var(--g4)) !important;color:#fff !important;padding:19px 36px !important;border:none !important;border-radius:10px !important;font-size:1.35rem !important;font-weight:600 !important;font-family:\'Outfit\',sans-serif !important;box-shadow:0 8px 28px rgba(34,160,80,.35) !important;margin-top:18px !important;transition:all .25s;}',
+    c + ' #pc-ingresar:hover{transform:translateY(-3px);box-shadow:0 14px 36px rgba(34,160,80,.45) !important;}',
+    c + ' #pc-ingresar:disabled{opacity:.65;transform:none;}',
+    c + ' #pc-olvido{color:var(--g7) !important;font-size:1.15rem !important;margin-top:26px !important;text-decoration:underline;}',
+    c + ' #pc-creado{display:inline-block;background:rgba(52,196,100,.15) !important;border:1px solid rgba(52,196,100,.35) !important;color:#fff !important;font-size:1.1rem !important;font-weight:600 !important;line-height:1.5;padding:12px 22px !important;border-radius:30px !important;margin:0 0 24px !important;}',
+    '@media (max-width:768px){' + c + ' #pc-marca{padding:0 16px;}}',
+    '@media (max-width:600px){' + o + '{padding:88px 16px 32px !important;}' + c + ' #pc-creado{border-radius:14px !important;}}'
   ].join('\n');
   document.head.appendChild(st);
+  // La marca de la barra es la misma de la página general (el mismo dibujo y las mismas letras), sin enlaces ni menús.
+  var marca = function(){
+    var m = document.getElementById('pc-marca'), orig = document.querySelector('nav .logo');
+    if(!m || !orig || m.querySelector('.logo-text')) return;
+    var copia = document.createElement('div'); copia.className = 'logo'; copia.innerHTML = orig.innerHTML;
+    m.textContent = ''; m.appendChild(copia);
+  };
+  // Como el título de la página general: una parte en blanco y otra en verde claro. «Centro Médico» / «Norte».
+  var titulo = function(){
+    var h = document.getElementById('pc-nombre'); if(!h || h.querySelector('em')) return;
+    var t = h.textContent.trim();
+    var p = t.match(/^(centro m[eé]dico|centro|cl[ií]nica|consultorios?|sanatorio|instituto|policl[ií]nico)\s+(.+)$/i) || t.match(/^(.*\S)\s+(\S+)$/);
+    if(!p) return;
+    h.textContent = p[1] + ' ';
+    var em = document.createElement('em'); em.textContent = p[2]; h.appendChild(em);
+  };
+  var vestir = function(){ try{ marca(); titulo(); }catch(e){ console.warn('[catch]', e); } };
+  var cajaOrig = _pcCaja;
+  _pcCaja = function(){ var r = cajaOrig.apply(this, arguments); vestir(); return r; };
+  vestir();   // por si la portada ya estaba dibujada
 })();
 // ══ REGISTRO DE PRUEBA GRATIS SIN CUENTAS A MEDIAS (08/12/2026, orden escrita de la Dra., CLAUDE.md 10.605) ══
 // La página espera al servidor antes de dar la cuenta por creada. TEXTOS APROBADOS por la Dra. en su orden.
