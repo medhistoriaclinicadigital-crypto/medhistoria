@@ -23365,6 +23365,59 @@ showPanel = function(id){
   return r;
 };
 _pcIniciar();
+// ══ PORTADA DEL CENTRO EN LOS EQUIPOS APROBADOS (10/12/2026, orden escrita de la Dra., opción B, CLAUDE.md 10.640) ══
+// Solo AGREGA. Al abrir la dirección de siempre (sin nada detrás), un equipo que ya tiene guardado su código le pregunta al servidor (SQL 56a) si algún
+// centro lo tiene aprobado; si es así, muestra la portada de ese centro. Equipo no aprobado o bloqueado, celular, sin el SQL o sin conexión: portada
+// general de siempre. «Ir a MedHistoriaClinicaOnline» lleva a ?general=1, que nunca muestra la portada del centro.
+var _PE_MARCA = 'mhcd_equipo_de_centro';   // guarda solo un «1»: sirve para tapar la portada general mientras se pregunta. El que decide es siempre el servidor.
+function _peLeer(k){ try{ return localStorage.getItem(k); }catch(e){ console.warn('[catch]', e); return null; } }
+function _peMarcar(si){ try{ if(si) localStorage.setItem(_PE_MARCA, '1'); else localStorage.removeItem(_PE_MARCA); }catch(e){ console.warn('[catch]', e); } }
+function _peCorresponde(){
+  try{
+    if(_pcDireccion || window.location.search || window.location.hash) return false;   // enlaces con algo detrás (invitación, clave nueva, centro, general): como están
+    if(_aseEsCelularLocal()) return false;
+    if(sessionStorage.getItem('mhcd_abrir_centro') === '1') return false;
+    var t = _peLeer('mhcd_device_token');   // no se crea el código: un visitante nuevo no pregunta nada
+    return !!(t && t.length >= 16);
+  }catch(e){ console.warn('[catch]', e); return false; }
+}
+function _peIniciar(){
+  if(!_peCorresponde()) return;
+  var tapado = _peLeer(_PE_MARCA) === '1';
+  var terminado = false, toco = false;
+  var anotar = function(){ toco = true; };
+  var soltar = function(){ document.removeEventListener('pointerdown', anotar, true); document.removeEventListener('keydown', anotar, true); };
+  if(tapado) _pcCaja('<p style="color:#5a7362;font-size:.9rem;">' + escHtml(_PC_TXT.cargando) + '</p>');
+  else { document.addEventListener('pointerdown', anotar, true); document.addEventListener('keydown', anotar, true); }
+  // No aprobado, error o sin respuesta: queda la portada general, sin decir nada.
+  var general = function(e){ if(terminado) return; terminado = true; soltar(); if(e) console.warn('[portada del equipo]', e); if(tapado) _pcCerrarPortada(); };
+  setTimeout(function(){ general('sin respuesta'); }, 8000);
+  Promise.resolve(sb.rpc('portada_de_este_equipo', { p_device_token: _peLeer('mhcd_device_token') })).then(function(r){
+    if(terminado) return;
+    if(!r || r.error){ general(r && r.error); return; }
+    var dir = String(r.data || '');
+    if(!/^[a-f0-9]{24}$/.test(dir)){ _peMarcar(false); general(); return; }
+    return Promise.resolve(sb.rpc('portada_centro_publica', { p_direccion: dir })).then(function(rn){
+      if(terminado) return;
+      if(!rn || rn.error || !rn.data){ general(rn && rn.error); return; }
+      _peMarcar(true);
+      // Si la persona ya empezó a usar la página general (o está cambiando su clave o registrándose), no se le tapa la pantalla.
+      var ocupado = !!usuarioActual || toco || !!document.getElementById('invi-overlay') || (typeof _pendingPasswordRecovery !== 'undefined' && !!_pendingPasswordRecovery);
+      if(ocupado){ general(); return; }
+      terminado = true; soltar();
+      _pcDireccion = dir; _pcNombre = String(rn.data);
+      _pcNoIndexar(); _pcPintar();
+    });
+  }).catch(general);
+}
+var _pePintarOrig = _pcPintar;
+_pcPintar = function(){
+  var r = _pePintarOrig.apply(this, arguments);
+  var a = document.getElementById('pc-ir');
+  if(a) a.setAttribute('href', window.location.pathname + '?general=1');
+  return r;
+};
+_peIniciar();
 
 // ══ REGISTRO DE PRUEBA GRATIS SIN CUENTAS A MEDIAS (08/12/2026, orden escrita de la Dra., CLAUDE.md 10.605) ══
 // La página espera al servidor antes de dar la cuenta por creada. TEXTOS APROBADOS por la Dra. en su orden.
