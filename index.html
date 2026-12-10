@@ -23558,7 +23558,23 @@ cargarMiCentro = function(callback){
     c + ' #pc-olvido{color:#fff !important;text-decoration:underline;}',
     c + ' #pc-invitado{background:transparent !important;border:1px solid rgba(227,249,235,.45) !important;}',
     c + ' #pc-ir{color:#e3f9eb !important;}',
-    c + ' #pc-creado{background:rgba(255,255,255,.12) !important;border:1px solid rgba(185,246,207,.75) !important;color:#fff !important;}'
+    c + ' #pc-creado{background:rgba(255,255,255,.12) !important;border:1px solid rgba(185,246,207,.75) !important;color:#fff !important;}',
+    // Más grande (orden de la Dra., mismo 10.643): ocupa buena parte de la pantalla en computadora, tablet y celular.
+    c + '{max-width:640px !important;width:100% !important;}',
+    '@media (max-width:600px){' + c + '{padding:12px 2px !important;}}',
+    '#pc-overlay{padding:24px 14px !important;}',
+    c + ' #pc-marca{font-size:clamp(1.35rem, 5.4vw, 2rem) !important;margin-bottom:22px !important;}',
+    c + ' #pc-nombre{font-size:clamp(2.7rem, 10vw, 4.4rem) !important;line-height:1.12 !important;}',
+    c + ' #pc-nombre + p{font-size:clamp(1.15rem, 4.4vw, 1.4rem) !important;margin:10px 0 26px !important;}',
+    c + ' input{font-size:1.35rem !important;padding:20px 22px !important;margin:10px 0 !important;border-radius:14px !important;}',
+    c + ' #pc-pass{padding-right:62px !important;}',
+    c + ' #pc-pass + button{font-size:1.5rem !important;right:14px !important;}',
+    c + ' #pc-ingresar{font-size:1.5rem !important;padding:21px !important;margin-top:20px !important;border-radius:14px !important;}',
+    c + ' #pc-olvido{font-size:1.2rem !important;margin-top:24px !important;}',
+    c + ' #pc-invitado{font-size:1.1rem !important;margin-top:28px !important;padding:16px 18px !important;border-radius:12px !important;}',
+    c + ' #pc-ir{font-size:1.15rem !important;}',
+    c + ' p:last-child{margin-top:26px !important;}',
+    c + ' #pc-creado{font-size:1.2rem !important;padding:16px 18px !important;margin-bottom:22px !important;border-radius:12px !important;}'
   ].join('\n');
   document.head.appendChild(st);
 })();
