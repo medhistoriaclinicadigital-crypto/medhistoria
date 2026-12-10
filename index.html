@@ -23178,9 +23178,7 @@ function _pcPintar(){
     + '<div style="position:relative;"><input id="pc-pass" type="password" placeholder="' + escHtml(_PC_TXT.pass) + '" autocomplete="off" style="' + campo + 'padding-right:44px;" onkeydown="if(event.key===\'Enter\'){event.preventDefault();_pcIngresar();}">'
     + '<button type="button" aria-label="Ver contraseña" onclick="togglePass(\'pc-pass\',this)" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:1.1rem;color:#888;padding:4px;">👁</button></div>'
     + '<button id="pc-ingresar" type="button" onclick="_pcIngresar()" style="width:100%;padding:13px;margin-top:12px;background:linear-gradient(135deg,#22a050,#145a32);color:#fff;border:none;border-radius:8px;font-size:.95rem;font-weight:700;cursor:pointer;">' + escHtml(_PC_TXT.ingresar) + '</button>'
-    + '<p id="pc-olvido" style="margin:14px 0 0;font-size:.85rem;color:#22a050;cursor:pointer;" onclick="mostrarRecuperarPass()">' + escHtml(_PC_TXT.olvido) + '</p>'
-    + '<p id="pc-invitado" style="margin:18px 0 0;font-size:.82rem;color:#5a7362;background:#f0fdf4;border-radius:8px;padding:10px 12px;line-height:1.5;">' + escHtml(_PC_TXT.invitado) + '</p>'
-    + '<p style="margin:16px 0 0;font-size:.8rem;"><a id="pc-ir" href="' + escHtml(window.location.pathname) + '" style="color:#777;">' + escHtml(_PC_TXT.ir) + '</a></p>');
+    + '<p id="pc-olvido" style="margin:14px 0 0;font-size:.85rem;color:#22a050;cursor:pointer;" onclick="mostrarRecuperarPass()">' + escHtml(_PC_TXT.olvido) + '</p>');   // 10.643: sin «¿Te invitaron?» ni «Ir a MedHistoriaClinicaOnline» (orden escrita de la Dra.)
 }
 function _pcIniciar(){
   _pcDireccion = _pcLeerDireccion();
