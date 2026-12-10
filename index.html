@@ -23418,6 +23418,47 @@ _pcPintar = function(){
   return r;
 };
 _peIniciar();
+// ══ «ADMINISTRACIÓN» DESDE «INICIO DEL CENTRO» (10/12/2026, orden escrita de la Dra., CLAUDE.md 10.641) ══
+// Solo para la DUEÑA: tarjeta nueva «Administración» en el inicio del centro, botón «← Volver al inicio del centro» dentro de Administración y, por orden
+// escrita, el botón «Administración» deja de verse en el menú de la izquierda y en «Más» del celular. La pantalla de Administración no cambia.
+// Miembros y cuentas individuales no tenían nada de esto: siguen igual.
+var _AI_TXT = { titulo: 'Administración', detalle: 'Plan, nombre, médicos y computadoras', volver: '← Volver al inicio del centro' };
+function _aiOcultarDelMenu(){
+  if(!_icEsDuenia()) return;
+  ['sb-item-administracion', 'mob-more-administracion'].forEach(function(id){ var b = document.getElementById(id); if(b) b.style.display = 'none'; });
+}
+var _aiEntradaOrig = _admActualizarEntrada;
+_admActualizarEntrada = function(){
+  var r = _aiEntradaOrig.apply(this, arguments);
+  try{ _aiOcultarDelMenu(); }catch(e){ console.warn('[catch]', e); }
+  return r;
+};
+var _aiRenderOrig = _icRender;
+_icRender = function(){
+  var r = _aiRenderOrig.apply(this, arguments);
+  try{
+    var g = document.getElementById('ic-tarjetas');
+    if(g && _icEsDuenia() && !document.getElementById('ic-card-administracion')){
+      g.insertAdjacentHTML('beforeend', _icTarjeta('', '🏛️', _AI_TXT.titulo, _AI_TXT.detalle, 'administracion', 'centro'));
+      g.lastElementChild.id = 'ic-card-administracion';
+    }
+  }catch(e){ console.warn('[catch]', e); }
+  return r;
+};
+var _aiAsegurarOrig = _admAsegurarDom;
+_admAsegurarDom = function(){
+  var r = _aiAsegurarOrig.apply(this, arguments);
+  try{
+    var p = document.getElementById('panel-administracion');
+    if(p && !document.getElementById('ai-volver')){
+      var b = document.createElement('button'); b.type = 'button'; b.id = 'ai-volver'; b.textContent = _AI_TXT.volver;
+      b.style.cssText = 'display:inline-block;margin:0 0 12px;padding:8px 14px;background:#fff;color:var(--g3);border:1px solid var(--g8);border-radius:8px;font-size:.82rem;font-weight:700;cursor:pointer;font-family:inherit;';
+      b.onclick = function(){ showPanel('inicio-centro'); };
+      p.insertBefore(b, p.firstChild);
+    }
+  }catch(e){ console.warn('[catch]', e); }
+  return r;
+};
 
 // ══ REGISTRO DE PRUEBA GRATIS SIN CUENTAS A MEDIAS (08/12/2026, orden escrita de la Dra., CLAUDE.md 10.605) ══
 // La página espera al servidor antes de dar la cuenta por creada. TEXTOS APROBADOS por la Dra. en su orden.
