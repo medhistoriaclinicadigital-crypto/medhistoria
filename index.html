@@ -970,7 +970,7 @@ document.addEventListener('DOMContentLoaded', function(){
   const TERMINOS_VERSION = "2026-10-14";
   function registrarAceptacionLegal(){
     try{
-      sb.functions.invoke('registrar-consentimiento', { body: { version: TERMINOS_VERSION } })
+      window._legalEnCurso = sb.functions.invoke('registrar-consentimiento', { body: { version: TERMINOS_VERSION } })
         .then(function(r){ if(r.error) console.error('Error registrando consentimiento legal:', r.error); })
         .catch(function(e){ console.error('Error registrando consentimiento legal:', e); });
     }catch(e){ console.error('Error registrando consentimiento legal:', e); }
@@ -7974,6 +7974,7 @@ function procesarRegistroCentro(){
           usuarioActual = perfil;
           rehabilitar();
           // ── 4. Entrar a la app y mostrar los datos para transferir (como siempre) ──
+          window._cpAlta = { centroId: r.centro_id, email: email, plan: plan };   // 10.643: para mostrar la portada del centro
           _entrarAppPostRegistroCentro(function(){
             abrirPanelTransferenciaCentro(plan);
             try{ if(window._mhAvisoDuenoSinAprobar){ window._mhAvisoDuenoSinAprobar = false; _avisoDuenoSinAprobar(); } }catch(e){ console.warn('[catch]', e); }
@@ -23460,6 +23461,107 @@ _admAsegurarDom = function(){
   return r;
 };
 
+// ══ AL TERMINAR DE CREAR EL CENTRO, SU PORTADA (10/12/2026, orden escrita de la Dra., CLAUDE.md 10.643) ══
+// Terminado el alta, en vez de entrar directo se muestra la portada propia del centro; la computadora no necesita estar aprobada. Los campos van VACÍOS (orden de la Dra.: la usan los médicos).
+// Al ingresar aparece igual el aviso «Centro creado — falta el pago». Si algo falla antes de poder mostrar la portada, entra directo como siempre.
+var _CP_TXT = { creado: '✅ Tu centro quedó creado. Entrá con tu correo y tu contraseña.' };
+var _CP_PAGO = 'mh_alta_pago';   // en la pestaña: correo y plan, solo para mostrar el aviso del pago cuando ingrese
+var _cpCorreo = null;
+var _cpEntrarOrig = _entrarAppPostRegistroCentro;
+_entrarAppPostRegistroCentro = function(cb){
+  var yo = this, d = window._cpAlta; window._cpAlta = null;
+  var decidido = false, tope = null;
+  var directo = function(e){ if(decidido) return; decidido = true; clearTimeout(tope); if(e) console.warn('[portada tras el alta]', e); _cpEntrarOrig.call(yo, cb); };
+  if(!d || !d.centroId || !d.email){ directo(); return; }
+  tope = setTimeout(function(){ directo('sin respuesta'); }, 12000);
+  var dir = '', nombre = '';
+  Promise.resolve(sb.rpc('mi_direccion_portada', { p_centro_id: d.centroId })).then(function(r){
+    dir = String((r && !r.error && r.data) || '');
+    if(!/^[a-f0-9]{24}$/.test(dir)) throw new Error('sin dirección');
+    return sb.rpc('portada_centro_publica', { p_direccion: dir });
+  }).then(function(rn){
+    if(!rn || rn.error || !rn.data) throw new Error('sin portada');
+    nombre = String(rn.data);
+    // Se espera (hasta 4 segundos) a que quede registrada la aceptación de los términos antes de cerrar la sesión.
+    return Promise.race([Promise.resolve(window._legalEnCurso), new Promise(function(listo){ setTimeout(listo, 4000); })]);
+  }).then(function(){
+    if(decidido) return;
+    decidido = true; clearTimeout(tope);   // desde acá ya no se entra directo
+    var mostrar = function(){
+      try{ sessionStorage.setItem(_CP_PAGO, JSON.stringify({ email: String(d.email).toLowerCase(), plan: d.plan })); }catch(e){ console.warn('[catch]', e); }
+      usuarioActual = null; window._mhAvisoDuenoSinAprobar = false;
+      try{ cerrarPago(); }catch(e){ console.warn('[catch]', e); }
+      try{ history.replaceState(null, '', window.location.pathname + '?centro=' + dir); }catch(e){ console.warn('[catch]', e); }
+      _pcDireccion = dir; _pcNombre = nombre; _cpCorreo = d.email;
+      _pcNoIndexar(); _pcPintar();
+    };
+    Promise.resolve(sb.auth.signOut({ scope: 'local' })).then(function(so){
+      if(so && so.error){ console.warn('[portada tras el alta]', so.error); _cpEntrarOrig.call(yo, cb); return; }
+      mostrar();
+    }, function(e){ console.warn('[portada tras el alta]', e); _cpEntrarOrig.call(yo, cb); });
+  }).catch(directo);
+};
+var _cpPintarOrig = _pcPintar;
+_pcPintar = function(){
+  var r = _cpPintarOrig.apply(this, arguments);
+  try{   // la portada la usan todos los médicos del centro: sin usuario ni contraseña guardados
+    var eu = document.getElementById('pc-user'), ep = document.getElementById('pc-pass');
+    if(eu){ eu.setAttribute('autocomplete', 'off'); eu.setAttribute('name', 'pc-correo-' + Date.now()); }
+    if(ep) ep.setAttribute('autocomplete', 'new-password');
+  }catch(e){ console.warn('[catch]', e); }
+  try{
+    if(_cpCorreo){
+      var marca = document.getElementById('pc-marca');
+      if(marca && !document.getElementById('pc-creado')){
+        var p = document.createElement('p'); p.id = 'pc-creado'; p.textContent = _CP_TXT.creado;
+        p.style.cssText = 'margin:0 0 14px;font-size:.85rem;color:#145a32;background:#dcfce7;border-radius:8px;padding:10px 12px;line-height:1.5;font-weight:600;';
+        marca.parentNode.insertBefore(p, marca.nextSibling);
+      }
+
+    }
+  }catch(e){ console.warn('[catch]', e); }
+  return r;
+};
+function _cpAvisoDelPago(){
+  var g = null; try{ g = JSON.parse(sessionStorage.getItem(_CP_PAGO) || 'null'); }catch(e){ console.warn('[catch]', e); }
+  if(!g || !usuarioActual || String(usuarioActual.email || '').toLowerCase() !== g.email || !(miCentro && miCentro.id)) return;
+  try{ sessionStorage.removeItem(_CP_PAGO); }catch(e){ console.warn('[catch]', e); }
+  _cpCorreo = null;
+  if(!document.getElementById('centro-transfer-overlay')) abrirPanelTransferenciaCentro(g.plan);
+}
+var _cpCentroOrig = cargarMiCentro;
+cargarMiCentro = function(callback){
+  return _cpCentroOrig.call(this, function(){
+    var r; if(callback) r = callback.apply(this, arguments);
+    try{ _cpAvisoDelPago(); }catch(e){ console.warn('[catch]', e); }
+    return r;
+  });
+};
+// ══ DISEÑO DE LA PORTADA DEL CENTRO SIN RECUADRO BLANCO (10/12/2026, orden escrita de la Dra., CLAUDE.md 10.643) ══
+// Solo cambia el aspecto de la portada del centro (#pc-overlay): el contenido va directo sobre el fondo verde, con letras claras.
+// Vale para las tres formas de llegar (dirección propia, equipo aprobado y recién creado el centro). La portada general y las demás pantallas no cambian.
+(function(){
+  if(document.getElementById('pc-estilo-verde')) return;
+  var st = document.createElement('style'); st.id = 'pc-estilo-verde';
+  var c = '#pc-overlay #pc-caja';
+  st.textContent = [
+    c + '{background:transparent !important;box-shadow:none !important;border-radius:0 !important;padding:12px 10px !important;}',
+    c + ' p{color:#e3f9eb !important;}',
+    c + ' #pc-marca{color:#b9f6cf !important;font-size:1.1rem !important;}',
+    c + ' #pc-nombre{color:#fff !important;font-size:2.2rem !important;}',
+    c + ' input{background:#f4fbf6 !important;color:#0f2e1b !important;border:2px solid #b9f6cf !important;border-radius:10px !important;margin:7px 0 !important;font-size:1rem !important;}',
+    c + ' input::placeholder{color:#4a6655 !important;opacity:1;}',
+    c + ' input:focus{border-color:#fff !important;box-shadow:0 0 0 3px rgba(185,246,207,.55) !important;}',
+    c + ' #pc-pass + button{color:#2f4a3a !important;}',
+    c + ' #pc-ingresar{background:#fff !important;color:#0b4a22 !important;font-size:1.08rem !important;border-radius:10px !important;box-shadow:0 8px 22px rgba(0,0,0,.28) !important;margin-top:14px !important;}',
+    c + ' #pc-ingresar:disabled{opacity:.65;}',
+    c + ' #pc-olvido{color:#fff !important;text-decoration:underline;}',
+    c + ' #pc-invitado{background:transparent !important;border:1px solid rgba(227,249,235,.45) !important;}',
+    c + ' #pc-ir{color:#e3f9eb !important;}',
+    c + ' #pc-creado{background:rgba(255,255,255,.12) !important;border:1px solid rgba(185,246,207,.75) !important;color:#fff !important;}'
+  ].join('\n');
+  document.head.appendChild(st);
+})();
 // ══ REGISTRO DE PRUEBA GRATIS SIN CUENTAS A MEDIAS (08/12/2026, orden escrita de la Dra., CLAUDE.md 10.605) ══
 // La página espera al servidor antes de dar la cuenta por creada. TEXTOS APROBADOS por la Dra. en su orden.
 var _REG_TXT = {
