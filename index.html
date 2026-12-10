@@ -23107,6 +23107,265 @@ function _inviEntrar(email, pass, nombre, centro, libre){
   });
 }
 
+// ══ PORTADA PROPIA DEL CENTRO E INVITACIÓN POR CORREO (09/12/2026, orden escrita de la Dra., CLAUDE.md 10.637) ══
+// Solo AGREGA. La portada aparece únicamente si la dirección trae ?centro=<24 letras y números>; sin eso, o si la dirección no existe, se ve la portada general de siempre.
+// En «Administración» (solo la dueña) agrega dos tarjetas: la dirección del centro y «Invitar un médico por correo». La invitación por código y WhatsApp no cambia.
+// Servidor: SQL 55a y función invitar-medico-correo. Si todavía no están, no se muestra nada nuevo.
+var _PC_TXT = {
+  marca: '⚕ MedHistoriaClinicaOnline',
+  sub: 'Ingreso del equipo del centro',
+  correo: 'Correo electrónico', pass: 'Contraseña', ingresar: 'Ingresar',
+  olvido: '¿Olvidaste tu contraseña?',
+  invitado: '¿Te invitaron? Usá el enlace de invitación que te mandó tu centro.',
+  ir: 'Ir a MedHistoriaClinicaOnline',
+  cargando: 'Cargando...',
+  crear: 'Creá tu cuenta para sumarte',
+  yaTengo: '¿Ya tenés cuenta de este centro? Ingresar',
+  faltan: 'Completá usuario y contraseña.',
+  malas: 'Usuario o contraseña incorrectos.',
+  noEs: 'Esa cuenta no pertenece a este centro.',
+  noComprobar: 'No pudimos comprobar el acceso. Probá de nuevo en un rato.',
+  dirT: '🔗 La dirección de tu centro',
+  dirA: 'Compartila con tu equipo para que entre por acá.',
+  copiar: 'Copiar', copiada: '✓ Dirección copiada.', noCopiada: 'Seleccioná la dirección y copiala.',
+  wa: 'Enviar por WhatsApp',
+  waMsg: 'Este es el ingreso de {centro} en MedHistoriaClinicaOnline: {url}',
+  cambiar: 'Cambiar dirección',
+  cambiarPreg: '¿Cambiar la dirección de tu centro?\n\nLa dirección de ahora deja de funcionar y vas a tener que mandarle la nueva a tu equipo.',
+  cambiada: '✓ Listo. Tu centro tiene una dirección nueva.',
+  cambiarMal: 'No se pudo cambiar la dirección. Probá de nuevo en un rato.',
+  invT: '✉️ Invitar un médico por correo',
+  invA: 'Le llega un correo con el botón «Crear mi cuenta». Vale 48 horas y sirve una sola vez.',
+  invPh: 'Correo del médico', invB: 'Enviar invitación', enviando: 'Enviando...',
+  enviada: '✓ Invitación enviada a {correo}. Vale 48 horas.',
+  reenviar: 'Reenviar',
+  listaT: 'Invitaciones enviadas',
+  pendiente: 'Enviada, todavía sin usar', usada: 'Ya creó su cuenta', vencida: 'Venció',
+  e_correo_invalido: 'Revisá el correo: no parece válido.',
+  e_ya_miembro: 'Ese médico ya está en tu centro.',
+  e_lleno: 'Tu centro no tiene lugar para más médicos.',
+  e_limite: 'Ya mandaste muchas invitaciones hoy. Probá de nuevo mañana.',
+  e_muy_seguido: 'Recién le mandaste una invitación. Esperá un minuto.',
+  e_envio: 'No se pudo enviar el correo. Probá de nuevo en un rato.'
+};
+var _pcDireccion = null, _pcNombre = '', _pcEnCurso = false, _pcEnviando = false, _pcInvitaciones = [];
+function _pcLeerDireccion(){
+  try{ var d = new URLSearchParams(window.location.search).get('centro'); return (d && /^[a-f0-9]{24}$/.test(d)) ? d : null; }
+  catch(e){ console.warn('[catch]', e); return null; }
+}
+function _pcNoIndexar(){
+  var m = document.querySelector('meta[name="robots"]');
+  if(!m){ m = document.createElement('meta'); m.setAttribute('name', 'robots'); document.head.appendChild(m); }
+  m.setAttribute('content', 'noindex, nofollow');
+}
+function _pcCerrarPortada(){ var ov = document.getElementById('pc-overlay'); if(ov) ov.remove(); }
+function _pcCaja(interior){
+  var ov = document.getElementById('pc-overlay');
+  if(!ov){
+    ov = document.createElement('div'); ov.id = 'pc-overlay';
+    ov.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:linear-gradient(160deg,#042b10,#145a32);z-index:99500;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;align-items:flex-start;justify-content:center;padding:32px 14px;box-sizing:border-box;';
+    document.body.appendChild(ov);
+  }
+  ov.innerHTML = '<div id="pc-caja" style="background:#fff;border-radius:16px;max-width:400px;width:100%;margin:auto;padding:28px 26px;box-shadow:0 30px 80px rgba(0,0,0,.3);font-family:\'Outfit\',sans-serif;text-align:center;box-sizing:border-box;">'
+    + '<div id="pc-marca" style="font-weight:700;color:#22a050;font-size:.95rem;margin-bottom:14px;">' + escHtml(_PC_TXT.marca) + '</div>' + interior + '</div>';
+}
+function _pcPintar(){
+  var campo = 'width:100%;padding:12px 14px;margin:6px 0;border:none;border-bottom:1.5px solid #ddd;box-sizing:border-box;font-size:.95rem;display:block;outline:none;background:transparent;';
+  _pcCaja('<h1 id="pc-nombre" style="font-family:\'Cormorant Garamond\',Georgia,serif;font-size:1.8rem;font-weight:700;color:#145a32;margin:0;line-height:1.2;overflow-wrap:anywhere;">' + escHtml(_pcNombre) + '</h1>'
+    + '<p style="color:#5a7362;font-size:.9rem;margin:6px 0 16px;">' + escHtml(_PC_TXT.sub) + '</p>'
+    + '<input id="pc-user" type="email" placeholder="' + escHtml(_PC_TXT.correo) + '" autocapitalize="none" autocomplete="off" style="' + campo + '" onkeydown="if(event.key===\'Enter\'){event.preventDefault();_pcIngresar();}">'
+    + '<div style="position:relative;"><input id="pc-pass" type="password" placeholder="' + escHtml(_PC_TXT.pass) + '" autocomplete="off" style="' + campo + 'padding-right:44px;" onkeydown="if(event.key===\'Enter\'){event.preventDefault();_pcIngresar();}">'
+    + '<button type="button" aria-label="Ver contraseña" onclick="togglePass(\'pc-pass\',this)" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:1.1rem;color:#888;padding:4px;">👁</button></div>'
+    + '<button id="pc-ingresar" type="button" onclick="_pcIngresar()" style="width:100%;padding:13px;margin-top:12px;background:linear-gradient(135deg,#22a050,#145a32);color:#fff;border:none;border-radius:8px;font-size:.95rem;font-weight:700;cursor:pointer;">' + escHtml(_PC_TXT.ingresar) + '</button>'
+    + '<p id="pc-olvido" style="margin:14px 0 0;font-size:.85rem;color:#22a050;cursor:pointer;" onclick="mostrarRecuperarPass()">' + escHtml(_PC_TXT.olvido) + '</p>'
+    + '<p id="pc-invitado" style="margin:18px 0 0;font-size:.82rem;color:#5a7362;background:#f0fdf4;border-radius:8px;padding:10px 12px;line-height:1.5;">' + escHtml(_PC_TXT.invitado) + '</p>'
+    + '<p style="margin:16px 0 0;font-size:.8rem;"><a id="pc-ir" href="' + escHtml(window.location.pathname) + '" style="color:#777;">' + escHtml(_PC_TXT.ir) + '</a></p>');
+}
+function _pcIniciar(){
+  _pcDireccion = _pcLeerDireccion();
+  if(!_pcDireccion) return;
+  _pcNoIndexar();
+  _pcCaja('<p style="color:#5a7362;font-size:.9rem;">' + escHtml(_PC_TXT.cargando) + '</p>');
+  var resuelto = false;
+  // Dirección que no existe, error o sin conexión: queda la portada general, sin decir nada.
+  var general = function(e){ if(resuelto) return; resuelto = true; if(e) console.warn('[portada del centro]', e); _pcDireccion = null; _pcCerrarPortada(); };
+  setTimeout(function(){ general('sin respuesta'); }, 10000);
+  Promise.resolve(sb.rpc('portada_centro_publica', { p_direccion: _pcDireccion })).then(function(r){
+    if(resuelto) return;
+    if(!r || r.error || !r.data){ general(r && r.error); return; }
+    resuelto = true; _pcNombre = String(r.data);
+    if(!usuarioActual) _pcPintar();
+  }, general);
+}
+// Ingreso desde la portada del centro: primero se comprueba que la cuenta sea de ESTE centro; recién entonces sigue el ingreso de siempre (computadora aprobada incluida).
+function _pcIngresar(){
+  if(_pcEnCurso) return;
+  var u = ((document.getElementById('pc-user') || {}).value || '').trim();
+  var p = ((document.getElementById('pc-pass') || {}).value || '');
+  if(!u || !p){ alert(_PC_TXT.faltan); return; }
+  _pcEnCurso = true;
+  var btn = document.getElementById('pc-ingresar'); if(btn) btn.disabled = true;
+  var libre = function(){ _pcEnCurso = false; if(btn) btn.disabled = false; };
+  var salir = function(){ try{ return Promise.resolve(sb.auth.signOut({ scope: 'local' })).catch(function(e){ console.warn('[catch]', e); }); }catch(e){ console.warn('[catch]', e); return Promise.resolve(); } };
+  var noSePudo = function(e){ console.warn('[portada del centro]', e); salir().then(function(){ libre(); alert(_PC_TXT.noComprobar); }); };
+  window._reingresoCancelado = true;
+  Promise.resolve(sb.auth.signInWithPassword({ email: u, password: p })).then(function(r){
+    if(!r || r.error){ libre(); alert(_PC_TXT.malas); return; }
+    return Promise.resolve(sb.rpc('soy_de_este_centro', { p_direccion: _pcDireccion })).then(function(rc){
+      if(!rc || rc.error){ noSePudo(rc && rc.error); return; }
+      if(rc.data !== true){
+        salir().then(function(){ libre(); var el = document.getElementById('pc-pass'); if(el) el.value = ''; alert(_PC_TXT.noEs); });
+        return;
+      }
+      libre();
+      var mu = document.getElementById('ml-user'), mp = document.getElementById('ml-pass');
+      if(mu) mu.value = u;
+      if(mp) mp.value = p;
+      mlIngresar();
+      if(mp) mp.value = '';
+    });
+  }).catch(noSePudo);
+}
+var _pcContinuarOrig = continuarLoginTrasDispositivo;
+continuarLoginTrasDispositivo = function(){ try{ _pcCerrarPortada(); }catch(e){ console.warn('[catch]', e); } return _pcContinuarOrig.apply(this, arguments); };
+// Enlace del correo (portada + código): el formulario de médico invitado de siempre, presentado como parte de la portada del centro.
+var _pcInviPintarOrig = _inviPintar;
+_inviPintar = function(){
+  var r = _pcInviPintarOrig.apply(this, arguments);
+  try{
+    if(!_pcDireccion) return r;
+    var centro = document.getElementById('invi-centro'), titulo = document.getElementById('invi-titulo'), card = document.getElementById('invi-card');
+    if(centro && !document.getElementById('pc-invi-marca')){
+      var m = document.createElement('div'); m.id = 'pc-invi-marca'; m.textContent = _PC_TXT.marca;
+      m.style.cssText = 'font-weight:700;color:#22a050;font-size:.95rem;text-align:center;margin-bottom:10px;';
+      centro.parentNode.insertBefore(m, centro);
+    }
+    if(titulo) titulo.textContent = _PC_TXT.crear;
+    if(card && !document.getElementById('pc-invi-ya')){
+      var a = document.createElement('button'); a.type = 'button'; a.id = 'pc-invi-ya'; a.textContent = _PC_TXT.yaTengo;
+      a.style.cssText = 'display:block;margin:14px auto 0;background:none;border:none;color:#22a050;font-size:.85rem;font-weight:700;cursor:pointer;font-family:inherit;';
+      a.onclick = function(){ _inviCerrar(); };
+      card.appendChild(a);
+    }
+    Promise.resolve(sb.rpc('portada_invitacion_correo', { p_direccion: _pcDireccion, p_codigo: _inviCodigo })).then(function(rc){
+      var el = document.getElementById('invi-email');
+      if(el && !el.value && rc && !rc.error && rc.data) el.value = String(rc.data);
+    }, function(e){ console.warn('[portada del centro]', e); });
+  }catch(e){ console.warn('[catch]', e); }
+  return r;
+};
+// ── Administración (solo la dueña) ──
+function _pcEsDuenia(){ try{ return !!(miCentro && miCentro.id && esDuenioDeCentro()); }catch(e){ return false; } }
+function _pcUrl(direccion){ return window.location.origin + window.location.pathname + '?centro=' + direccion; }
+function _pcAdmHueco(){
+  var h = document.getElementById('pc-adm');
+  if(!h){
+    var cont = document.getElementById('adm-contenido'); if(!cont) return null;
+    h = document.createElement('div'); h.id = 'pc-adm'; h.style.cssText = 'max-width:720px;display:none;';
+    cont.parentNode.insertBefore(h, cont.nextSibling);
+  }
+  return h;
+}
+function _pcBotonSec(id, texto, onclick){
+  return '<button type="button" id="' + id + '" onclick="' + onclick + '" style="padding:8px 16px;background:#fff;color:var(--g3);border:1px solid var(--g8);border-radius:8px;font-size:.8rem;font-weight:700;cursor:pointer;font-family:\'Outfit\',sans-serif;margin-top:8px;">' + escHtml(texto) + '</button>';
+}
+function _pcAdmCargar(){
+  var h = _pcAdmHueco(); if(!h) return;
+  if(!_pcEsDuenia()){ h.style.display = 'none'; h.innerHTML = ''; return; }
+  var centro = miCentro.id;
+  Promise.resolve(sb.rpc('mi_direccion_portada', { p_centro_id: centro })).then(function(r){
+    if(!r || r.error || !r.data || !_pcEsDuenia() || miCentro.id !== centro){ if(r && r.error) console.warn('[portada del centro]', r.error); h.style.display = 'none'; return; }
+    var url = _pcUrl(String(r.data));
+    var escrito = ((document.getElementById('pc-inv-email') || {}).value || '');
+    h.innerHTML = _admTarjeta(escHtml(_PC_TXT.invT),
+        '<div style="font-size:.85rem;color:var(--g3);margin-bottom:8px;">' + escHtml(_PC_TXT.invA) + '</div>'
+        + '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">'
+        + '<input type="email" id="pc-inv-email" placeholder="' + escHtml(_PC_TXT.invPh) + '" autocomplete="off" autocapitalize="none" onkeydown="if(event.key===\'Enter\'){event.preventDefault();_pcInvitar();}" style="flex:1;min-width:200px;padding:9px 14px;border:1.5px solid var(--g8);border-radius:8px;font-size:.85rem;font-family:\'Outfit\',sans-serif;box-sizing:border-box;">'
+        + '<button type="button" id="pc-inv-boton" onclick="_pcInvitar()" style="padding:9px 18px;background:linear-gradient(135deg,var(--g5),var(--g4));color:#fff;border:none;border-radius:8px;font-size:.82rem;font-weight:700;cursor:pointer;font-family:\'Outfit\',sans-serif;">' + escHtml(_PC_TXT.invB) + '</button></div>'
+        + '<div id="pc-inv-msg" role="status" style="font-size:.83rem;margin-top:8px;"></div>'
+        + '<div id="pc-inv-lista"></div>')
+      + _admTarjeta(escHtml(_PC_TXT.dirT),
+        '<div style="font-size:.85rem;color:var(--g3);margin-bottom:8px;">' + escHtml(_PC_TXT.dirA) + '</div>'
+        + '<input type="text" id="pc-dir-url" readonly value="' + escHtml(url) + '" onclick="this.select()" style="width:100%;padding:9px 12px;border:1.5px solid var(--g9);border-radius:8px;font-size:.8rem;color:var(--g3);background:#f8fbf9;box-sizing:border-box;">'
+        + '<div style="display:flex;gap:8px;flex-wrap:wrap;">' + _pcBotonSec('pc-dir-copiar', _PC_TXT.copiar, '_pcCopiar()') + _pcBotonSec('pc-dir-wa', _PC_TXT.wa, '_pcWhatsApp()') + _pcBotonSec('pc-dir-cambiar', _PC_TXT.cambiar, '_pcCambiar()') + '</div>'
+        + '<div id="pc-dir-msg" role="status" style="font-size:.83rem;margin-top:8px;color:var(--g3);"></div>');
+    h.style.display = 'block';
+    var el = document.getElementById('pc-inv-email'); if(el && escrito) el.value = escrito;
+    _pcCargarLista();
+  }, function(e){ console.warn('[portada del centro]', e); h.style.display = 'none'; });
+}
+function _pcDirMsg(t){ var m = document.getElementById('pc-dir-msg'); if(m) m.textContent = t; }
+function _pcCopiar(){
+  var el = document.getElementById('pc-dir-url'); if(!el) return;
+  var mal = function(){ el.select(); _pcDirMsg(_PC_TXT.noCopiada); };
+  try{ navigator.clipboard.writeText(el.value).then(function(){ _pcDirMsg(_PC_TXT.copiada); }, mal); }catch(e){ mal(); }
+}
+function _pcWhatsApp(){
+  var el = document.getElementById('pc-dir-url'); if(!el || !_pcEsDuenia()) return;
+  var msg = _PC_TXT.waMsg.split('{centro}').join(miCentro.nombre || '').split('{url}').join(el.value);
+  _wappBypassAddon = true;
+  window.open('https://api.whatsapp.com/send?text=' + encodeURIComponent(msg), '_blank');
+}
+function _pcCambiar(){
+  if(!_pcEsDuenia()) return;
+  _mhConfirmar(_PC_TXT.cambiarPreg, function(si){
+    if(!si) return;
+    var mal = function(e){ console.warn('[portada del centro]', e); alert(_PC_TXT.cambiarMal); };
+    Promise.resolve(sb.rpc('cambiar_direccion_portada', { p_centro_id: miCentro.id })).then(function(r){
+      if(!r || r.error || !r.data){ mal(r && r.error); return; }
+      var el = document.getElementById('pc-dir-url'); if(el) el.value = _pcUrl(String(r.data));
+      _pcDirMsg(_PC_TXT.cambiada);
+    }, mal);
+  });
+}
+function _pcInvMsg(texto, bien){
+  var m = document.getElementById('pc-inv-msg'); if(!m) return;
+  m.textContent = texto; m.style.color = bien ? 'var(--g3)' : '#dc2626';
+}
+function _pcInvitar(correo){
+  if(_pcEnviando || !_pcEsDuenia()) return;
+  var el = document.getElementById('pc-inv-email');
+  var email = String(correo || (el && el.value) || '').trim().toLowerCase();
+  if(!/^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]+$/.test(email)){ _pcInvMsg(_PC_TXT.e_correo_invalido, false); return; }
+  _pcEnviando = true;
+  var btn = document.getElementById('pc-inv-boton'); if(btn){ btn.disabled = true; btn.textContent = _PC_TXT.enviando; }
+  _pcInvMsg('', true);
+  var fin = function(){ _pcEnviando = false; var b = document.getElementById('pc-inv-boton'); if(b){ b.disabled = false; b.textContent = _PC_TXT.invB; } };
+  var mal = function(e){ console.warn('[invitar por correo]', e); fin(); _pcInvMsg(_PC_TXT.e_envio, false); };
+  Promise.resolve(sb.functions.invoke('invitar-medico-correo', { body: { centro_id: miCentro.id, email: email } })).then(function(r){
+    if(!r || r.error || !r.data){ mal(r && r.error); return; }
+    if(!r.data.ok){ fin(); _pcInvMsg(_PC_TXT['e_' + r.data.codigo] || _PC_TXT.e_envio, false); return; }
+    fin();
+    if(el && !correo) el.value = '';
+    _pcInvMsg(_PC_TXT.enviada.split('{correo}').join(email), true);
+    _pcCargarLista();
+  }, mal);
+}
+function _pcReenviar(i){ var x = _pcInvitaciones[i]; if(x) _pcInvitar(x.email); }
+function _pcCargarLista(){
+  if(!_pcEsDuenia()) return;
+  Promise.resolve(sb.rpc('listar_invitaciones_correo', { p_centro_id: miCentro.id })).then(function(r){
+    var cont = document.getElementById('pc-inv-lista'); if(!cont) return;
+    if(!r || r.error || !r.data){ if(r && r.error) console.warn('[invitar por correo]', r.error); return; }
+    _pcInvitaciones = r.data;
+    if(!r.data.length){ cont.innerHTML = ''; return; }
+    cont.innerHTML = '<div style="font-size:.72rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin:14px 0 4px;">' + escHtml(_PC_TXT.listaT) + '</div>'
+      + r.data.map(function(x, i){
+        return '<div class="pc-inv-fila" style="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;border-top:1px solid var(--g9);padding:7px 0;">'
+          + '<div style="font-size:.83rem;color:var(--g3);overflow-wrap:anywhere;">' + escHtml(x.email) + '<div style="font-size:.75rem;color:var(--muted);">' + escHtml(_PC_TXT[x.estado] || x.estado) + '</div></div>'
+          + (x.estado === 'usada' ? '' : '<button type="button" class="pc-reenviar" onclick="_pcReenviar(' + i + ')" style="padding:6px 12px;background:#fff;color:var(--g3);border:1px solid var(--g8);border-radius:8px;font-size:.76rem;font-weight:700;cursor:pointer;">' + escHtml(_PC_TXT.reenviar) + '</button>')
+          + '</div>';
+      }).join('');
+  }, function(e){ console.warn('[invitar por correo]', e); });
+}
+var _showPanelPcOrig = showPanel;
+showPanel = function(id){
+  var r = _showPanelPcOrig.apply(this, arguments);
+  try{ if(id === 'administracion') _pcAdmCargar(); }catch(e){ console.warn('[catch]', e); }
+  return r;
+};
+_pcIniciar();
+
 // ══ REGISTRO DE PRUEBA GRATIS SIN CUENTAS A MEDIAS (08/12/2026, orden escrita de la Dra., CLAUDE.md 10.605) ══
 // La página espera al servidor antes de dar la cuenta por creada. TEXTOS APROBADOS por la Dra. en su orden.
 var _REG_TXT = {
