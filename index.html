@@ -23416,6 +23416,79 @@ _admInvitarDesdeVentana = function(){
   }catch(x){ console.warn('[catch]', x); }
   return r;
 };
+// ══ «VOLVER AL CENTRO» (12/12/2026, orden escrita de la Dra., CLAUDE.md 10.647) ══
+// El enlace del correo trae &volver=1: el médico que ya estuvo en ese centro entra con su correo y su contraseña de siempre en la portada del centro,
+// y el servidor (SQL 57a, volver_al_centro) lo vuelve a sumar. No crea cuentas. Quien decide es siempre el servidor.
+// Textos: solo los que ya estaban aprobados (portada del centro, carteles de la invitación y «Listo. Volviste a {centro}.»).
+function _vcCodigo(){
+  try{
+    var q = new URLSearchParams(window.location.search);
+    return (q.get('volver') === '1' && _pcLeerDireccion()) ? String(q.get('codigo') || '').trim().toUpperCase() : '';
+  }catch(e){ console.warn('[catch]', e); return ''; }
+}
+var _vcHecho = false;
+var _vcAbrirOrig = _inviAbrir;
+_inviAbrir = function(codigo){
+  if(_vcCodigo()) return;   // el que vuelve no ve «Creá tu cuenta»
+  return _vcAbrirOrig.apply(this, arguments);
+};
+var _vcPintarOrig = _pcPintar;
+_pcPintar = function(){
+  var r = _vcPintarOrig.apply(this, arguments);
+  try{
+    var codigo = _vcCodigo();
+    if(codigo){
+      Promise.resolve(sb.rpc('portada_invitacion_correo', { p_direccion: _pcDireccion, p_codigo: codigo })).then(function(rc){
+        var el = document.getElementById('pc-user');
+        if(el && !el.value && rc && !rc.error && rc.data) el.value = String(rc.data);
+      }, function(e){ console.warn('[volver al centro]', e); });
+    }
+  }catch(e){ console.warn('[catch]', e); }
+  return r;
+};
+function _vcAvisarAlEntrar(centro){
+  var vueltas = 0;
+  var t = setInterval(function(){
+    vueltas++;
+    if(document.body.classList.contains('in-app') && usuarioActual){ clearInterval(t); setTimeout(function(){ _ciAvisoVolvio(centro); }, 900); }
+    else if(vueltas > 60) clearInterval(t);
+  }, 500);
+}
+var _vcIngresarOrig = _pcIngresar;
+_pcIngresar = function(){
+  var codigo = _vcCodigo();
+  if(!codigo || _vcHecho) return _vcIngresarOrig.apply(this, arguments);
+  if(_pcEnCurso) return;
+  var u = ((document.getElementById('pc-user') || {}).value || '').trim();
+  var p = ((document.getElementById('pc-pass') || {}).value || '');
+  if(!u || !p){ alert(_PC_TXT.faltan); return; }
+  _pcEnCurso = true;
+  var btn = document.getElementById('pc-ingresar'); if(btn) btn.disabled = true;
+  var libre = function(){ _pcEnCurso = false; var b = document.getElementById('pc-ingresar'); if(b) b.disabled = false; };
+  var salir = function(){ try{ return Promise.resolve(sb.auth.signOut({ scope: 'local' })).catch(function(e){ console.warn('[catch]', e); }); }catch(e){ console.warn('[catch]', e); return Promise.resolve(); } };
+  var noSePudo = function(e){ console.warn('[volver al centro]', e); salir().then(function(){ libre(); alert(_PC_TXT.noComprobar); }); };
+  var seguir = function(){ libre(); _vcIngresarOrig(); };   // el ingreso de siempre (cuenta del centro y computadora aprobada)
+  window._reingresoCancelado = true;
+  Promise.resolve(sb.auth.signInWithPassword({ email: u, password: p })).then(function(r){
+    if(!r || r.error){ libre(); alert(_PC_TXT.malas); return; }
+    return Promise.resolve(sb.rpc('volver_al_centro', { p_codigo: codigo })).then(function(rv){
+      var x = rv && !rv.error && rv.data && rv.data[0];
+      if(!x){ noSePudo(rv && rv.error); return; }
+      var centro = x.centro_nombre || _pcNombre;
+      if(x.estado === 'ok'){ _vcHecho = true; _vcAvisarAlEntrar(centro); seguir(); return; }
+      // Si ya es del centro (por ejemplo, tocó el enlace dos veces) entra como siempre.
+      return Promise.resolve(sb.rpc('soy_de_este_centro', { p_direccion: _pcDireccion })).then(function(rc){
+        if(rc && rc.data === true){ _vcHecho = true; seguir(); return; }
+        salir().then(function(){
+          libre();
+          var el = document.getElementById('pc-pass'); if(el) el.value = '';
+          var clave = _inviClave(x.estado === 'muchos_intentos' ? 'limite' : x.estado, 'consulta');
+          _inviCartel(clave, { centro: centro }, true);
+        });
+      });
+    });
+  }).catch(noSePudo);
+};
 // ══ PORTADA DEL CENTRO EN LOS EQUIPOS APROBADOS (10/12/2026, orden escrita de la Dra., opción B, CLAUDE.md 10.640) ══
 // Solo AGREGA. Al abrir la dirección de siempre (sin nada detrás), un equipo que ya tiene guardado su código le pregunta al servidor (SQL 56a) si algún
 // centro lo tiene aprobado; si es así, muestra la portada de ese centro. Equipo no aprobado o bloqueado, celular, sin el SQL o sin conexión: portada
