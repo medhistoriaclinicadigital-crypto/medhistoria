@@ -1489,7 +1489,7 @@ function mhcdRechazarCookies(){
         </div>
       </summary>
       <div style="margin-top:18px;">
-        <div class="ctr-notice">⏳ <span><strong>El Paso 1 todavía no está activo.</strong> Podés leer toda la guía para saber cómo funciona; si hoy tocás <span class="ctr-ui">Inscribir mi Centro Médico</span> te aparece este aviso: <span class="ctr-mono">"🏥 La inscripción de Centros Médicos no está habilitada en este momento."</span></span></div>
+        <div class="ctr-notice" id="ctr-aviso-cerrado">⏳ <span><strong>El Paso 1 todavía no está activo.</strong> Podés leer toda la guía para saber cómo funciona; si hoy tocás <span class="ctr-ui">Inscribir mi Centro Médico</span> te aparece este aviso: <span class="ctr-mono">"🏥 La inscripción de Centros Médicos no está habilitada en este momento."</span></span></div>
 
         <div style="font-size:.82rem;color:#145a32;text-align:center;background:#fff;border:1.5px solid var(--g8);border-radius:10px;padding:10px 14px;margin:0 0 14px;">✓ IA compartida &nbsp;·&nbsp; ✓ Todo lo de Premium por médico &nbsp;·&nbsp; ✓ Secretarias ilimitadas — <strong>en los 3 planes de Centro Médico</strong></div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:0 0 20px;">
@@ -1516,28 +1516,17 @@ function mhcdRechazarCookies(){
           <div class="ctr-rail"><div class="ctr-num">1</div><div class="ctr-line"></div></div>
           <div>
             <div class="ctr-head"><h4>Crear tu Centro Médico</h4><span class="ctr-tag owner">Vos</span></div>
-            <p>Se hace una sola vez, con el botón <span class="ctr-ui">Inscribir mi Centro Médico</span> de abajo — un mismo formulario cubre el registro, el centro y el plan.</p>
+            <p>Se hace una sola vez. Un mismo formulario cubre tu registro, el centro y el plan.</p>
             <ol>
-              <li>Completá el <span class="ctr-ui">Nombre del Centro Médico</span> y elegí el <span class="ctr-ui">Plan del centro</span> (Centro Chico, Centro Mediano o Centro Grande) — el que cubre a todo el equipo.</li>
-              <li>¿Vos también vas a atender pacientes ahí? Dejá tildado <span class="ctr-ui">¿Sos médico y también vas a atender pacientes en este centro?</span> y completá tu matrícula y especialidad. Si el centro lo administra alguien que no es médico, destildalo.</li>
-              <li>Completá tus datos personales (nombre, apellido, email, DNI/CUIT, WhatsApp, dirección) y elegí tu contraseña.</li>
-              <li>Aceptá los Términos y Condiciones y tocá <span class="ctr-ui">✦ Crear mi Centro Médico</span>.</li>
+              <li>En la página general, tocá <span class="ctr-ui">Inscribir mi Centro Médico</span>. Se abre un formulario.</li>
+              <li>En <span class="ctr-ui">Tu Centro Médico</span>, escribí el nombre del centro y elegí el <span class="ctr-ui">Plan del centro</span> (Centro Chico, Mediano o Grande). Completá la razón social, el país, el CUIT y el domicilio fiscal.</li>
+              <li>¿Vas a atender pacientes en el centro? Dejá tildada la casilla <span class="ctr-ui">¿Sos médico y también vas a atender pacientes en este centro?</span> y completá tu matrícula y tu especialidad. Si solo administrás el centro y no sos médico, destildala.</li>
+              <li>Completá tus datos personales: nombre, email, DNI, WhatsApp, provincia y ciudad.</li>
+              <li>Elegí tu contraseña (mínimo 8 caracteres) y repetila. Ese email y esa contraseña son los que vas a usar siempre.</li>
+              <li>Marcá que aceptás los Términos y Condiciones y tocá <span class="ctr-ui">✦ Crear mi Centro Médico</span>.</li>
             </ol>
-            <p>Tu cuenta y tu centro quedan creados al instante — sin trámites por mail — y entrás directo a tu panel, ya como dueño/a del centro.</p>
-            <div class="ctr-tip">💡 <span>Los pacientes son ilimitados en cualquier plan de Centro Médico. Se activa apenas confirmes la transferencia. Apenas termina el registro se abre solo el panel con los datos para transferir.</span></div>
-            <ol>
-              <li>Hacé la transferencia con los datos que te muestra ese panel.</li>
-              <li>Volvé y tocá <span class="ctr-ui">Ya hice la transferencia</span>.</li>
-            </ol>
-            <div class="ctr-callout">
-              <div class="ctr-callout-label">Confirmación en pantalla</div>
-              <span class="ctr-mono" style="font-size:.85rem;">"✅ ¡Gracias! Anotamos que hiciste la transferencia. En cuanto la veamos en la cuenta, tu centro queda con el plan completo activado."</span>
-            </div>
-            <p>Nuestro equipo confirma el ingreso y activa tu plan completo — no tenés que hacer nada más de tu lado. Si más adelante necesitás volver a ver esos datos, o cambiar de plan, los botones <span class="ctr-ui">💳 Ver datos para transferir</span> y <span class="ctr-ui">⬆️ Cambiar plan</span> están siempre en <span class="ctr-ui">Mi Centro Médico</span>.</p>
-            <div class="ctr-aside">
-              <div class="ctr-aside-title">¿Ya tenés una cuenta individual en MedHistoriaClinicaOnline?</div>
-              <p style="margin:0;">No hace falta que te registres de nuevo. Entrá con tu cuenta → <span class="ctr-ui">Mi Centro Médico</span> → completá el mismo formulario (nombre, plan, CUIT, dirección) → <span class="ctr-ui">Crear Centro Médico</span>. La transferencia y la confirmación funcionan exactamente igual.</p>
-            </div>
+            <p>Tu centro queda creado al instante. Aparece la portada de tu centro con el cartel <span class="ctr-ui">Tu centro quedó creado</span>. Escribí tu correo y tu contraseña y tocá <span class="ctr-ui">Ingresar</span>.</p>
+            <div class="ctr-warn">⚠️ <span>El centro se crea con una cuenta nueva, con un correo que no uses en ninguna otra cuenta de MedHistoriaClinicaOnline. Si ya tenés una cuenta individual, no la uses para esto.</span></div>
           </div>
         </div>
 
@@ -1545,29 +1534,20 @@ function mhcdRechazarCookies(){
         <div class="ctr-step">
           <div class="ctr-rail"><div class="ctr-num">2</div><div class="ctr-line"></div></div>
           <div>
-            <div class="ctr-head"><h4>Invitar a un médico</h4><span class="ctr-tag owner">Vos</span></div>
-            <p>Desde el menú entrás a <span class="ctr-ui">Mi Centro Médico</span>. Cada persona que sumás recibe su propio código de invitación — nunca se reutiliza uno para dos médicos distintos.</p>
+            <div class="ctr-head"><h4>Pagar el plan</h4><span class="ctr-tag owner">Vos</span></div>
+            <p>Podés pagar ahora o más tarde. Mientras tanto podés armar tu centro, con el límite del plan de prueba.</p>
             <ol>
-              <li>Tocá <span class="ctr-ui">Generar código de invitación</span>.</li>
-              <li>Te aparece un código con este formato: <span class="ctr-code">CENTRO-7K2PQD</span> (el tuyo va a ser distinto, se genera al azar).</li>
-              <li>Escribí el WhatsApp del médico en el campo que aparece debajo del código, y tocá <span class="ctr-ui">📲 Enviar por WhatsApp</span>.</li>
-              <li>Se abre WhatsApp con el mensaje ya redactado — solo falta tocar enviar.</li>
+              <li>Al entrar por primera vez, se abre solo el cartel <span class="ctr-ui">Centro creado — falta el pago</span>, con los datos para hacer la transferencia.</li>
+              <li>Hacé la transferencia desde tu banco.</li>
+              <li>Volvé y tocá <span class="ctr-ui">Ya hice la transferencia</span>. Si todavía no la hiciste, tocá <span class="ctr-ui">Después</span>.</li>
+              <li>Cuando veamos tu transferencia, tu plan queda activo. No tenés que hacer nada más.</li>
             </ol>
-            <div class="ctr-wa">
-              <div class="ctr-wa-cap">💬 Mensaje que le llega, tal cual</div>
-              <div class="ctr-wa-bubble">👋 ¡Hola! Te invitamos a sumarte a *Tu Centro Médico* en MedHistoriaClinicaOnline.
-
-Tocá este link para crear tu cuenta gratis — te va a aparecer el formulario de registro con tu código de invitación ya cargado:
-
-<span class="ctr-link">https://medhistoriaclinicaonline.com/?codigo=CENTRO-7K2PQD</span>
-
-Solo tenés que completar tus datos y confirmar. Vas a quedar sumado automáticamente al centro, con tu propio usuario y contraseña.</div>
+            <div class="ctr-callout">
+              <div class="ctr-callout-label">Confirmación en pantalla</div>
+              <span class="ctr-mono" style="font-size:.85rem;">"✅ ¡Gracias! Anotamos que hiciste la transferencia. En cuanto la veamos en la cuenta, tu centro queda con el plan completo activado."</span>
             </div>
-            <div class="ctr-tip">💡 <span><strong>Un código, un médico.</strong> Si sumás a tres personas, generás tres códigos — no hace falta que sea el mismo día ni el mismo turno.</span></div>
-            <div class="ctr-aside">
-              <div class="ctr-aside-title">¿El médico ya tiene cuenta creada?</div>
-              <p style="margin-bottom:0;">Si el médico ya tiene una cuenta propia, no puede sumarse al centro con ella. Tiene que crear una cuenta nueva del centro, con otro correo, desde tu link.</p>
-            </div>
+            <div class="ctr-tip">💡 <span>Los pacientes son ilimitados en cualquier plan de Centro Médico. Se activa apenas confirmemos la transferencia.</span></div>
+            <p>Para volver a ver los datos de la transferencia: <span class="ctr-ui">Inicio del centro</span> → <span class="ctr-ui">Administración</span> → <span class="ctr-ui">Plan del centro</span> → <span class="ctr-ui">Ver datos de transferencia</span>. Cuando el pago ya está confirmado, en esa misma tarjeta aparece <span class="ctr-ui">Mejorar plan</span> para cambiar de plan.</p>
           </div>
         </div>
 
@@ -1575,15 +1555,20 @@ Solo tenés que completar tus datos y confirmar. Vas a quedar sumado automática
         <div class="ctr-step">
           <div class="ctr-rail"><div class="ctr-num">3</div><div class="ctr-line"></div></div>
           <div>
-            <div class="ctr-head"><h4>Lo que ve el médico invitado</h4><span class="ctr-tag guest">El invitado</span></div>
-            <p>Esto pasa del otro lado, en su celular o computadora — no requiere nada tuyo, pero conviene saber qué está viviendo.</p>
-            <ul>
-              <li>Al tocar el link se le abre directo el formulario de registro, con el código ya cargado.</li>
-              <li>Completa nombre, sexo, matrícula (M.N. y/o M.P.), especialidad y email, y elige su propia contraseña.</li>
-              <li><strong>No elige plan ni carga ningún dato de pago</strong> — el plan del centro ya cubre a todo el equipo, para él es gratis.</li>
-              <li>Al confirmar, su cuenta queda creada y sumada al centro en el mismo momento, y entra directo a su propio panel.</li>
-            </ul>
-            <div class="ctr-tip">💡 <span>La <strong>próxima vez</strong> que necesite entrar a ver historias clínicas, tiene que ser desde un equipo del centro aprobado por el dueño (Paso 4).</span></div>
+            <div class="ctr-head"><h4>Aprobar las computadoras del centro</h4><span class="ctr-tag owner">Vos</span></div>
+            <p>Por seguridad de los datos de tus pacientes, los médicos solo pueden entrar desde las computadoras y tablets que vos aprobás, una por una. Los celulares no se usan.</p>
+            <ol>
+              <li>Entrá con tu correo y tu contraseña <strong>desde la computadora o tablet que querés sumar</strong>.</li>
+              <li>Andá a <span class="ctr-ui">Inicio del centro</span> → <span class="ctr-ui">Administración</span>.</li>
+              <li>En la tarjeta <span class="ctr-ui">Este equipo</span>, tocá <span class="ctr-ui">Aprobar este equipo</span>.</li>
+              <li>Confirmá tocando <span class="ctr-ui">Aprobar</span>. Aparece «Este equipo quedó aprobado».</li>
+            </ol>
+            <div class="ctr-tip">💡 <span>Desde que aprobás una computadora, <strong>la portada de tu centro aparece sola ahí</strong>, y los médicos entran con su correo y su contraseña.</span></div>
+            <div class="ctr-warn">⚠️ <span>Si un médico entra desde una computadora que no aprobaste, ve <span class="ctr-mono">"🔒 Acceso no disponible desde este dispositivo."</span> Aprobala como en los pasos de arriba.</span></div>
+            <div class="ctr-aside">
+              <div class="ctr-aside-title">Bloquear una computadora</div>
+              <p style="margin:0;">Desde <span class="ctr-ui">Administración</span> → <span class="ctr-ui">Computadoras del centro</span> podés bloquear una computadora en cualquier momento. Queda <strong>✕ Bloqueada</strong> hasta que la vuelvas a aprobar.</p>
+            </div>
           </div>
         </div>
 
@@ -1591,25 +1576,45 @@ Solo tenés que completar tus datos y confirmar. Vas a quedar sumado automática
         <div class="ctr-step">
           <div class="ctr-rail"><div class="ctr-num">4</div><div class="ctr-line"></div></div>
           <div>
-            <div class="ctr-head"><h4>Aprobar los equipos del centro</h4><span class="ctr-tag owner">Vos</span></div>
-            <p>Por seguridad de los datos de tus pacientes, el centro solo se usa desde las computadoras y tablets que vos aprobás, una por una. Los celulares no se usan. Vos podés entrar desde cualquier equipo, pero para ver las historias clínicas ese equipo tiene que estar aprobado.</p>
+            <div class="ctr-head"><h4>Invitar a un médico</h4><span class="ctr-tag owner">Vos</span></div>
             <ol>
-              <li>Entrá con tu cuenta desde la computadora o tablet que querés sumar.</li>
-              <li>Andá a <span class="ctr-ui">Administración</span> → <span class="ctr-ui">Este equipo</span>.</li>
-              <li>Tocá <span class="ctr-ui">Aprobar este equipo</span> y confirmá. Desde ese momento los médicos del centro pueden entrar desde ahí.</li>
+              <li>Andá a <span class="ctr-ui">Inicio del centro</span> → <span class="ctr-ui">Administración</span>.</li>
+              <li>En la tarjeta <span class="ctr-ui">Invitar un médico por correo</span>, escribí el correo del médico y tocá <span class="ctr-ui">Enviar invitación</span>.</li>
+              <li>Aparece «Invitación enviada». El médico recibe un correo con el botón <span class="ctr-ui">Crear mi cuenta</span>. La invitación <strong>vale 48 horas y sirve una sola vez</strong>.</li>
+              <li>Abajo ves la lista de <strong>invitaciones enviadas</strong>, con su estado: sin usar, ya creó su cuenta o venció.</li>
+              <li>Si venció o el médico no la encuentra, tocá <span class="ctr-ui">Reenviar</span>.</li>
             </ol>
-            <div class="ctr-tip">💡 <span>Convine hacerlo <strong>apenas te avisen que se registraron</strong>, para que no queden afuera la próxima vez que abran la app.</span></div>
-            <div class="ctr-warn">⚠️ <span>Si un médico entra desde un equipo que no aprobaste, ve <span class="ctr-mono">"🔒 Acceso no disponible desde este dispositivo."</span> Para que pueda entrar, aprobá ese equipo como en el paso anterior.</span></div>
             <div class="ctr-aside">
-              <div class="ctr-aside-title">Revocar acceso</div>
-              <p style="margin:0;">Desde <span class="ctr-ui">Administración</span> → <span class="ctr-ui">Computadoras del centro</span> podés bloquear un equipo en cualquier momento; queda <strong>✕ Bloqueado</strong> hasta que lo vuelvas a aprobar.</p>
+              <div class="ctr-aside-title">¿El médico ya tiene cuenta creada?</div>
+              <p style="margin:0;">Si el médico ya tiene una cuenta propia en MedHistoriaClinicaOnline, no puede usarla para el centro. Mandale la invitación a <strong>otro correo</strong>.</p>
+            </div>
+            <div class="ctr-aside">
+              <div class="ctr-aside-title">La dirección de tu centro</div>
+              <p style="margin:0;">En la tarjeta <span class="ctr-ui">La dirección de tu centro</span> podés <strong>copiarla</strong> o <strong>enviarla por WhatsApp</strong> a tu equipo. Es para que entren por ahí cada día; no reemplaza la invitación por correo.</p>
             </div>
           </div>
         </div>
 
         <!-- PASO 5 -->
         <div class="ctr-step">
-          <div class="ctr-rail"><div class="ctr-num">5</div></div>
+          <div class="ctr-rail"><div class="ctr-num">5</div><div class="ctr-line"></div></div>
+          <div>
+            <div class="ctr-head"><h4>Lo que hace el médico invitado</h4><span class="ctr-tag guest">El invitado</span></div>
+            <p>Esto pasa del otro lado. No tenés que hacer nada, pero conviene saber qué está viviendo.</p>
+            <ol>
+              <li>Abre el correo y toca <span class="ctr-ui">Crear mi cuenta</span>.</li>
+              <li>Se abre el formulario con su correo ya cargado. Completa su nombre, DNI, matrícula, especialidad, WhatsApp y dirección, y elige su contraseña.</li>
+              <li>Acepta los términos y toca <span class="ctr-ui">Crear mi cuenta</span>. <strong>No paga nada</strong>: el plan del centro lo cubre.</li>
+              <li>Si lo hace desde una computadora aprobada, entra directo al centro. Si no, la app le avisa que tiene que usar una computadora o tablet aprobada por el centro.</li>
+            </ol>
+            <div class="ctr-tip">💡 <span><strong>Cada día después:</strong> en una computadora aprobada, la portada del centro aparece sola. Escribe su correo y su contraseña y toca <span class="ctr-ui">Ingresar</span>. Si se olvidó la contraseña, toca <span class="ctr-ui">¿Olvidaste tu contraseña?</span>.</span></div>
+          </div>
+        </div>
+
+        <!-- PASO 6 -->
+        <!-- PASO 5 -->
+        <div class="ctr-step">
+          <div class="ctr-rail"><div class="ctr-num">6</div></div>
           <div>
             <div class="ctr-head"><h4>Pacientes compartidos</h4><span class="ctr-tag all">Todo el equipo</span></div>
             <p>Una vez aprobado el equipo, el panel de <span class="ctr-ui">Pacientes</span> tiene dos pestañas: <span class="ctr-ui">Mis pacientes</span> y <span class="ctr-ui">🏥 Pacientes del centro</span>. No hay que "compartir" nada a mano.</p>
@@ -1628,8 +1633,8 @@ Solo tenés que completar tus datos y confirmar. Vas a quedar sumado automática
           <div class="ctr-trouble-wrap">
             <table class="ctr-trouble">
               <tr><th style="width:34%;">Situación</th><th>Qué significa y qué hacer</th></tr>
-              <tr><td>Un médico ve <span class="ctr-mono" style="font-size:.8em;">"Acceso no disponible desde este dispositivo"</span></td><td>Ese equipo no está aprobado. Entrá con tu cuenta desde ese equipo y tocá <span class="ctr-ui">Aprobar este equipo</span> (Paso 4).</td></tr>
-              <tr><td>El código de invitación "no es válido o ya fue usado"</td><td>Cada código sirve una sola vez y vence a las 48&nbsp;hs. Generá uno nuevo desde <span class="ctr-ui">Mi Centro Médico</span>.</td></tr>
+              <tr><td>Un médico ve <span class="ctr-mono" style="font-size:.8em;">"Acceso no disponible desde este dispositivo"</span></td><td>Ese equipo no está aprobado. Entrá con tu cuenta desde ese equipo y tocá <span class="ctr-ui">Aprobar este equipo</span> (Paso 3).</td></tr>
+              <tr><td>El enlace de invitación venció o ya se usó</td><td>Cada invitación sirve una sola vez y vence a las 48&nbsp;hs. Reenviá la invitación desde <span class="ctr-ui">Inicio del centro</span> → <span class="ctr-ui">Administración</span>.</td></tr>
               <tr><td>Un médico no ve el botón para invitar ni "Computadoras del centro"</td><td>Esas acciones son solo para quien creó el centro. El resto del equipo solo ve y carga pacientes.</td></tr>
               <tr><td>No encuentra al paciente que cargó un colega</td><td>Revisá que esté parado en la pestaña <span class="ctr-ui">🏥 Pacientes del centro</span>, no en <span class="ctr-ui">Mis pacientes</span>.</td></tr>
             </table>
@@ -23364,6 +23369,53 @@ showPanel = function(id){
   return r;
 };
 _pcIniciar();
+// ══ «INVITAR MÉDICOS» SOLO POR CORREO (12/12/2026, orden escrita de la Dra., CLAUDE.md 10.646) ══
+// Solo AGREGA. En la ventana «Invitar médicos» se ve directamente el campo del correo y se OCULTAN (sin borrar nada) «Invitar por WhatsApp»,
+// «Generar código de invitación», el campo del WhatsApp del médico, «Enviar por WhatsApp» y su mensaje. El código sigue funcionando por detrás (lo usa el correo).
+// Si el servidor todavía no tiene la invitación por correo (no hay tarjeta «Invitar un médico por correo» en Administración), la ventana queda como estaba.
+// No toca «La dirección de tu centro» ni los WhatsApp de pacientes. Textos: los mismos ya aprobados de la invitación por correo.
+function _imcMsg(texto, bien){
+  var m = document.getElementById('imc-msg'); if(!m) return;
+  m.textContent = texto; m.style.color = bien ? 'var(--g3)' : '#dc2626';
+}
+function _imcEnviar(){
+  if(_pcEnviando || !_pcEsDuenia()) return;
+  var el = document.getElementById('imc-email');
+  var email = String((el && el.value) || '').trim().toLowerCase();
+  if(!/^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]+$/.test(email)){ _imcMsg(_PC_TXT.e_correo_invalido, false); return; }
+  _pcEnviando = true;
+  var btn = document.getElementById('imc-boton'); if(btn){ btn.disabled = true; btn.textContent = _PC_TXT.enviando; }
+  _imcMsg('', true);
+  var fin = function(){ _pcEnviando = false; var b = document.getElementById('imc-boton'); if(b){ b.disabled = false; b.textContent = _PC_TXT.invB; } };
+  var mal = function(e){ console.warn('[invitar por correo]', e); fin(); _imcMsg(_PC_TXT.e_envio, false); };
+  Promise.resolve(sb.functions.invoke('invitar-medico-correo', { body: { centro_id: miCentro.id, email: email } })).then(function(r){
+    if(!r || r.error || !r.data){ mal(r && r.error); return; }
+    if(!r.data.ok){ fin(); _imcMsg(_PC_TXT['e_' + r.data.codigo] || _PC_TXT.e_envio, false); return; }
+    fin();
+    if(el) el.value = '';
+    _imcMsg(_PC_TXT.enviada.split('{correo}').join(email), true);
+    try{ _pcCargarLista(); }catch(x){ console.warn('[catch]', x); }
+  }, mal);
+}
+var _imcInvitarOrig = _admInvitarDesdeVentana;
+_admInvitarDesdeVentana = function(){
+  var r = _imcInvitarOrig.apply(this, arguments);
+  try{
+    if(!document.getElementById('pc-inv-boton')) return r;   // el servidor todavía no tiene la invitación por correo: queda como estaba
+    var bloque = document.getElementById('centro-invitar-bloque'); if(bloque) bloque.style.display = 'none';
+    var slot = document.getElementById('adm-invitar-slot');
+    if(slot && !document.getElementById('imc-correo')){
+      var d = document.createElement('div'); d.id = 'imc-correo';
+      d.innerHTML = '<div style="font-size:.85rem;color:var(--g3);margin-bottom:8px;">' + escHtml(_PC_TXT.invA) + '</div>'
+        + '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">'
+        + '<input type="email" id="imc-email" placeholder="' + escHtml(_PC_TXT.invPh) + '" autocomplete="off" autocapitalize="none" onkeydown="if(event.key===\'Enter\'){event.preventDefault();_imcEnviar();}" style="flex:1;min-width:200px;padding:9px 14px;border:1.5px solid var(--g8);border-radius:8px;font-size:.85rem;font-family:\'Outfit\',sans-serif;box-sizing:border-box;">'
+        + '<button type="button" id="imc-boton" onclick="_imcEnviar()" style="padding:9px 18px;background:linear-gradient(135deg,var(--g5),var(--g4));color:#fff;border:none;border-radius:8px;font-size:.82rem;font-weight:700;cursor:pointer;font-family:\'Outfit\',sans-serif;">' + escHtml(_PC_TXT.invB) + '</button></div>'
+        + '<div id="imc-msg" role="status" style="font-size:.83rem;margin-top:8px;"></div>';
+      slot.appendChild(d);
+    }
+  }catch(x){ console.warn('[catch]', x); }
+  return r;
+};
 // ══ PORTADA DEL CENTRO EN LOS EQUIPOS APROBADOS (10/12/2026, orden escrita de la Dra., opción B, CLAUDE.md 10.640) ══
 // Solo AGREGA. Al abrir la dirección de siempre (sin nada detrás), un equipo que ya tiene guardado su código le pregunta al servidor (SQL 56a) si algún
 // centro lo tiene aprobado; si es así, muestra la portada de ese centro. Equipo no aprobado o bloqueado, celular, sin el SQL o sin conexión: portada
@@ -23596,6 +23648,16 @@ cargarMiCentro = function(callback){
   _pcCaja = function(){ var r = cajaOrig.apply(this, arguments); vestir(); return r; };
   vestir();   // por si la portada ya estaba dibujada
 })();
+// ══ GUÍA «TU CENTRO MÉDICO»: EL AVISO «EL PASO 1 TODAVÍA NO ESTÁ ACTIVO» SIGUE EL INTERRUPTOR (orden escrita de la Dra.) ══
+// El aviso sigue estando; se muestra mientras la inscripción esté cerrada (mismo criterio que el botón «Inscribir mi Centro Médico») y se oculta solo cuando se abre.
+function _ctrAvisoCerrado(){
+  try{ var e = document.getElementById('ctr-aviso-cerrado'); if(e) e.style.display = _centroRegistroBloqueado() ? '' : 'none'; }catch(x){ console.warn('[catch]', x); }
+}
+var _ctrCdbOrig = cargarDatosBancarios;
+cargarDatosBancarios = function(cb){
+  return _ctrCdbOrig.call(this, function(){ try{ _ctrAvisoCerrado(); }catch(x){ console.warn('[catch]', x); } if(cb) return cb.apply(this, arguments); });
+};
+(function(){ var d = document.getElementById('sec-centro-medico'); if(d) d.addEventListener('toggle', _ctrAvisoCerrado); _ctrAvisoCerrado(); })();
 // ══ REGISTRO DE PRUEBA GRATIS SIN CUENTAS A MEDIAS (08/12/2026, orden escrita de la Dra., CLAUDE.md 10.605) ══
 // La página espera al servidor antes de dar la cuenta por creada. TEXTOS APROBADOS por la Dra. en su orden.
 var _REG_TXT = {
