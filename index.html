@@ -24363,12 +24363,11 @@ _admTarjeta = function(titulo, cuerpoHtml){
 // Enlace usado o vencido, celular, invitación por correo e ingreso común: carteles de siempre.
 var _VC_CARTEL = {
   volvio: 'Listo, volviste a {centro}.',
-  volvio2: 'Entrá con tu correo y tu contraseña de siempre.',
   sinAprobar: 'Volviste a {centro}, pero esta computadora no está aprobada.',
   sinAprobar2: 'Pedile a la dueña del centro que la apruebe, o entrá desde una computadora aprobada.'
 };
 function _vcCartel(icono, titulo, parrafo, centro){
-  _tarjetaAvisoArriba({ icono: icono, titulo: titulo.split('{centro}').join(centro || ''), parrafos: [parrafo] });
+  _tarjetaAvisoArriba({ icono: icono, titulo: titulo.split('{centro}').join(centro || ''), parrafos: parrafo ? [parrafo] : [] });
   try{ var ov = document.getElementById('tarjeta-aviso-overlay'); if(ov && ov.firstChild) ov.firstChild.style.overflowWrap = 'anywhere'; }catch(e){ console.warn('[catch]', e); }
 }
 _vcAvisarAlEntrar = function(centro){
@@ -24384,7 +24383,7 @@ _vcAvisarAlEntrar = function(centro){
   window.alert = interceptar;
   t = setInterval(function(){
     vueltas++;
-    if(document.body.classList.contains('in-app') && usuarioActual){ soltar(); setTimeout(function(){ _vcCartel('✅', _VC_CARTEL.volvio, _VC_CARTEL.volvio2, centro); }, 900); }
+    if(document.body.classList.contains('in-app') && usuarioActual){ soltar(); setTimeout(function(){ _vcCartel('✅', _VC_CARTEL.volvio, '', centro); }, 900); }
     else if(vueltas > 60) soltar();
   }, 500);
 };
