@@ -768,12 +768,12 @@ function _acTratamientoOSexo(comoSexo){
   var sel = document.getElementById('pago-sexo');
   if(!sel) return;
   var rot = sel.parentNode && sel.parentNode.firstChild;
-  if(rot && rot.nodeType === 3) rot.nodeValue = comoSexo ? 'Sexo *' : 'Tratamiento *';
+  if(rot && rot.nodeType === 3) rot.nodeValue = 'Sexo *';
   var elegido = sel.value;
   var m = sel.querySelector('option[value="M"]'), f = sel.querySelector('option[value="F"]');
   if(!m || !f) return;
-  m.textContent = comoSexo ? 'Hombre' : 'Doctor (Dr.)';
-  f.textContent = comoSexo ? 'Mujer' : 'Doctora (Dra.)';
+  m.textContent = comoSexo ? 'Hombre' : 'Masculino (Dr.)';
+  f.textContent = comoSexo ? 'Mujer' : 'Femenino (Dra.)';
   if(comoSexo) sel.insertBefore(f, m); else sel.insertBefore(m, f);
   sel.value = elegido;
 }
@@ -948,7 +948,7 @@ document.addEventListener('DOMContentLoaded', function(){
   const TERMINOS_VERSION = "2026-10-14";
   function registrarAceptacionLegal(){
     try{
-      sb.functions.invoke('registrar-consentimiento', { body: { version: TERMINOS_VERSION } })
+      window._legalEnCurso = sb.functions.invoke('registrar-consentimiento', { body: { version: TERMINOS_VERSION } })
         .then(function(r){ if(r.error) console.error('Error registrando consentimiento legal:', r.error); })
         .catch(function(e){ console.error('Error registrando consentimiento legal:', e); });
     }catch(e){ console.error('Error registrando consentimiento legal:', e); }
@@ -1467,7 +1467,7 @@ function mhcdRechazarCookies(){
         </div>
       </summary>
       <div style="margin-top:18px;">
-        <div class="ctr-notice">⏳ <span><strong>El Paso 1 todavía no está activo.</strong> Podés leer toda la guía para saber cómo funciona; si hoy tocás <span class="ctr-ui">Inscribir mi Centro Médico</span> te aparece este aviso: <span class="ctr-mono">"🏥 La inscripción de Centros Médicos no está habilitada en este momento."</span></span></div>
+        <div class="ctr-notice" id="ctr-aviso-cerrado">⏳ <span><strong>El Paso 1 todavía no está activo.</strong> Podés leer toda la guía para saber cómo funciona; si hoy tocás <span class="ctr-ui">Inscribir mi Centro Médico</span> te aparece este aviso: <span class="ctr-mono">"🏥 La inscripción de Centros Médicos no está habilitada en este momento."</span></span></div>
 
         <div style="font-size:.82rem;color:#145a32;text-align:center;background:#fff;border:1.5px solid var(--g8);border-radius:10px;padding:10px 14px;margin:0 0 14px;">✓ IA compartida &nbsp;·&nbsp; ✓ Todo lo de Premium por médico &nbsp;·&nbsp; ✓ Secretarias ilimitadas — <strong>en los 3 planes de Centro Médico</strong></div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:0 0 20px;">
@@ -1494,28 +1494,17 @@ function mhcdRechazarCookies(){
           <div class="ctr-rail"><div class="ctr-num">1</div><div class="ctr-line"></div></div>
           <div>
             <div class="ctr-head"><h4>Crear tu Centro Médico</h4><span class="ctr-tag owner">Vos</span></div>
-            <p>Se hace una sola vez, con el botón <span class="ctr-ui">Inscribir mi Centro Médico</span> de abajo — un mismo formulario cubre el registro, el centro y el plan.</p>
+            <p>Se hace una sola vez. Un mismo formulario cubre tu registro, el centro y el plan.</p>
             <ol>
-              <li>Completá el <span class="ctr-ui">Nombre del Centro Médico</span> y elegí el <span class="ctr-ui">Plan del centro</span> (Centro Chico, Centro Mediano o Centro Grande) — el que cubre a todo el equipo.</li>
-              <li>¿Vos también vas a atender pacientes ahí? Dejá tildado <span class="ctr-ui">¿Sos médico y también vas a atender pacientes en este centro?</span> y completá tu matrícula y especialidad. Si el centro lo administra alguien que no es médico, destildalo.</li>
-              <li>Completá tus datos personales (nombre, apellido, email, DNI/CUIT, WhatsApp, dirección) y elegí tu contraseña.</li>
-              <li>Aceptá los Términos y Condiciones y tocá <span class="ctr-ui">✦ Crear mi Centro Médico</span>.</li>
+              <li>En la página general, tocá <span class="ctr-ui">Inscribir mi Centro Médico</span>. Se abre un formulario.</li>
+              <li>En <span class="ctr-ui">Tu Centro Médico</span>, escribí el nombre del centro y elegí el <span class="ctr-ui">Plan del centro</span> (Centro Chico, Mediano o Grande). Completá la razón social, el país, el CUIT y el domicilio fiscal.</li>
+              <li>¿Vas a atender pacientes en el centro? Dejá tildada la casilla <span class="ctr-ui">¿Sos médico y también vas a atender pacientes en este centro?</span> y completá tu matrícula y tu especialidad. Si solo administrás el centro y no sos médico, destildala.</li>
+              <li>Completá tus datos personales: nombre, email, DNI, WhatsApp, provincia y ciudad.</li>
+              <li>Elegí tu contraseña (mínimo 8 caracteres) y repetila. Ese email y esa contraseña son los que vas a usar siempre.</li>
+              <li>Marcá que aceptás los Términos y Condiciones y tocá <span class="ctr-ui">✦ Crear mi Centro Médico</span>.</li>
             </ol>
-            <p>Tu cuenta y tu centro quedan creados al instante — sin trámites por mail — y entrás directo a tu panel, ya como dueño/a del centro.</p>
-            <div class="ctr-tip">💡 <span>Los pacientes son ilimitados en cualquier plan de Centro Médico. Se activa apenas confirmes la transferencia. Apenas termina el registro se abre solo el panel con los datos para transferir.</span></div>
-            <ol>
-              <li>Hacé la transferencia con los datos que te muestra ese panel.</li>
-              <li>Volvé y tocá <span class="ctr-ui">Ya hice la transferencia</span>.</li>
-            </ol>
-            <div class="ctr-callout">
-              <div class="ctr-callout-label">Confirmación en pantalla</div>
-              <span class="ctr-mono" style="font-size:.85rem;">"✅ ¡Gracias! Anotamos que hiciste la transferencia. En cuanto la veamos en la cuenta, tu centro queda con el plan completo activado."</span>
-            </div>
-            <p>Nuestro equipo confirma el ingreso y activa tu plan completo — no tenés que hacer nada más de tu lado. Si más adelante necesitás volver a ver esos datos, o cambiar de plan, los botones <span class="ctr-ui">💳 Ver datos para transferir</span> y <span class="ctr-ui">⬆️ Cambiar plan</span> están siempre en <span class="ctr-ui">Mi Centro Médico</span>.</p>
-            <div class="ctr-aside">
-              <div class="ctr-aside-title">¿Ya tenés una cuenta individual en MedHistoriaClinicaOnline?</div>
-              <p style="margin:0;">No hace falta que te registres de nuevo. Entrá con tu cuenta → <span class="ctr-ui">Mi Centro Médico</span> → completá el mismo formulario (nombre, plan, CUIT, dirección) → <span class="ctr-ui">Crear Centro Médico</span>. La transferencia y la confirmación funcionan exactamente igual.</p>
-            </div>
+            <p>Tu centro queda creado al instante. Aparece la portada de tu centro con el cartel <span class="ctr-ui">Tu centro quedó creado</span>. Escribí tu correo y tu contraseña y tocá <span class="ctr-ui">Ingresar</span>.</p>
+            <div class="ctr-warn">⚠️ <span>El centro se crea con una cuenta nueva, con un correo que no uses en ninguna otra cuenta de MedHistoriaClinicaOnline. Si ya tenés una cuenta individual, no la uses para esto.</span></div>
           </div>
         </div>
 
@@ -1523,29 +1512,20 @@ function mhcdRechazarCookies(){
         <div class="ctr-step">
           <div class="ctr-rail"><div class="ctr-num">2</div><div class="ctr-line"></div></div>
           <div>
-            <div class="ctr-head"><h4>Invitar a un médico</h4><span class="ctr-tag owner">Vos</span></div>
-            <p>Desde el menú entrás a <span class="ctr-ui">Mi Centro Médico</span>. Cada persona que sumás recibe su propio código de invitación — nunca se reutiliza uno para dos médicos distintos.</p>
+            <div class="ctr-head"><h4>Pagar el plan</h4><span class="ctr-tag owner">Vos</span></div>
+            <p>Podés pagar ahora o más tarde. Mientras tanto podés armar tu centro, con el límite del plan de prueba.</p>
             <ol>
-              <li>Tocá <span class="ctr-ui">Generar código de invitación</span>.</li>
-              <li>Te aparece un código con este formato: <span class="ctr-code">CENTRO-7K2PQD</span> (el tuyo va a ser distinto, se genera al azar).</li>
-              <li>Escribí el WhatsApp del médico en el campo que aparece debajo del código, y tocá <span class="ctr-ui">📲 Enviar por WhatsApp</span>.</li>
-              <li>Se abre WhatsApp con el mensaje ya redactado — solo falta tocar enviar.</li>
+              <li>Al entrar por primera vez, se abre solo el cartel <span class="ctr-ui">Centro creado — falta el pago</span>, con los datos para hacer la transferencia.</li>
+              <li>Hacé la transferencia desde tu banco.</li>
+              <li>Volvé y tocá <span class="ctr-ui">Ya hice la transferencia</span>. Si todavía no la hiciste, tocá <span class="ctr-ui">Después</span>.</li>
+              <li>Cuando veamos tu transferencia, tu plan queda activo. No tenés que hacer nada más.</li>
             </ol>
-            <div class="ctr-wa">
-              <div class="ctr-wa-cap">💬 Mensaje que le llega, tal cual</div>
-              <div class="ctr-wa-bubble">👋 ¡Hola! Te invitamos a sumarte a *Tu Centro Médico* en MedHistoriaClinicaOnline.
-
-Tocá este link para crear tu cuenta gratis — te va a aparecer el formulario de registro con tu código de invitación ya cargado:
-
-<span class="ctr-link">https://medhistoriaclinicaonline.com/?codigo=CENTRO-7K2PQD</span>
-
-Solo tenés que completar tus datos y confirmar. Vas a quedar sumado automáticamente al centro, con tu propio usuario y contraseña.</div>
+            <div class="ctr-callout">
+              <div class="ctr-callout-label">Confirmación en pantalla</div>
+              <span class="ctr-mono" style="font-size:.85rem;">"✅ ¡Gracias! Anotamos que hiciste la transferencia. En cuanto la veamos en la cuenta, tu centro queda con el plan completo activado."</span>
             </div>
-            <div class="ctr-tip">💡 <span><strong>Un código, un médico.</strong> Si sumás a tres personas, generás tres códigos — no hace falta que sea el mismo día ni el mismo turno.</span></div>
-            <div class="ctr-aside">
-              <div class="ctr-aside-title">¿El médico ya tiene cuenta creada?</div>
-              <p style="margin-bottom:0;">Si el médico ya tiene una cuenta propia, no puede sumarse al centro con ella. Tiene que crear una cuenta nueva del centro, con otro correo, desde tu link.</p>
-            </div>
+            <div class="ctr-tip">💡 <span>Los pacientes son ilimitados en cualquier plan de Centro Médico. Se activa apenas confirmemos la transferencia.</span></div>
+            <p>Para volver a ver los datos de la transferencia: <span class="ctr-ui">Inicio del centro</span> → <span class="ctr-ui">Administración</span> → <span class="ctr-ui">Plan del centro</span> → <span class="ctr-ui">Ver datos de transferencia</span>. Cuando el pago ya está confirmado, en esa misma tarjeta aparece <span class="ctr-ui">Mejorar plan</span> para cambiar de plan.</p>
           </div>
         </div>
 
@@ -1553,15 +1533,20 @@ Solo tenés que completar tus datos y confirmar. Vas a quedar sumado automática
         <div class="ctr-step">
           <div class="ctr-rail"><div class="ctr-num">3</div><div class="ctr-line"></div></div>
           <div>
-            <div class="ctr-head"><h4>Lo que ve el médico invitado</h4><span class="ctr-tag guest">El invitado</span></div>
-            <p>Esto pasa del otro lado, en su celular o computadora — no requiere nada tuyo, pero conviene saber qué está viviendo.</p>
-            <ul>
-              <li>Al tocar el link se le abre directo el formulario de registro, con el código ya cargado.</li>
-              <li>Completa nombre, sexo, matrícula (M.N. y/o M.P.), especialidad y email, y elige su propia contraseña.</li>
-              <li><strong>No elige plan ni carga ningún dato de pago</strong> — el plan del centro ya cubre a todo el equipo, para él es gratis.</li>
-              <li>Al confirmar, su cuenta queda creada y sumada al centro en el mismo momento, y entra directo a su propio panel.</li>
-            </ul>
-            <div class="ctr-tip">💡 <span>La <strong>próxima vez</strong> que necesite entrar a ver historias clínicas, tiene que ser desde un equipo del centro aprobado por el dueño (Paso 4).</span></div>
+            <div class="ctr-head"><h4>Aprobar las computadoras del centro</h4><span class="ctr-tag owner">Vos</span></div>
+            <p>Por seguridad de los datos de tus pacientes, los médicos solo pueden entrar desde las computadoras y tablets que vos aprobás, una por una. Los celulares no se usan.</p>
+            <ol>
+              <li>Entrá con tu correo y tu contraseña <strong>desde la computadora o tablet que querés sumar</strong>.</li>
+              <li>Andá a <span class="ctr-ui">Inicio del centro</span> → <span class="ctr-ui">Administración</span>.</li>
+              <li>En la tarjeta <span class="ctr-ui">Este equipo</span>, tocá <span class="ctr-ui">Aprobar este equipo</span>.</li>
+              <li>Confirmá tocando <span class="ctr-ui">Aprobar</span>. Aparece «Este equipo quedó aprobado».</li>
+            </ol>
+            <div class="ctr-tip">💡 <span>Desde que aprobás una computadora, <strong>la portada de tu centro aparece sola ahí</strong>, y los médicos entran con su correo y su contraseña.</span></div>
+            <div class="ctr-warn">⚠️ <span>Si un médico entra desde una computadora que no aprobaste, ve <span class="ctr-mono">"🔒 Acceso no disponible desde este dispositivo."</span> Aprobala como en los pasos de arriba.</span></div>
+            <div class="ctr-aside">
+              <div class="ctr-aside-title">Bloquear una computadora</div>
+              <p style="margin:0;">Desde <span class="ctr-ui">Administración</span> → <span class="ctr-ui">Computadoras del centro</span> podés bloquear una computadora en cualquier momento. Queda <strong>✕ Bloqueada</strong> hasta que la vuelvas a aprobar.</p>
+            </div>
           </div>
         </div>
 
@@ -1569,25 +1554,45 @@ Solo tenés que completar tus datos y confirmar. Vas a quedar sumado automática
         <div class="ctr-step">
           <div class="ctr-rail"><div class="ctr-num">4</div><div class="ctr-line"></div></div>
           <div>
-            <div class="ctr-head"><h4>Aprobar los equipos del centro</h4><span class="ctr-tag owner">Vos</span></div>
-            <p>Por seguridad de los datos de tus pacientes, el centro solo se usa desde las computadoras y tablets que vos aprobás, una por una. Los celulares no se usan. Vos podés entrar desde cualquier equipo, pero para ver las historias clínicas ese equipo tiene que estar aprobado.</p>
+            <div class="ctr-head"><h4>Invitar a un médico</h4><span class="ctr-tag owner">Vos</span></div>
             <ol>
-              <li>Entrá con tu cuenta desde la computadora o tablet que querés sumar.</li>
-              <li>Andá a <span class="ctr-ui">Administración</span> → <span class="ctr-ui">Este equipo</span>.</li>
-              <li>Tocá <span class="ctr-ui">Aprobar este equipo</span> y confirmá. Desde ese momento los médicos del centro pueden entrar desde ahí.</li>
+              <li>Andá a <span class="ctr-ui">Inicio del centro</span> → <span class="ctr-ui">Administración</span>.</li>
+              <li>En la tarjeta <span class="ctr-ui">Invitar un médico por correo</span>, escribí el correo del médico y tocá <span class="ctr-ui">Enviar invitación</span>.</li>
+              <li>Aparece «Invitación enviada». El médico recibe un correo con el botón <span class="ctr-ui">Crear mi cuenta</span>. La invitación <strong>vale 48 horas y sirve una sola vez</strong>.</li>
+              <li>Abajo ves la lista de <strong>invitaciones enviadas</strong>, con su estado: sin usar, ya creó su cuenta o venció.</li>
+              <li>Si venció o el médico no la encuentra, tocá <span class="ctr-ui">Reenviar</span>.</li>
             </ol>
-            <div class="ctr-tip">💡 <span>Convine hacerlo <strong>apenas te avisen que se registraron</strong>, para que no queden afuera la próxima vez que abran la app.</span></div>
-            <div class="ctr-warn">⚠️ <span>Si un médico entra desde un equipo que no aprobaste, ve <span class="ctr-mono">"🔒 Acceso no disponible desde este dispositivo."</span> Para que pueda entrar, aprobá ese equipo como en el paso anterior.</span></div>
             <div class="ctr-aside">
-              <div class="ctr-aside-title">Revocar acceso</div>
-              <p style="margin:0;">Desde <span class="ctr-ui">Administración</span> → <span class="ctr-ui">Computadoras del centro</span> podés bloquear un equipo en cualquier momento; queda <strong>✕ Bloqueado</strong> hasta que lo vuelvas a aprobar.</p>
+              <div class="ctr-aside-title">¿El médico ya tiene cuenta creada?</div>
+              <p style="margin:0;">Si el médico ya tiene una cuenta propia en MedHistoriaClinicaOnline, no puede usarla para el centro. Mandale la invitación a <strong>otro correo</strong>.</p>
+            </div>
+            <div class="ctr-aside">
+              <div class="ctr-aside-title">La dirección de tu centro</div>
+              <p style="margin:0;">En la tarjeta <span class="ctr-ui">La dirección de tu centro</span> podés <strong>copiarla</strong> o <strong>enviarla por WhatsApp</strong> a tu equipo. Es para que entren por ahí cada día; no reemplaza la invitación por correo.</p>
             </div>
           </div>
         </div>
 
         <!-- PASO 5 -->
         <div class="ctr-step">
-          <div class="ctr-rail"><div class="ctr-num">5</div></div>
+          <div class="ctr-rail"><div class="ctr-num">5</div><div class="ctr-line"></div></div>
+          <div>
+            <div class="ctr-head"><h4>Lo que hace el médico invitado</h4><span class="ctr-tag guest">El invitado</span></div>
+            <p>Esto pasa del otro lado. No tenés que hacer nada, pero conviene saber qué está viviendo.</p>
+            <ol>
+              <li>Abre el correo y toca <span class="ctr-ui">Crear mi cuenta</span>.</li>
+              <li>Se abre el formulario con su correo ya cargado. Completa su nombre, DNI, matrícula, especialidad, WhatsApp y dirección, y elige su contraseña.</li>
+              <li>Acepta los términos y toca <span class="ctr-ui">Crear mi cuenta</span>. <strong>No paga nada</strong>: el plan del centro lo cubre.</li>
+              <li>Si lo hace desde una computadora aprobada, entra directo al centro. Si no, la app le avisa que tiene que usar una computadora o tablet aprobada por el centro.</li>
+            </ol>
+            <div class="ctr-tip">💡 <span><strong>Cada día después:</strong> en una computadora aprobada, la portada del centro aparece sola. Escribe su correo y su contraseña y toca <span class="ctr-ui">Ingresar</span>. Si se olvidó la contraseña, toca <span class="ctr-ui">¿Olvidaste tu contraseña?</span>.</span></div>
+          </div>
+        </div>
+
+        <!-- PASO 6 -->
+        <!-- PASO 5 -->
+        <div class="ctr-step">
+          <div class="ctr-rail"><div class="ctr-num">6</div></div>
           <div>
             <div class="ctr-head"><h4>Pacientes compartidos</h4><span class="ctr-tag all">Todo el equipo</span></div>
             <p>Una vez aprobado el equipo, el panel de <span class="ctr-ui">Pacientes</span> tiene dos pestañas: <span class="ctr-ui">Mis pacientes</span> y <span class="ctr-ui">🏥 Pacientes del centro</span>. No hay que "compartir" nada a mano.</p>
@@ -1606,8 +1611,8 @@ Solo tenés que completar tus datos y confirmar. Vas a quedar sumado automática
           <div class="ctr-trouble-wrap">
             <table class="ctr-trouble">
               <tr><th style="width:34%;">Situación</th><th>Qué significa y qué hacer</th></tr>
-              <tr><td>Un médico ve <span class="ctr-mono" style="font-size:.8em;">"Acceso no disponible desde este dispositivo"</span></td><td>Ese equipo no está aprobado. Entrá con tu cuenta desde ese equipo y tocá <span class="ctr-ui">Aprobar este equipo</span> (Paso 4).</td></tr>
-              <tr><td>El código de invitación "no es válido o ya fue usado"</td><td>Cada código sirve una sola vez y vence a las 48&nbsp;hs. Generá uno nuevo desde <span class="ctr-ui">Mi Centro Médico</span>.</td></tr>
+              <tr><td>Un médico ve <span class="ctr-mono" style="font-size:.8em;">"Acceso no disponible desde este dispositivo"</span></td><td>Ese equipo no está aprobado. Entrá con tu cuenta desde ese equipo y tocá <span class="ctr-ui">Aprobar este equipo</span> (Paso 3).</td></tr>
+              <tr><td>El enlace de invitación venció o ya se usó</td><td>Cada invitación sirve una sola vez y vence a las 48&nbsp;hs. Reenviá la invitación desde <span class="ctr-ui">Inicio del centro</span> → <span class="ctr-ui">Administración</span>.</td></tr>
               <tr><td>Un médico no ve el botón para invitar ni "Computadoras del centro"</td><td>Esas acciones son solo para quien creó el centro. El resto del equipo solo ve y carga pacientes.</td></tr>
               <tr><td>No encuentra al paciente que cargó un colega</td><td>Revisá que esté parado en la pestaña <span class="ctr-ui">🏥 Pacientes del centro</span>, no en <span class="ctr-ui">Mis pacientes</span>.</td></tr>
             </table>
@@ -4804,11 +4809,11 @@ Solo tenés que completar tus datos y confirmar. Vas a quedar sumado automática
     <!-- Contraseña del Centro Médico (solo registro de centro; el nombre del centro ya se pidió arriba de todo) -->
     <div id="pago-centro-medico-campos" class="centro-medico-only" style="display:none;">
       <div style="font-size:.72rem;font-weight:700;color:#22a050;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;">🔐 Tu cuenta</div>
-      <label style="font-size:.72rem;color:#888;display:block;margin-bottom:3px;">Tratamiento *
+      <label style="font-size:.72rem;color:#888;display:block;margin-bottom:3px;">Sexo *
         <select class="mi" id="pago-sexo" style="margin:0;width:100%;box-sizing:border-box;">
           <option value="">Elegí…</option>
-          <option value="M">Doctor (Dr.)</option>
-          <option value="F">Doctora (Dra.)</option>
+          <option value="M">Masculino (Dr.)</option>
+          <option value="F">Femenino (Dra.)</option>
         </select>
       </label>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 14px;">
@@ -7919,7 +7924,7 @@ function procesarRegistroCentro(){
   if(_faltaDato([[razon,'Razón social'], [pais,'País'], [fiscal,'CUIT o identificador fiscal del centro'], [domicilio,'Domicilio fiscal'],
     [nombreCompleto,'Nombre y apellido completo'], [email,'Email'], [dni,'DNI'], [tel,'WhatsApp'], [provincia,'Provincia'], [ciudad,'Ciudad']])) return;
   if(esTambienMedico && _faltaDato([[matricula,'Matrícula Nacional (M.N.)'], [especialidad,'Especialidad']])) return;
-  if(_faltaDato([[sexo, esTambienMedico ? 'Tratamiento' : 'Sexo'], [pass,'Contraseña'], [pass2,'Confirmar contraseña']])) return;
+  if(_faltaDato([[sexo, 'Sexo'], [pass,'Contraseña'], [pass2,'Confirmar contraseña']])) return;
   if(!pass || pass.length < 8){ alert('La contraseña debe tener al menos 8 caracteres.'); return; }
   if(pass !== pass2){ alert('Las contraseñas no coinciden.'); return; }
   if(!chkTerm || !chkTerm.checked){ alert('Tenés que aceptar los Términos y Condiciones, la Política de Privacidad y la Política de Cookies.'); return; }
@@ -7970,6 +7975,7 @@ function procesarRegistroCentro(){
           usuarioActual = perfil;
           rehabilitar();
           // ── 4. Entrar a la app y mostrar los datos para transferir (como siempre) ──
+          window._cpAlta = { centroId: r.centro_id, email: email, plan: plan };   // 10.643: para mostrar la portada del centro
           _entrarAppPostRegistroCentro(function(){
             abrirPanelTransferenciaCentro(plan);
             try{ if(window._mhAvisoDuenoSinAprobar){ window._mhAvisoDuenoSinAprobar = false; _avisoDuenoSinAprobar(); } }catch(e){ console.warn('[catch]', e); }
@@ -21088,7 +21094,7 @@ function _admRender(){
     html += _admTarjeta('💰 Facturación', '<div style="font-size:.85rem;color:var(--g3);">Emití y consultá las facturas de tu centro.</div>' + _admBoton('Ir a Facturación', "showPanel('facturacion')"));
     // 5) Plan
     var pagoPend = ((miCentro.plan_estado || 'activo') !== 'activo');
-    html += _admTarjeta('💼 Plan del centro', '<div style="font-size:.85rem;color:var(--g3);">' + escHtml(_admPlanTexto()) + '</div>' + (pagoPend ? _admBoton('Ver datos de transferencia', 'verDatosTransferenciaCentro()') : _admBoton('Mejorar plan', 'abrirMejorarPlan()')));
+    html += _admTarjeta('💼 Plan del centro', '<div style="font-size:.85rem;color:var(--g3);">' + escHtml(_admPlanTexto()) + '</div>' + (pagoPend ? _admBoton('Ver datos de transferencia', 'verDatosTransferenciaCentro()') + ' ' + _admBoton('Mejorar plan', 'abrirMejorarPlan()') : _admBoton('Mejorar plan', 'abrirMejorarPlan()')));
     // 6) Nombre
     html += _admTarjeta('✏️ Nombre del centro', '<div style="font-size:.85rem;color:var(--g3);">' + escHtml(miCentro.nombre || '') + '</div>' + _admBoton('Cambiar nombre', 'editarNombreCentro()'));
     // 7) Datos para facturar (08/12/2026; solo llega acá el dueño)
@@ -21775,7 +21781,7 @@ function dnmDescargarResumenIA(){
 // Para que no se vea un instante el Panel: si en este navegador ya se supo que la cuenta es dueña, el Panel queda oculto hasta que carga el centro (máx. 8 s). La primera vez que entra una dueña en un navegador no se puede saber de antemano: ve el Panel un instante y pasa al inicio.
 var _IC_TXT = {
   atenderT: 'Atender mis pacientes', atenderD: 'Tu consultorio de hoy',
-  equipoT: 'Equipo y código de invitación', equipoD: 'Médicos, código y computadoras aprobadas',
+  equipoT: 'Médicos y computadoras', equipoD: 'Invitá médicos por correo y aprobá computadoras',
   pacientesT: 'Pacientes del centro', pacientesD: 'Ver las historias clínicas',
   agendaT: 'Agenda', agendaD: 'Ver los turnos',
   factT: 'Facturación', factD: 'Plan, pagos y datos para facturar',
@@ -22988,6 +22994,624 @@ function _inviEntrar(email, pass, nombre, centro, libre){
   });
 }
 
+// ══ PORTADA PROPIA DEL CENTRO E INVITACIÓN POR CORREO (09/12/2026, orden escrita de la Dra., CLAUDE.md 10.637) ══
+// Solo AGREGA. La portada aparece únicamente si la dirección trae ?centro=<24 letras y números>; sin eso, o si la dirección no existe, se ve la portada general de siempre.
+// En «Administración» (solo la dueña) agrega dos tarjetas: la dirección del centro y «Invitar un médico por correo». La invitación por código y WhatsApp no cambia.
+// Servidor: SQL 55a y función invitar-medico-correo. Si todavía no están, no se muestra nada nuevo.
+var _PC_TXT = {
+  marca: '⚕ MedHistoriaClinicaOnline',
+  sub: 'Ingreso del equipo del centro',
+  correo: 'Correo electrónico', pass: 'Contraseña', ingresar: 'Ingresar',
+  olvido: '¿Olvidaste tu contraseña?',
+  invitado: '¿Te invitaron? Usá el enlace de invitación que te mandó tu centro.',
+  ir: 'Ir a MedHistoriaClinicaOnline',
+  cargando: 'Cargando...',
+  crear: 'Creá tu cuenta para sumarte',
+  yaTengo: '¿Ya tenés cuenta de este centro? Ingresar',
+  faltan: 'Completá usuario y contraseña.',
+  malas: 'Usuario o contraseña incorrectos.',
+  noEs: 'Esa cuenta no pertenece a este centro.',
+  noComprobar: 'No pudimos comprobar el acceso. Probá de nuevo en un rato.',
+  dirT: '🔗 La dirección de tu centro',
+  dirA: 'Compartila con tu equipo para que entre por acá.',
+  copiar: 'Copiar', copiada: '✓ Dirección copiada.', noCopiada: 'Seleccioná la dirección y copiala.',
+  wa: 'Enviar por WhatsApp',
+  waMsg: 'Este es el ingreso de {centro} en MedHistoriaClinicaOnline: {url}',
+  cambiar: 'Cambiar dirección',
+  cambiarPreg: '¿Cambiar la dirección de tu centro?\n\nLa dirección de ahora deja de funcionar y vas a tener que mandarle la nueva a tu equipo.',
+  cambiada: '✓ Listo. Tu centro tiene una dirección nueva.',
+  cambiarMal: 'No se pudo cambiar la dirección. Probá de nuevo en un rato.',
+  invT: '✉️ Invitar un médico por correo',
+  invA: 'Le llega un correo con el botón «Crear mi cuenta». Vale 48 horas y sirve una sola vez.',
+  invPh: 'Correo del médico', invB: 'Enviar invitación', enviando: 'Enviando...',
+  enviada: '✓ Invitación enviada a {correo}. Vale 48 horas.',
+  reenviar: 'Reenviar',
+  listaT: 'Invitaciones enviadas',
+  pendiente: 'Enviada, todavía sin usar', usada: 'Ya creó su cuenta', vencida: 'Venció',
+  e_correo_invalido: 'Revisá el correo: no parece válido.',
+  e_ya_miembro: 'Ese médico ya está en tu centro.',
+  e_lleno: 'Tu centro no tiene lugar para más médicos.',
+  e_limite: 'Ya mandaste muchas invitaciones hoy. Probá de nuevo mañana.',
+  e_muy_seguido: 'Recién le mandaste una invitación. Esperá un minuto.',
+  e_envio: 'No se pudo enviar el correo. Probá de nuevo en un rato.'
+};
+var _pcDireccion = null, _pcNombre = '', _pcEnCurso = false, _pcEnviando = false, _pcInvitaciones = [];
+function _pcLeerDireccion(){
+  try{ var d = new URLSearchParams(window.location.search).get('centro'); return (d && /^[a-f0-9]{24}$/.test(d)) ? d : null; }
+  catch(e){ console.warn('[catch]', e); return null; }
+}
+function _pcNoIndexar(){
+  var m = document.querySelector('meta[name="robots"]');
+  if(!m){ m = document.createElement('meta'); m.setAttribute('name', 'robots'); document.head.appendChild(m); }
+  m.setAttribute('content', 'noindex, nofollow');
+}
+function _pcCerrarPortada(){ var ov = document.getElementById('pc-overlay'); if(ov) ov.remove(); }
+function _pcCaja(interior){
+  var ov = document.getElementById('pc-overlay');
+  if(!ov){
+    ov = document.createElement('div'); ov.id = 'pc-overlay';
+    ov.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:linear-gradient(160deg,#042b10,#145a32);z-index:99500;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;align-items:flex-start;justify-content:center;padding:32px 14px;box-sizing:border-box;';
+    document.body.appendChild(ov);
+  }
+  ov.innerHTML = '<div id="pc-caja" style="background:#fff;border-radius:16px;max-width:400px;width:100%;margin:auto;padding:28px 26px;box-shadow:0 30px 80px rgba(0,0,0,.3);font-family:\'Outfit\',sans-serif;text-align:center;box-sizing:border-box;">'
+    + '<div id="pc-marca" style="font-weight:700;color:#22a050;font-size:.95rem;margin-bottom:14px;">' + escHtml(_PC_TXT.marca) + '</div>' + interior + '</div>';
+}
+function _pcPintar(){
+  var campo = 'width:100%;padding:12px 14px;margin:6px 0;border:none;border-bottom:1.5px solid #ddd;box-sizing:border-box;font-size:.95rem;display:block;outline:none;background:transparent;';
+  _pcCaja('<h1 id="pc-nombre" style="font-family:\'Cormorant Garamond\',Georgia,serif;font-size:1.8rem;font-weight:700;color:#145a32;margin:0;line-height:1.2;overflow-wrap:anywhere;">' + escHtml(_pcNombre) + '</h1>'
+    + '<p style="color:#5a7362;font-size:.9rem;margin:6px 0 16px;">' + escHtml(_PC_TXT.sub) + '</p>'
+    + '<input id="pc-user" type="email" placeholder="' + escHtml(_PC_TXT.correo) + '" autocapitalize="none" autocomplete="off" style="' + campo + '" onkeydown="if(event.key===\'Enter\'){event.preventDefault();_pcIngresar();}">'
+    + '<div style="position:relative;"><input id="pc-pass" type="password" placeholder="' + escHtml(_PC_TXT.pass) + '" autocomplete="off" style="' + campo + 'padding-right:44px;" onkeydown="if(event.key===\'Enter\'){event.preventDefault();_pcIngresar();}">'
+    + '<button type="button" aria-label="Ver contraseña" onclick="togglePass(\'pc-pass\',this)" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:1.1rem;color:#888;padding:4px;">👁</button></div>'
+    + '<button id="pc-ingresar" type="button" onclick="_pcIngresar()" style="width:100%;padding:13px;margin-top:12px;background:linear-gradient(135deg,#22a050,#145a32);color:#fff;border:none;border-radius:8px;font-size:.95rem;font-weight:700;cursor:pointer;">' + escHtml(_PC_TXT.ingresar) + '</button>'
+    + '<p id="pc-olvido" style="margin:14px 0 0;font-size:.85rem;color:#22a050;cursor:pointer;" onclick="mostrarRecuperarPass()">' + escHtml(_PC_TXT.olvido) + '</p>');   // 10.643: sin «¿Te invitaron?» ni «Ir a MedHistoriaClinicaOnline» (orden escrita de la Dra.)
+}
+function _pcIniciar(){
+  _pcDireccion = _pcLeerDireccion();
+  if(!_pcDireccion) return;
+  _pcNoIndexar();
+  _pcCaja('<p style="color:#5a7362;font-size:.9rem;">' + escHtml(_PC_TXT.cargando) + '</p>');
+  var resuelto = false;
+  // Dirección que no existe, error o sin conexión: queda la portada general, sin decir nada.
+  var general = function(e){ if(resuelto) return; resuelto = true; if(e) console.warn('[portada del centro]', e); _pcDireccion = null; _pcCerrarPortada(); };
+  setTimeout(function(){ general('sin respuesta'); }, 10000);
+  Promise.resolve(sb.rpc('portada_centro_publica', { p_direccion: _pcDireccion })).then(function(r){
+    if(resuelto) return;
+    if(!r || r.error || !r.data){ general(r && r.error); return; }
+    resuelto = true; _pcNombre = String(r.data);
+    if(!usuarioActual) _pcPintar();
+  }, general);
+}
+// Ingreso desde la portada del centro: primero se comprueba que la cuenta sea de ESTE centro; recién entonces sigue el ingreso de siempre (computadora aprobada incluida).
+function _pcIngresar(){
+  if(_pcEnCurso) return;
+  var u = ((document.getElementById('pc-user') || {}).value || '').trim();
+  var p = ((document.getElementById('pc-pass') || {}).value || '');
+  if(!u || !p){ alert(_PC_TXT.faltan); return; }
+  _pcEnCurso = true;
+  var btn = document.getElementById('pc-ingresar'); if(btn) btn.disabled = true;
+  var libre = function(){ _pcEnCurso = false; if(btn) btn.disabled = false; };
+  var salir = function(){ try{ return Promise.resolve(sb.auth.signOut({ scope: 'local' })).catch(function(e){ console.warn('[catch]', e); }); }catch(e){ console.warn('[catch]', e); return Promise.resolve(); } };
+  var noSePudo = function(e){ console.warn('[portada del centro]', e); salir().then(function(){ libre(); alert(_PC_TXT.noComprobar); }); };
+  window._reingresoCancelado = true;
+  Promise.resolve(sb.auth.signInWithPassword({ email: u, password: p })).then(function(r){
+    if(!r || r.error){ libre(); alert(_PC_TXT.malas); return; }
+    return Promise.resolve(sb.rpc('soy_de_este_centro', { p_direccion: _pcDireccion })).then(function(rc){
+      if(!rc || rc.error){ noSePudo(rc && rc.error); return; }
+      if(rc.data !== true){
+        salir().then(function(){ libre(); var el = document.getElementById('pc-pass'); if(el) el.value = ''; alert(_PC_TXT.noEs); });
+        return;
+      }
+      libre();
+      var mu = document.getElementById('ml-user'), mp = document.getElementById('ml-pass');
+      if(mu) mu.value = u;
+      if(mp) mp.value = p;
+      mlIngresar();
+      if(mp) mp.value = '';
+    });
+  }).catch(noSePudo);
+}
+var _pcContinuarOrig = continuarLoginTrasDispositivo;
+continuarLoginTrasDispositivo = function(){ try{ _pcCerrarPortada(); }catch(e){ console.warn('[catch]', e); } return _pcContinuarOrig.apply(this, arguments); };
+// Enlace del correo (portada + código): el formulario de médico invitado de siempre, presentado como parte de la portada del centro.
+var _pcInviPintarOrig = _inviPintar;
+_inviPintar = function(){
+  var r = _pcInviPintarOrig.apply(this, arguments);
+  try{
+    if(!_pcDireccion) return r;
+    var centro = document.getElementById('invi-centro'), titulo = document.getElementById('invi-titulo'), card = document.getElementById('invi-card');
+    if(centro && !document.getElementById('pc-invi-marca')){
+      var m = document.createElement('div'); m.id = 'pc-invi-marca'; m.textContent = _PC_TXT.marca;
+      m.style.cssText = 'font-weight:700;color:#22a050;font-size:.95rem;text-align:center;margin-bottom:10px;';
+      centro.parentNode.insertBefore(m, centro);
+    }
+    if(titulo) titulo.textContent = _PC_TXT.crear;
+    if(card && !document.getElementById('pc-invi-ya')){
+      var a = document.createElement('button'); a.type = 'button'; a.id = 'pc-invi-ya'; a.textContent = _PC_TXT.yaTengo;
+      a.style.cssText = 'display:block;margin:14px auto 0;background:none;border:none;color:#22a050;font-size:.85rem;font-weight:700;cursor:pointer;font-family:inherit;';
+      a.onclick = function(){ _inviCerrar(); };
+      card.appendChild(a);
+    }
+    Promise.resolve(sb.rpc('portada_invitacion_correo', { p_direccion: _pcDireccion, p_codigo: _inviCodigo })).then(function(rc){
+      var el = document.getElementById('invi-email');
+      if(el && !el.value && rc && !rc.error && rc.data) el.value = String(rc.data);
+    }, function(e){ console.warn('[portada del centro]', e); });
+  }catch(e){ console.warn('[catch]', e); }
+  return r;
+};
+// ── Administración (solo la dueña) ──
+function _pcEsDuenia(){ try{ return !!(miCentro && miCentro.id && esDuenioDeCentro()); }catch(e){ return false; } }
+function _pcUrl(direccion){ return window.location.origin + window.location.pathname + '?centro=' + direccion; }
+function _pcAdmHueco(){
+  var h = document.getElementById('pc-adm');
+  if(!h){
+    var cont = document.getElementById('adm-contenido'); if(!cont) return null;
+    h = document.createElement('div'); h.id = 'pc-adm'; h.style.cssText = 'max-width:720px;display:none;';
+    cont.parentNode.insertBefore(h, cont.nextSibling);
+  }
+  return h;
+}
+function _pcBotonSec(id, texto, onclick){
+  return '<button type="button" id="' + id + '" onclick="' + onclick + '" style="padding:8px 16px;background:#fff;color:var(--g3);border:1px solid var(--g8);border-radius:8px;font-size:.8rem;font-weight:700;cursor:pointer;font-family:\'Outfit\',sans-serif;margin-top:8px;">' + escHtml(texto) + '</button>';
+}
+function _pcAdmCargar(){
+  var h = _pcAdmHueco(); if(!h) return;
+  if(!_pcEsDuenia()){ h.style.display = 'none'; h.innerHTML = ''; return; }
+  var centro = miCentro.id;
+  Promise.resolve(sb.rpc('mi_direccion_portada', { p_centro_id: centro })).then(function(r){
+    if(!r || r.error || !r.data || !_pcEsDuenia() || miCentro.id !== centro){ if(r && r.error) console.warn('[portada del centro]', r.error); h.style.display = 'none'; return; }
+    var url = _pcUrl(String(r.data));
+    var escrito = ((document.getElementById('pc-inv-email') || {}).value || '');
+    h.innerHTML = _admTarjeta(escHtml(_PC_TXT.invT),
+        '<div style="font-size:.85rem;color:var(--g3);margin-bottom:8px;">' + escHtml(_PC_TXT.invA) + '</div>'
+        + '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">'
+        + '<input type="email" id="pc-inv-email" placeholder="' + escHtml(_PC_TXT.invPh) + '" autocomplete="off" autocapitalize="none" onkeydown="if(event.key===\'Enter\'){event.preventDefault();_pcInvitar();}" style="flex:1;min-width:200px;padding:9px 14px;border:1.5px solid var(--g8);border-radius:8px;font-size:.85rem;font-family:\'Outfit\',sans-serif;box-sizing:border-box;">'
+        + '<button type="button" id="pc-inv-boton" onclick="_pcInvitar()" style="padding:9px 18px;background:linear-gradient(135deg,var(--g5),var(--g4));color:#fff;border:none;border-radius:8px;font-size:.82rem;font-weight:700;cursor:pointer;font-family:\'Outfit\',sans-serif;">' + escHtml(_PC_TXT.invB) + '</button></div>'
+        + '<div id="pc-inv-msg" role="status" style="font-size:.83rem;margin-top:8px;"></div>'
+        + '<div id="pc-inv-lista"></div>')
+      + _admTarjeta(escHtml(_PC_TXT.dirT),
+        '<div style="font-size:.85rem;color:var(--g3);margin-bottom:8px;">' + escHtml(_PC_TXT.dirA) + '</div>'
+        + '<input type="text" id="pc-dir-url" readonly value="' + escHtml(url) + '" onclick="this.select()" style="width:100%;padding:9px 12px;border:1.5px solid var(--g9);border-radius:8px;font-size:.8rem;color:var(--g3);background:#f8fbf9;box-sizing:border-box;">'
+        + '<div style="display:flex;gap:8px;flex-wrap:wrap;">' + _pcBotonSec('pc-dir-copiar', _PC_TXT.copiar, '_pcCopiar()') + _pcBotonSec('pc-dir-wa', _PC_TXT.wa, '_pcWhatsApp()') + _pcBotonSec('pc-dir-cambiar', _PC_TXT.cambiar, '_pcCambiar()') + '</div>'
+        + '<div id="pc-dir-msg" role="status" style="font-size:.83rem;margin-top:8px;color:var(--g3);"></div>');
+    h.style.display = 'block';
+    var el = document.getElementById('pc-inv-email'); if(el && escrito) el.value = escrito;
+    _pcCargarLista();
+  }, function(e){ console.warn('[portada del centro]', e); h.style.display = 'none'; });
+}
+function _pcDirMsg(t){ var m = document.getElementById('pc-dir-msg'); if(m) m.textContent = t; }
+function _pcCopiar(){
+  var el = document.getElementById('pc-dir-url'); if(!el) return;
+  var mal = function(){ el.select(); _pcDirMsg(_PC_TXT.noCopiada); };
+  try{ navigator.clipboard.writeText(el.value).then(function(){ _pcDirMsg(_PC_TXT.copiada); }, mal); }catch(e){ mal(); }
+}
+function _pcWhatsApp(){
+  var el = document.getElementById('pc-dir-url'); if(!el || !_pcEsDuenia()) return;
+  var msg = _PC_TXT.waMsg.split('{centro}').join(miCentro.nombre || '').split('{url}').join(el.value);
+  _wappBypassAddon = true;
+  window.open('https://api.whatsapp.com/send?text=' + encodeURIComponent(msg), '_blank');
+}
+function _pcCambiar(){
+  if(!_pcEsDuenia()) return;
+  _mhConfirmar(_PC_TXT.cambiarPreg, function(si){
+    if(!si) return;
+    var mal = function(e){ console.warn('[portada del centro]', e); alert(_PC_TXT.cambiarMal); };
+    Promise.resolve(sb.rpc('cambiar_direccion_portada', { p_centro_id: miCentro.id })).then(function(r){
+      if(!r || r.error || !r.data){ mal(r && r.error); return; }
+      var el = document.getElementById('pc-dir-url'); if(el) el.value = _pcUrl(String(r.data));
+      _pcDirMsg(_PC_TXT.cambiada);
+    }, mal);
+  });
+}
+function _pcInvMsg(texto, bien){
+  var m = document.getElementById('pc-inv-msg'); if(!m) return;
+  m.textContent = texto; m.style.color = bien ? 'var(--g3)' : '#dc2626';
+}
+function _pcInvitar(correo){
+  if(_pcEnviando || !_pcEsDuenia()) return;
+  var el = document.getElementById('pc-inv-email');
+  var email = String(correo || (el && el.value) || '').trim().toLowerCase();
+  if(!/^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]+$/.test(email)){ _pcInvMsg(_PC_TXT.e_correo_invalido, false); return; }
+  _pcEnviando = true;
+  var btn = document.getElementById('pc-inv-boton'); if(btn){ btn.disabled = true; btn.textContent = _PC_TXT.enviando; }
+  _pcInvMsg('', true);
+  var fin = function(){ _pcEnviando = false; var b = document.getElementById('pc-inv-boton'); if(b){ b.disabled = false; b.textContent = _PC_TXT.invB; } };
+  var mal = function(e){ console.warn('[invitar por correo]', e); fin(); _pcInvMsg(_PC_TXT.e_envio, false); };
+  Promise.resolve(sb.functions.invoke('invitar-medico-correo', { body: { centro_id: miCentro.id, email: email } })).then(function(r){
+    if(!r || r.error || !r.data){ mal(r && r.error); return; }
+    if(!r.data.ok){ fin(); _pcInvMsg(_PC_TXT['e_' + r.data.codigo] || _PC_TXT.e_envio, false); return; }
+    fin();
+    if(el && !correo) el.value = '';
+    _pcInvMsg(_PC_TXT.enviada.split('{correo}').join(email), true);
+    _pcCargarLista();
+  }, mal);
+}
+function _pcReenviar(i){ var x = _pcInvitaciones[i]; if(x) _pcInvitar(x.email); }
+function _pcCargarLista(){
+  if(!_pcEsDuenia()) return;
+  Promise.resolve(sb.rpc('listar_invitaciones_correo', { p_centro_id: miCentro.id })).then(function(r){
+    var cont = document.getElementById('pc-inv-lista'); if(!cont) return;
+    if(!r || r.error || !r.data){ if(r && r.error) console.warn('[invitar por correo]', r.error); return; }
+    _pcInvitaciones = r.data;
+    if(!r.data.length){ cont.innerHTML = ''; return; }
+    cont.innerHTML = '<div style="font-size:.72rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin:14px 0 4px;">' + escHtml(_PC_TXT.listaT) + '</div>'
+      + r.data.map(function(x, i){
+        return '<div class="pc-inv-fila" style="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;border-top:1px solid var(--g9);padding:7px 0;">'
+          + '<div style="font-size:.83rem;color:var(--g3);overflow-wrap:anywhere;">' + escHtml(x.email) + '<div style="font-size:.75rem;color:var(--muted);">' + escHtml(_PC_TXT[x.estado] || x.estado) + '</div></div>'
+          + (x.estado === 'usada' ? '' : '<button type="button" class="pc-reenviar" onclick="_pcReenviar(' + i + ')" style="padding:6px 12px;background:#fff;color:var(--g3);border:1px solid var(--g8);border-radius:8px;font-size:.76rem;font-weight:700;cursor:pointer;">' + escHtml(_PC_TXT.reenviar) + '</button>')
+          + '</div>';
+      }).join('');
+  }, function(e){ console.warn('[invitar por correo]', e); });
+}
+var _showPanelPcOrig = showPanel;
+showPanel = function(id){
+  var r = _showPanelPcOrig.apply(this, arguments);
+  try{ if(id === 'administracion') _pcAdmCargar(); }catch(e){ console.warn('[catch]', e); }
+  return r;
+};
+_pcIniciar();
+// ══ «INVITAR MÉDICOS» SOLO POR CORREO (12/12/2026, orden escrita de la Dra., CLAUDE.md 10.646) ══
+// Solo AGREGA. En la ventana «Invitar médicos» se ve directamente el campo del correo y se OCULTAN (sin borrar nada) «Invitar por WhatsApp»,
+// «Generar código de invitación», el campo del WhatsApp del médico, «Enviar por WhatsApp» y su mensaje. El código sigue funcionando por detrás (lo usa el correo).
+// Si el servidor todavía no tiene la invitación por correo (no hay tarjeta «Invitar un médico por correo» en Administración), la ventana queda como estaba.
+// No toca «La dirección de tu centro» ni los WhatsApp de pacientes. Textos: los mismos ya aprobados de la invitación por correo.
+function _imcMsg(texto, bien){
+  var m = document.getElementById('imc-msg'); if(!m) return;
+  m.textContent = texto; m.style.color = bien ? 'var(--g3)' : '#dc2626';
+}
+function _imcEnviar(){
+  if(_pcEnviando || !_pcEsDuenia()) return;
+  var el = document.getElementById('imc-email');
+  var email = String((el && el.value) || '').trim().toLowerCase();
+  if(!/^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]+$/.test(email)){ _imcMsg(_PC_TXT.e_correo_invalido, false); return; }
+  _pcEnviando = true;
+  var btn = document.getElementById('imc-boton'); if(btn){ btn.disabled = true; btn.textContent = _PC_TXT.enviando; }
+  _imcMsg('', true);
+  var fin = function(){ _pcEnviando = false; var b = document.getElementById('imc-boton'); if(b){ b.disabled = false; b.textContent = _PC_TXT.invB; } };
+  var mal = function(e){ console.warn('[invitar por correo]', e); fin(); _imcMsg(_PC_TXT.e_envio, false); };
+  Promise.resolve(sb.functions.invoke('invitar-medico-correo', { body: { centro_id: miCentro.id, email: email } })).then(function(r){
+    if(!r || r.error || !r.data){ mal(r && r.error); return; }
+    if(!r.data.ok){ fin(); _imcMsg(_PC_TXT['e_' + r.data.codigo] || _PC_TXT.e_envio, false); return; }
+    fin();
+    if(el) el.value = '';
+    _imcMsg(_PC_TXT.enviada.split('{correo}').join(email), true);
+    try{ _pcCargarLista(); }catch(x){ console.warn('[catch]', x); }
+  }, mal);
+}
+var _imcInvitarOrig = _admInvitarDesdeVentana;
+_admInvitarDesdeVentana = function(){
+  var r = _imcInvitarOrig.apply(this, arguments);
+  try{
+    if(!document.getElementById('pc-inv-boton')) return r;   // el servidor todavía no tiene la invitación por correo: queda como estaba
+    var bloque = document.getElementById('centro-invitar-bloque'); if(bloque) bloque.style.display = 'none';
+    var slot = document.getElementById('adm-invitar-slot');
+    if(slot && !document.getElementById('imc-correo')){
+      var d = document.createElement('div'); d.id = 'imc-correo';
+      d.innerHTML = '<div style="font-size:.85rem;color:var(--g3);margin-bottom:8px;">' + escHtml(_PC_TXT.invA) + '</div>'
+        + '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">'
+        + '<input type="email" id="imc-email" placeholder="' + escHtml(_PC_TXT.invPh) + '" autocomplete="off" autocapitalize="none" onkeydown="if(event.key===\'Enter\'){event.preventDefault();_imcEnviar();}" style="flex:1;min-width:200px;padding:9px 14px;border:1.5px solid var(--g8);border-radius:8px;font-size:.85rem;font-family:\'Outfit\',sans-serif;box-sizing:border-box;">'
+        + '<button type="button" id="imc-boton" onclick="_imcEnviar()" style="padding:9px 18px;background:linear-gradient(135deg,var(--g5),var(--g4));color:#fff;border:none;border-radius:8px;font-size:.82rem;font-weight:700;cursor:pointer;font-family:\'Outfit\',sans-serif;">' + escHtml(_PC_TXT.invB) + '</button></div>'
+        + '<div id="imc-msg" role="status" style="font-size:.83rem;margin-top:8px;"></div>';
+      slot.appendChild(d);
+    }
+  }catch(x){ console.warn('[catch]', x); }
+  return r;
+};
+// ══ «VOLVER AL CENTRO» (12/12/2026, orden escrita de la Dra., CLAUDE.md 10.647) ══
+// El enlace del correo trae &volver=1: el médico que ya estuvo en ese centro entra con su correo y su contraseña de siempre en la portada del centro,
+// y el servidor (SQL 57a, volver_al_centro) lo vuelve a sumar. No crea cuentas. Quien decide es siempre el servidor.
+// Textos: solo los que ya estaban aprobados (portada del centro, carteles de la invitación y «Listo. Volviste a {centro}.»).
+function _vcCodigo(){
+  try{
+    var q = new URLSearchParams(window.location.search);
+    return (q.get('volver') === '1' && _pcLeerDireccion()) ? String(q.get('codigo') || '').trim().toUpperCase() : '';
+  }catch(e){ console.warn('[catch]', e); return ''; }
+}
+var _vcHecho = false;
+var _vcAbrirOrig = _inviAbrir;
+_inviAbrir = function(codigo){
+  if(_vcCodigo()) return;   // el que vuelve no ve «Creá tu cuenta»
+  return _vcAbrirOrig.apply(this, arguments);
+};
+var _vcPintarOrig = _pcPintar;
+_pcPintar = function(){
+  var r = _vcPintarOrig.apply(this, arguments);
+  try{
+    var codigo = _vcCodigo();
+    if(codigo){
+      Promise.resolve(sb.rpc('portada_invitacion_correo', { p_direccion: _pcDireccion, p_codigo: codigo })).then(function(rc){
+        var el = document.getElementById('pc-user');
+        if(el && !el.value && rc && !rc.error && rc.data) el.value = String(rc.data);
+      }, function(e){ console.warn('[volver al centro]', e); });
+    }
+  }catch(e){ console.warn('[catch]', e); }
+  return r;
+};
+function _vcAvisarAlEntrar(centro){
+  var vueltas = 0;
+  var t = setInterval(function(){
+    vueltas++;
+    if(document.body.classList.contains('in-app') && usuarioActual){ clearInterval(t); setTimeout(function(){ _ciAvisoVolvio(centro); }, 900); }
+    else if(vueltas > 60) clearInterval(t);
+  }, 500);
+}
+var _vcIngresarOrig = _pcIngresar;
+_pcIngresar = function(){
+  var codigo = _vcCodigo();
+  if(!codigo || _vcHecho) return _vcIngresarOrig.apply(this, arguments);
+  if(_pcEnCurso) return;
+  var u = ((document.getElementById('pc-user') || {}).value || '').trim();
+  var p = ((document.getElementById('pc-pass') || {}).value || '');
+  if(!u || !p){ alert(_PC_TXT.faltan); return; }
+  _pcEnCurso = true;
+  var btn = document.getElementById('pc-ingresar'); if(btn) btn.disabled = true;
+  var libre = function(){ _pcEnCurso = false; var b = document.getElementById('pc-ingresar'); if(b) b.disabled = false; };
+  var salir = function(){ try{ return Promise.resolve(sb.auth.signOut({ scope: 'local' })).catch(function(e){ console.warn('[catch]', e); }); }catch(e){ console.warn('[catch]', e); return Promise.resolve(); } };
+  var noSePudo = function(e){ console.warn('[volver al centro]', e); salir().then(function(){ libre(); alert(_PC_TXT.noComprobar); }); };
+  var seguir = function(){ libre(); _vcIngresarOrig(); };   // el ingreso de siempre (cuenta del centro y computadora aprobada)
+  window._reingresoCancelado = true;
+  Promise.resolve(sb.auth.signInWithPassword({ email: u, password: p })).then(function(r){
+    if(!r || r.error){ libre(); alert(_PC_TXT.malas); return; }
+    return Promise.resolve(sb.rpc('volver_al_centro', { p_codigo: codigo })).then(function(rv){
+      var x = rv && !rv.error && rv.data && rv.data[0];
+      if(!x){ noSePudo(rv && rv.error); return; }
+      var centro = x.centro_nombre || _pcNombre;
+      if(x.estado === 'ok'){ _vcHecho = true; _vcAvisarAlEntrar(centro); seguir(); return; }
+      // Si ya es del centro (por ejemplo, tocó el enlace dos veces) entra como siempre.
+      return Promise.resolve(sb.rpc('soy_de_este_centro', { p_direccion: _pcDireccion })).then(function(rc){
+        if(rc && rc.data === true){ _vcHecho = true; seguir(); return; }
+        salir().then(function(){
+          libre();
+          var el = document.getElementById('pc-pass'); if(el) el.value = '';
+          var clave = _inviClave(x.estado === 'muchos_intentos' ? 'limite' : x.estado, 'consulta');
+          _inviCartel(clave, { centro: centro }, true);
+        });
+      });
+    });
+  }).catch(noSePudo);
+};
+// ══ PORTADA DEL CENTRO EN LOS EQUIPOS APROBADOS (10/12/2026, orden escrita de la Dra., opción B, CLAUDE.md 10.640) ══
+// Solo AGREGA. Al abrir la dirección de siempre (sin nada detrás), un equipo que ya tiene guardado su código le pregunta al servidor (SQL 56a) si algún
+// centro lo tiene aprobado; si es así, muestra la portada de ese centro. Equipo no aprobado o bloqueado, celular, sin el SQL o sin conexión: portada
+// general de siempre. «Ir a MedHistoriaClinicaOnline» lleva a ?general=1, que nunca muestra la portada del centro.
+var _PE_MARCA = 'mhcd_equipo_de_centro';   // guarda solo un «1»: sirve para tapar la portada general mientras se pregunta. El que decide es siempre el servidor.
+function _peLeer(k){ try{ return localStorage.getItem(k); }catch(e){ console.warn('[catch]', e); return null; } }
+function _peMarcar(si){ try{ if(si) localStorage.setItem(_PE_MARCA, '1'); else localStorage.removeItem(_PE_MARCA); }catch(e){ console.warn('[catch]', e); } }
+function _peCorresponde(){
+  try{
+    if(_pcDireccion || window.location.search || window.location.hash) return false;   // enlaces con algo detrás (invitación, clave nueva, centro, general): como están
+    if(_aseEsCelularLocal()) return false;
+    if(sessionStorage.getItem('mhcd_abrir_centro') === '1') return false;
+    var t = _peLeer('mhcd_device_token');   // no se crea el código: un visitante nuevo no pregunta nada
+    return !!(t && t.length >= 16);
+  }catch(e){ console.warn('[catch]', e); return false; }
+}
+function _peIniciar(){
+  if(!_peCorresponde()) return;
+  var tapado = _peLeer(_PE_MARCA) === '1';
+  var terminado = false, toco = false;
+  var anotar = function(){ toco = true; };
+  var soltar = function(){ document.removeEventListener('pointerdown', anotar, true); document.removeEventListener('keydown', anotar, true); };
+  if(tapado) _pcCaja('<p style="color:#5a7362;font-size:.9rem;">' + escHtml(_PC_TXT.cargando) + '</p>');
+  else { document.addEventListener('pointerdown', anotar, true); document.addEventListener('keydown', anotar, true); }
+  // No aprobado, error o sin respuesta: queda la portada general, sin decir nada.
+  var general = function(e){ if(terminado) return; terminado = true; soltar(); if(e) console.warn('[portada del equipo]', e); if(tapado) _pcCerrarPortada(); };
+  setTimeout(function(){ general('sin respuesta'); }, 8000);
+  Promise.resolve(sb.rpc('portada_de_este_equipo', { p_device_token: _peLeer('mhcd_device_token') })).then(function(r){
+    if(terminado) return;
+    if(!r || r.error){ general(r && r.error); return; }
+    var dir = String(r.data || '');
+    if(!/^[a-f0-9]{24}$/.test(dir)){ _peMarcar(false); general(); return; }
+    return Promise.resolve(sb.rpc('portada_centro_publica', { p_direccion: dir })).then(function(rn){
+      if(terminado) return;
+      if(!rn || rn.error || !rn.data){ general(rn && rn.error); return; }
+      _peMarcar(true);
+      // Si la persona ya empezó a usar la página general (o está cambiando su clave o registrándose), no se le tapa la pantalla.
+      var ocupado = !!usuarioActual || toco || !!document.getElementById('invi-overlay') || (typeof _pendingPasswordRecovery !== 'undefined' && !!_pendingPasswordRecovery);
+      if(ocupado){ general(); return; }
+      terminado = true; soltar();
+      _pcDireccion = dir; _pcNombre = String(rn.data);
+      _pcNoIndexar(); _pcPintar();
+    });
+  }).catch(general);
+}
+var _pePintarOrig = _pcPintar;
+_pcPintar = function(){
+  var r = _pePintarOrig.apply(this, arguments);
+  var a = document.getElementById('pc-ir');
+  if(a) a.setAttribute('href', window.location.pathname + '?general=1');
+  return r;
+};
+_peIniciar();
+// ══ «ADMINISTRACIÓN» DESDE «INICIO DEL CENTRO» (10/12/2026, orden escrita de la Dra., CLAUDE.md 10.641) ══
+// Solo para la DUEÑA: tarjeta nueva «Administración» en el inicio del centro, botón «← Volver al inicio del centro» dentro de Administración y, por orden
+// escrita, el botón «Administración» deja de verse en el menú de la izquierda y en «Más» del celular. La pantalla de Administración no cambia.
+// Miembros y cuentas individuales no tenían nada de esto: siguen igual.
+var _AI_TXT = { titulo: 'Administración', detalle: 'Plan, nombre, médicos y computadoras', volver: '← Volver al inicio del centro' };
+function _aiOcultarDelMenu(){
+  if(!_icEsDuenia()) return;
+  ['sb-item-administracion', 'mob-more-administracion'].forEach(function(id){ var b = document.getElementById(id); if(b) b.style.display = 'none'; });
+}
+var _aiEntradaOrig = _admActualizarEntrada;
+_admActualizarEntrada = function(){
+  var r = _aiEntradaOrig.apply(this, arguments);
+  try{ _aiOcultarDelMenu(); }catch(e){ console.warn('[catch]', e); }
+  return r;
+};
+var _aiRenderOrig = _icRender;
+_icRender = function(){
+  var r = _aiRenderOrig.apply(this, arguments);
+  try{
+    var g = document.getElementById('ic-tarjetas');
+    if(g && _icEsDuenia() && !document.getElementById('ic-card-administracion')){
+      g.insertAdjacentHTML('beforeend', _icTarjeta('', '🏛️', _AI_TXT.titulo, _AI_TXT.detalle, 'administracion', 'centro'));
+      g.lastElementChild.id = 'ic-card-administracion';
+    }
+  }catch(e){ console.warn('[catch]', e); }
+  return r;
+};
+var _aiAsegurarOrig = _admAsegurarDom;
+_admAsegurarDom = function(){
+  var r = _aiAsegurarOrig.apply(this, arguments);
+  try{
+    var p = document.getElementById('panel-administracion');
+    if(p && !document.getElementById('ai-volver')){
+      var b = document.createElement('button'); b.type = 'button'; b.id = 'ai-volver'; b.textContent = _AI_TXT.volver;
+      b.style.cssText = 'display:inline-block;margin:0 0 12px;padding:8px 14px;background:#fff;color:var(--g3);border:1px solid var(--g8);border-radius:8px;font-size:.82rem;font-weight:700;cursor:pointer;font-family:inherit;';
+      b.onclick = function(){ showPanel('inicio-centro'); };
+      p.insertBefore(b, p.firstChild);
+    }
+  }catch(e){ console.warn('[catch]', e); }
+  return r;
+};
+
+// ══ AL TERMINAR DE CREAR EL CENTRO, SU PORTADA (10/12/2026, orden escrita de la Dra., CLAUDE.md 10.643) ══
+// Terminado el alta, en vez de entrar directo se muestra la portada propia del centro; la computadora no necesita estar aprobada. Los campos van VACÍOS (orden de la Dra.: la usan los médicos).
+// Al ingresar aparece igual el aviso «Centro creado — falta el pago». Si algo falla antes de poder mostrar la portada, entra directo como siempre.
+var _CP_TXT = { creado: '✅ Tu centro quedó creado. Entrá con tu correo y tu contraseña.' };
+var _CP_PAGO = 'mh_alta_pago';   // en la pestaña: correo y plan, solo para mostrar el aviso del pago cuando ingrese
+var _cpCorreo = null;
+var _cpEntrarOrig = _entrarAppPostRegistroCentro;
+_entrarAppPostRegistroCentro = function(cb){
+  var yo = this, d = window._cpAlta; window._cpAlta = null;
+  var decidido = false, tope = null;
+  var directo = function(e){ if(decidido) return; decidido = true; clearTimeout(tope); if(e) console.warn('[portada tras el alta]', e); _cpEntrarOrig.call(yo, cb); };
+  if(!d || !d.centroId || !d.email){ directo(); return; }
+  tope = setTimeout(function(){ directo('sin respuesta'); }, 12000);
+  var dir = '', nombre = '';
+  Promise.resolve(sb.rpc('mi_direccion_portada', { p_centro_id: d.centroId })).then(function(r){
+    dir = String((r && !r.error && r.data) || '');
+    if(!/^[a-f0-9]{24}$/.test(dir)) throw new Error('sin dirección');
+    return sb.rpc('portada_centro_publica', { p_direccion: dir });
+  }).then(function(rn){
+    if(!rn || rn.error || !rn.data) throw new Error('sin portada');
+    nombre = String(rn.data);
+    // Se espera (hasta 4 segundos) a que quede registrada la aceptación de los términos antes de cerrar la sesión.
+    return Promise.race([Promise.resolve(window._legalEnCurso), new Promise(function(listo){ setTimeout(listo, 4000); })]);
+  }).then(function(){
+    if(decidido) return;
+    decidido = true; clearTimeout(tope);   // desde acá ya no se entra directo
+    var mostrar = function(){
+      try{ sessionStorage.setItem(_CP_PAGO, JSON.stringify({ email: String(d.email).toLowerCase(), plan: d.plan })); }catch(e){ console.warn('[catch]', e); }
+      usuarioActual = null; window._mhAvisoDuenoSinAprobar = false;
+      try{ cerrarPago(); }catch(e){ console.warn('[catch]', e); }
+      try{ history.replaceState(null, '', window.location.pathname + '?centro=' + dir); }catch(e){ console.warn('[catch]', e); }
+      _pcDireccion = dir; _pcNombre = nombre; _cpCorreo = d.email;
+      _pcNoIndexar(); _pcPintar();
+    };
+    Promise.resolve(sb.auth.signOut({ scope: 'local' })).then(function(so){
+      if(so && so.error){ console.warn('[portada tras el alta]', so.error); _cpEntrarOrig.call(yo, cb); return; }
+      mostrar();
+    }, function(e){ console.warn('[portada tras el alta]', e); _cpEntrarOrig.call(yo, cb); });
+  }).catch(directo);
+};
+var _cpPintarOrig = _pcPintar;
+_pcPintar = function(){
+  var r = _cpPintarOrig.apply(this, arguments);
+  try{   // la portada la usan todos los médicos del centro: sin usuario ni contraseña guardados
+    var eu = document.getElementById('pc-user'), ep = document.getElementById('pc-pass');
+    if(eu){ eu.setAttribute('autocomplete', 'off'); eu.setAttribute('name', 'pc-correo-' + Date.now()); }
+    if(ep) ep.setAttribute('autocomplete', 'new-password');
+  }catch(e){ console.warn('[catch]', e); }
+  try{
+    if(_cpCorreo){
+      var marca = document.getElementById('pc-marca');
+      if(marca && !document.getElementById('pc-creado')){
+        var p = document.createElement('p'); p.id = 'pc-creado'; p.textContent = _CP_TXT.creado;
+        p.style.cssText = 'margin:0 0 14px;font-size:.85rem;color:#145a32;background:#dcfce7;border-radius:8px;padding:10px 12px;line-height:1.5;font-weight:600;';
+        marca.parentNode.insertBefore(p, marca.nextSibling);
+      }
+
+    }
+  }catch(e){ console.warn('[catch]', e); }
+  return r;
+};
+function _cpAvisoDelPago(){
+  var g = null; try{ g = JSON.parse(sessionStorage.getItem(_CP_PAGO) || 'null'); }catch(e){ console.warn('[catch]', e); }
+  if(!g || !usuarioActual || String(usuarioActual.email || '').toLowerCase() !== g.email || !(miCentro && miCentro.id)) return;
+  try{ sessionStorage.removeItem(_CP_PAGO); }catch(e){ console.warn('[catch]', e); }
+  _cpCorreo = null;
+  if(!document.getElementById('centro-transfer-overlay')) abrirPanelTransferenciaCentro(g.plan);
+}
+var _cpCentroOrig = cargarMiCentro;
+cargarMiCentro = function(callback){
+  return _cpCentroOrig.call(this, function(){
+    var r; if(callback) r = callback.apply(this, arguments);
+    try{ _cpAvisoDelPago(); }catch(e){ console.warn('[catch]', e); }
+    return r;
+  });
+};
+// ══ LA PORTADA DEL CENTRO CON LA ESTÉTICA DE LA PÁGINA GENERAL (10/12/2026, orden escrita de la Dra., CLAUDE.md 10.645) ══
+// Solo cambia el aspecto de la portada del centro (#pc-overlay). Copia los estilos de la página general: barra de arriba con la marca (nav y .logo),
+// fondo verde con brillos (.hero y .orb), título grande (.hero h1 y em), texto (.hero p) y botón verde (.cta-main). La página general no se toca.
+(function(){
+  if(document.getElementById('pc-estilo-verde')) return;
+  var st = document.createElement('style'); st.id = 'pc-estilo-verde';
+  var o = '#pc-overlay', c = '#pc-overlay #pc-caja';
+  st.textContent = [
+    o + '{background:radial-gradient(circle at 200px 200px,rgba(34,160,80,.18) 0,transparent 300px),radial-gradient(circle at calc(100% - 150px) calc(100% - 250px),rgba(109,222,150,.12) 0,transparent 220px),linear-gradient(155deg,var(--g1) 0%,var(--g2) 45%,#061d0b 100%) !important;padding:96px 20px 48px !important;}',
+    c + '{background:transparent !important;box-shadow:none !important;border-radius:0 !important;padding:0 !important;max-width:780px !important;width:100% !important;font-family:\'Outfit\',sans-serif !important;}',
+    c + ' #pc-marca{position:fixed;top:0;left:0;right:0;z-index:2;height:64px;display:flex;align-items:center;padding:0 48px;margin:0 !important;background:rgba(4,43,16,.96);backdrop-filter:blur(16px);border-bottom:1px solid rgba(52,196,100,.18);text-align:left;}',
+    c + ' #pc-nombre{font-family:\'Cormorant Garamond\',serif !important;font-size:clamp(3rem,8vw,5.2rem) !important;color:#fff !important;line-height:1.1 !important;font-weight:700 !important;margin:0 !important;overflow-wrap:anywhere;}',
+    c + ' #pc-nombre em{color:var(--g7);font-style:normal;}',
+    c + ' p{color:var(--g8) !important;}',
+    c + ' #pc-nombre + p{font-size:clamp(1.15rem,4.4vw,1.4rem) !important;font-weight:300 !important;margin:18px 0 30px !important;line-height:1.6 !important;}',
+    c + ' input,' + c + ' #pc-ingresar{max-width:600px;margin-left:auto !important;margin-right:auto !important;}',
+    c + ' div:has(> #pc-pass){max-width:600px;margin:0 auto;}',
+    c + ' input{font-family:\'Outfit\',sans-serif !important;background:var(--cream) !important;color:var(--text) !important;border:1.5px solid rgba(109,222,150,.55) !important;border-radius:10px !important;font-size:1.25rem !important;padding:19px 22px !important;margin-top:9px !important;margin-bottom:9px !important;}',
+    c + ' input::placeholder{color:var(--muted) !important;opacity:1;}',
+    c + ' input:focus{border-color:var(--g7) !important;box-shadow:0 0 0 3px rgba(109,222,150,.4) !important;}',
+    c + ' #pc-pass{padding-right:62px !important;}',
+    c + ' #pc-pass + button{color:var(--muted) !important;font-size:1.4rem !important;right:14px !important;}',
+    c + ' #pc-ingresar{display:block;width:100%;background:linear-gradient(135deg,var(--g5),var(--g4)) !important;color:#fff !important;padding:19px 36px !important;border:none !important;border-radius:10px !important;font-size:1.35rem !important;font-weight:600 !important;font-family:\'Outfit\',sans-serif !important;box-shadow:0 8px 28px rgba(34,160,80,.35) !important;margin-top:18px !important;transition:all .25s;}',
+    c + ' #pc-ingresar:hover{transform:translateY(-3px);box-shadow:0 14px 36px rgba(34,160,80,.45) !important;}',
+    c + ' #pc-ingresar:disabled{opacity:.65;transform:none;}',
+    c + ' #pc-olvido{color:var(--g7) !important;font-size:1.15rem !important;margin-top:26px !important;text-decoration:underline;}',
+    c + ' #pc-creado{display:inline-block;background:rgba(52,196,100,.15) !important;border:1px solid rgba(52,196,100,.35) !important;color:#fff !important;font-size:1.1rem !important;font-weight:600 !important;line-height:1.5;padding:12px 22px !important;border-radius:30px !important;margin:0 0 24px !important;}',
+    // Toda la pantalla (orden de la Dra., mismo 10.645): mientras la portada está abierta no se ve la barra para deslizar de la página de atrás.
+    'html:has(#pc-overlay),html:has(#pc-overlay) body{overflow:hidden !important;}',
+    o + '{top:0 !important;left:0 !important;right:0 !important;bottom:0 !important;width:auto !important;height:auto !important;scrollbar-width:none;}',
+    o + '::-webkit-scrollbar{display:none;}',
+    // La marca de arriba, un poco más grande.
+    c + ' #pc-marca{height:76px;}',
+    c + ' #pc-marca .logo-text{font-size:1.65rem;}',
+    c + ' #pc-marca .logo-icon{width:38px;height:46px;}',
+    '@media (max-width:600px){' + c + ' #pc-marca .logo-text{font-size:1.4rem;}' + c + ' #pc-marca .logo-icon{width:32px;height:39px;}}',
+    '@media (max-width:768px){' + c + ' #pc-marca{padding:0 16px;}}',
+    '@media (max-width:600px){' + o + '{padding:88px 16px 32px !important;}' + c + ' #pc-creado{border-radius:14px !important;}}'
+  ].join('\n');
+  document.head.appendChild(st);
+  // La marca de la barra es la misma de la página general (el mismo dibujo y las mismas letras), sin enlaces ni menús.
+  var marca = function(){
+    var m = document.getElementById('pc-marca'), orig = document.querySelector('nav .logo');
+    if(!m || !orig || m.querySelector('.logo-text')) return;
+    var copia = document.createElement('div'); copia.className = 'logo'; copia.innerHTML = orig.innerHTML;
+    m.textContent = ''; m.appendChild(copia);
+  };
+  // Como el título de la página general: una parte en blanco y otra en verde claro. «Centro Médico» / «Norte».
+  var titulo = function(){
+    var h = document.getElementById('pc-nombre'); if(!h || h.querySelector('em')) return;
+    var t = h.textContent.trim();
+    var p = t.match(/^(centro m[eé]dico|centro|cl[ií]nica|consultorios?|sanatorio|instituto|policl[ií]nico)\s+(.+)$/i) || t.match(/^(.*\S)\s+(\S+)$/);
+    if(!p) return;
+    h.textContent = p[1] + ' ';
+    var em = document.createElement('em'); em.textContent = p[2]; h.appendChild(em);
+  };
+  var vestir = function(){ try{ marca(); titulo(); }catch(e){ console.warn('[catch]', e); } };
+  var cajaOrig = _pcCaja;
+  _pcCaja = function(){ var r = cajaOrig.apply(this, arguments); vestir(); return r; };
+  vestir();   // por si la portada ya estaba dibujada
+})();
+// ══ GUÍA «TU CENTRO MÉDICO»: EL AVISO «EL PASO 1 TODAVÍA NO ESTÁ ACTIVO» SIGUE EL INTERRUPTOR (orden escrita de la Dra.) ══
+// El aviso sigue estando; se muestra mientras la inscripción esté cerrada (mismo criterio que el botón «Inscribir mi Centro Médico») y se oculta solo cuando se abre.
+function _ctrAvisoCerrado(){
+  try{ var e = document.getElementById('ctr-aviso-cerrado'); if(e) e.style.display = _centroRegistroBloqueado() ? '' : 'none'; }catch(x){ console.warn('[catch]', x); }
+}
+var _ctrCdbOrig = cargarDatosBancarios;
+cargarDatosBancarios = function(cb){
+  return _ctrCdbOrig.call(this, function(){ try{ _ctrAvisoCerrado(); }catch(x){ console.warn('[catch]', x); } if(cb) return cb.apply(this, arguments); });
+};
+(function(){ var d = document.getElementById('sec-centro-medico'); if(d) d.addEventListener('toggle', _ctrAvisoCerrado); _ctrAvisoCerrado(); })();
 // ══ REGISTRO DE PRUEBA GRATIS SIN CUENTAS A MEDIAS (08/12/2026, orden escrita de la Dra., CLAUDE.md 10.605) ══
 // La página espera al servidor antes de dar la cuenta por creada. TEXTOS APROBADOS por la Dra. en su orden.
 var _REG_TXT = {
@@ -23475,6 +24099,28 @@ function limpiarEstudios(){
   var od=document.getElementById('est-otro-div');if(od)od.style.display='none';
   showPanel('hc');
 }
+// ══ «MEJORAR MI PLAN» SOLO EN ADMINISTRACIÓN PARA LA DUEÑA (13/12/2026, orden escrita de la Dra., CLAUDE.md 10.650) ══
+// La dueña (médica o no) no ve el botón en el menú de la izquierda ni la frase del add-on que lo nombra. Individuales y miembros: sin cambios.
+(function(){ try{ var st = document.createElement('style'); st.id = 'mh-estilo-duenia-sin-mejorar'; st.textContent = 'body.mh-duenia-centro .sb-item[onclick="abrirMejorarPlanIndividual()"]{display:none !important;}'; (document.head || document.documentElement).appendChild(st); }catch(e){ console.warn('[catch]', e); } })();
+function _mpMarcarDuenia(){ try{ if(document.body) document.body.classList.toggle('mh-duenia-centro', _icEsDuenia()); }catch(e){ console.warn('[catch]', e); } }
+var _mpCargarOrig = cargarMiCentro;
+cargarMiCentro = function(callback){
+  return _mpCargarOrig.call(this, function(){ _mpMarcarDuenia(); if(callback) return callback.apply(this, arguments); });
+};
+var _mpCerrarOrig = cerrarApp;
+cerrarApp = function(){ try{ document.body.classList.remove('mh-duenia-centro'); }catch(e){ console.warn('[catch]', e); } return _mpCerrarOrig.apply(this, arguments); };
+function _mpSinFrase(t){ return (typeof t === 'string' && _icEsDuenia()) ? t.replace(/\s*Podés contratarlo desde "Mejorar mi plan"\./g, '') : t; }
+var _mpSinOrig = _sinInvitacionPlan;
+_sinInvitacionPlan = function(t){ return _mpSinFrase(_mpSinOrig(t)); };
+var _mpTarjetaOrig = _tarjetaAviso;
+_tarjetaAviso = function(o){
+  if(o && _icEsDuenia()){
+    var c = {}; for(var k in o){ if(Object.prototype.hasOwnProperty.call(o, k)) c[k] = o[k]; }
+    if(Array.isArray(o.parrafos)) c.parrafos = o.parrafos.map(_mpSinFrase);
+    o = c;
+  }
+  return _mpTarjetaOrig.apply(this, [o].concat([].slice.call(arguments, 1)));
+};
 </script>
 
 <div id="modalTelOverlay" style="display:none;position:fixed;inset:0;background:rgba(4,20,8,.85);z-index:99998;align-items:center;justify-content:center;padding:20px;">
