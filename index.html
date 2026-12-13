@@ -24135,5 +24135,64 @@ _tarjetaAviso = function(o){
   </div>
 </div>
 
+<script>
+// ══ LETRAS MÁS CHICAS EN LA PORTADA DEL CENTRO (13/12/2026, orden escrita de la Dra., CLAUDE.md 10.663) ══
+// Solo tamaños y espaciados de la portada del centro (#pc-overlay), iguales o menores que los de la portada general
+// (barra de 64px y marca 1.1rem como `nav`, subtítulo 1.1rem como `.hero p`, botón como `.cta-main`). No cambia textos ni funciones.
+(function(){
+  if(document.getElementById('pc-estilo-letras')) return;
+  var st = document.createElement('style'); st.id = 'pc-estilo-letras';
+  var o = 'html #pc-overlay', c = 'html #pc-overlay #pc-caja';
+  st.textContent = [
+    c + ' #pc-marca{height:64px;}',
+    c + ' #pc-marca .logo-text{font-size:1.1rem;}',
+    c + ' #pc-marca .logo-icon{width:28px;height:34px;}',
+    c + ' #pc-nombre{font-size:clamp(2.375rem,5.82vw,4.1875rem) !important;text-wrap:balance;}',
+    c + ' #pc-nombre + p{font-size:1.1rem !important;margin:16px 0 32px !important;line-height:1.75 !important;}',
+    c + ' input,' + c + ' #pc-ingresar,' + c + ' div:has(> #pc-pass){max-width:380px;}',
+    c + ' input{font-size:1.1rem !important;padding:13px 16px !important;}',
+    c + ' #pc-pass{padding-right:52px !important;}',
+    c + ' #pc-pass + button{font-size:1.1rem !important;}',
+    c + ' #pc-ingresar{font-size:1.1rem !important;padding:15px 36px !important;}',
+    c + ' #pc-olvido{font-size:.95rem !important;margin-top:20px !important;}',
+    '@media (max-width:600px){' + o + '{padding:80px 16px 32px !important;}}'
+  ].join('\n');
+  document.head.appendChild(st);
+})();
+</script>
+
+<script>
+// ══ CARTELES DE «VOLVER AL CENTRO» (13/12/2026, orden escrita de la Dra., textos aprobados, CLAUDE.md 10.667) ══
+// Solo cuando el servidor confirma la vuelta (volver_al_centro responde 'ok' y anota medico_volvio): _vcAvisarAlEntrar se llama únicamente en ese caso.
+// Computadora aprobada: cartel al entrar. No aprobada: este cartel reemplaza, esa vez, al «Acceso no disponible desde este dispositivo».
+// Enlace usado o vencido, celular, invitación por correo e ingreso común: carteles de siempre.
+var _VC_CARTEL = {
+  volvio: 'Listo, volviste a {centro}.',
+  sinAprobar: 'Volviste a {centro}, pero esta computadora no está aprobada.',
+  sinAprobar2: 'Pedile a la dueña del centro que la apruebe, o entrá desde una computadora aprobada.'
+};
+function _vcCartel(icono, titulo, parrafo, centro){
+  _tarjetaAvisoArriba({ icono: icono, titulo: titulo.split('{centro}').join(centro || ''), parrafos: parrafo ? [parrafo] : [] });
+  try{ var ov = document.getElementById('tarjeta-aviso-overlay'); if(ov && ov.firstChild) ov.firstChild.style.overflowWrap = 'anywhere'; }catch(e){ console.warn('[catch]', e); }
+}
+_vcAvisarAlEntrar = function(centro){
+  var avisoDeSiempre = window.alert, vueltas = 0, t = null;
+  var soltar = function(){ clearInterval(t); if(window.alert === interceptar) window.alert = avisoDeSiempre; };
+  var interceptar = function(m){
+    var s = String(m || '');
+    if(s.indexOf('🔒') === 0 && /Acceso no disponible|todavía no fue aprobado|fue bloqueado por el dueño/.test(s)){
+      soltar(); _vcCartel('🔒', _VC_CARTEL.sinAprobar, _VC_CARTEL.sinAprobar2, centro); return;
+    }
+    return avisoDeSiempre.apply(window, arguments);
+  };
+  window.alert = interceptar;
+  t = setInterval(function(){
+    vueltas++;
+    if(document.body.classList.contains('in-app') && usuarioActual){ soltar(); setTimeout(function(){ _vcCartel('✅', _VC_CARTEL.volvio, '', centro); }, 900); }
+    else if(vueltas > 60) soltar();
+  }, 500);
+};
+</script>
+
 </body>
 </html>
