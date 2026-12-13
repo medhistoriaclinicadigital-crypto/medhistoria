@@ -21213,7 +21213,7 @@ function _admRender(){
     html += _admTarjeta('💰 Facturación', '<div style="font-size:.85rem;color:var(--g3);">Emití y consultá las facturas de tu centro.</div>' + _admBoton('Ir a Facturación', "showPanel('facturacion')"));
     // 5) Plan
     var pagoPend = ((miCentro.plan_estado || 'activo') !== 'activo');
-    html += _admTarjeta('💼 Plan del centro', '<div style="font-size:.85rem;color:var(--g3);">' + escHtml(_admPlanTexto()) + '</div>' + (pagoPend ? _admBoton('Ver datos de transferencia', 'verDatosTransferenciaCentro()') : _admBoton('Mejorar plan', 'abrirMejorarPlan()')));
+    html += _admTarjeta('💼 Plan del centro', '<div style="font-size:.85rem;color:var(--g3);">' + escHtml(_admPlanTexto()) + '</div>' + (pagoPend ? _admBoton('Ver datos de transferencia', 'verDatosTransferenciaCentro()') + ' ' + _admBoton('Mejorar plan', 'abrirMejorarPlan()') : _admBoton('Mejorar plan', 'abrirMejorarPlan()')));
     // 6) Nombre
     html += _admTarjeta('✏️ Nombre del centro', '<div style="font-size:.85rem;color:var(--g3);">' + escHtml(miCentro.nombre || '') + '</div>' + _admBoton('Cambiar nombre', 'editarNombreCentro()'));
     // 7) Datos para facturar (08/12/2026; solo llega acá el dueño)
@@ -24218,6 +24218,28 @@ function limpiarEstudios(){
   var od=document.getElementById('est-otro-div');if(od)od.style.display='none';
   showPanel('hc');
 }
+// ══ «MEJORAR MI PLAN» SOLO EN ADMINISTRACIÓN PARA LA DUEÑA (13/12/2026, orden escrita de la Dra., CLAUDE.md 10.650) ══
+// La dueña (médica o no) no ve el botón en el menú de la izquierda ni la frase del add-on que lo nombra. Individuales y miembros: sin cambios.
+(function(){ try{ var st = document.createElement('style'); st.id = 'mh-estilo-duenia-sin-mejorar'; st.textContent = 'body.mh-duenia-centro .sb-item[onclick="abrirMejorarPlanIndividual()"]{display:none !important;}'; (document.head || document.documentElement).appendChild(st); }catch(e){ console.warn('[catch]', e); } })();
+function _mpMarcarDuenia(){ try{ if(document.body) document.body.classList.toggle('mh-duenia-centro', _icEsDuenia()); }catch(e){ console.warn('[catch]', e); } }
+var _mpCargarOrig = cargarMiCentro;
+cargarMiCentro = function(callback){
+  return _mpCargarOrig.call(this, function(){ _mpMarcarDuenia(); if(callback) return callback.apply(this, arguments); });
+};
+var _mpCerrarOrig = cerrarApp;
+cerrarApp = function(){ try{ document.body.classList.remove('mh-duenia-centro'); }catch(e){ console.warn('[catch]', e); } return _mpCerrarOrig.apply(this, arguments); };
+function _mpSinFrase(t){ return (typeof t === 'string' && _icEsDuenia()) ? t.replace(/\s*Podés contratarlo desde "Mejorar mi plan"\./g, '') : t; }
+var _mpSinOrig = _sinInvitacionPlan;
+_sinInvitacionPlan = function(t){ return _mpSinFrase(_mpSinOrig(t)); };
+var _mpTarjetaOrig = _tarjetaAviso;
+_tarjetaAviso = function(o){
+  if(o && _icEsDuenia()){
+    var c = {}; for(var k in o){ if(Object.prototype.hasOwnProperty.call(o, k)) c[k] = o[k]; }
+    if(Array.isArray(o.parrafos)) c.parrafos = o.parrafos.map(_mpSinFrase);
+    o = c;
+  }
+  return _mpTarjetaOrig.apply(this, [o].concat([].slice.call(arguments, 1)));
+};
 </script>
 
 <div id="modalTelOverlay" style="display:none;position:fixed;inset:0;background:rgba(4,20,8,.85);z-index:99998;align-items:center;justify-content:center;padding:20px;">
