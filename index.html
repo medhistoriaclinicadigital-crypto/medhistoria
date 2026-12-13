@@ -24356,5 +24356,39 @@ _admTarjeta = function(titulo, cuerpoHtml){
 })();
 </script>
 
+<script>
+// ══ CARTELES DE «VOLVER AL CENTRO» (13/12/2026, orden escrita de la Dra., textos aprobados, CLAUDE.md 10.667) ══
+// Solo cuando el servidor confirma la vuelta (volver_al_centro responde 'ok' y anota medico_volvio): _vcAvisarAlEntrar se llama únicamente en ese caso.
+// Computadora aprobada: cartel al entrar. No aprobada: este cartel reemplaza, esa vez, al «Acceso no disponible desde este dispositivo».
+// Enlace usado o vencido, celular, invitación por correo e ingreso común: carteles de siempre.
+var _VC_CARTEL = {
+  volvio: 'Listo, volviste a {centro}.',
+  volvio2: 'Entrá con tu correo y tu contraseña de siempre.',
+  sinAprobar: 'Volviste a {centro}, pero esta computadora no está aprobada.',
+  sinAprobar2: 'Pedile a la dueña del centro que la apruebe, o entrá desde una computadora aprobada.'
+};
+function _vcCartel(icono, titulo, parrafo, centro){
+  _tarjetaAvisoArriba({ icono: icono, titulo: titulo.split('{centro}').join(centro || ''), parrafos: [parrafo] });
+  try{ var ov = document.getElementById('tarjeta-aviso-overlay'); if(ov && ov.firstChild) ov.firstChild.style.overflowWrap = 'anywhere'; }catch(e){ console.warn('[catch]', e); }
+}
+_vcAvisarAlEntrar = function(centro){
+  var avisoDeSiempre = window.alert, vueltas = 0, t = null;
+  var soltar = function(){ clearInterval(t); if(window.alert === interceptar) window.alert = avisoDeSiempre; };
+  var interceptar = function(m){
+    var s = String(m || '');
+    if(s.indexOf('🔒') === 0 && /Acceso no disponible|todavía no fue aprobado|fue bloqueado por el dueño/.test(s)){
+      soltar(); _vcCartel('🔒', _VC_CARTEL.sinAprobar, _VC_CARTEL.sinAprobar2, centro); return;
+    }
+    return avisoDeSiempre.apply(window, arguments);
+  };
+  window.alert = interceptar;
+  t = setInterval(function(){
+    vueltas++;
+    if(document.body.classList.contains('in-app') && usuarioActual){ soltar(); setTimeout(function(){ _vcCartel('✅', _VC_CARTEL.volvio, _VC_CARTEL.volvio2, centro); }, 900); }
+    else if(vueltas > 60) soltar();
+  }, 500);
+};
+</script>
+
 </body>
 </html>
