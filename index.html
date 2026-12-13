@@ -789,12 +789,12 @@ function _acTratamientoOSexo(comoSexo){
   var sel = document.getElementById('pago-sexo');
   if(!sel) return;
   var rot = sel.parentNode && sel.parentNode.firstChild;
-  if(rot && rot.nodeType === 3) rot.nodeValue = comoSexo ? 'Sexo *' : 'Tratamiento *';
+  if(rot && rot.nodeType === 3) rot.nodeValue = 'Sexo *';
   var elegido = sel.value;
   var m = sel.querySelector('option[value="M"]'), f = sel.querySelector('option[value="F"]');
   if(!m || !f) return;
-  m.textContent = comoSexo ? 'Hombre' : 'Doctor (Dr.)';
-  f.textContent = comoSexo ? 'Mujer' : 'Doctora (Dra.)';
+  m.textContent = comoSexo ? 'Hombre' : 'Masculino (Dr.)';
+  f.textContent = comoSexo ? 'Mujer' : 'Femenino (Dra.)';
   if(comoSexo) sel.insertBefore(f, m); else sel.insertBefore(m, f);
   sel.value = elegido;
 }
@@ -4813,11 +4813,11 @@ function mhcdRechazarCookies(){
     <!-- Contraseña del Centro Médico (solo registro de centro; el nombre del centro ya se pidió arriba de todo) -->
     <div id="pago-centro-medico-campos" class="centro-medico-only" style="display:none;">
       <div style="font-size:.72rem;font-weight:700;color:#22a050;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;">🔐 Tu cuenta</div>
-      <label style="font-size:.72rem;color:#888;display:block;margin-bottom:3px;">Tratamiento *
+      <label style="font-size:.72rem;color:#888;display:block;margin-bottom:3px;">Sexo *
         <select class="mi" id="pago-sexo" style="margin:0;width:100%;box-sizing:border-box;">
           <option value="">Elegí…</option>
-          <option value="M">Doctor (Dr.)</option>
-          <option value="F">Doctora (Dra.)</option>
+          <option value="M">Masculino (Dr.)</option>
+          <option value="F">Femenino (Dra.)</option>
         </select>
       </label>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 14px;">
@@ -7928,7 +7928,7 @@ function procesarRegistroCentro(){
   if(_faltaDato([[razon,'Razón social'], [pais,'País'], [fiscal,'CUIT o identificador fiscal del centro'], [domicilio,'Domicilio fiscal'],
     [nombreCompleto,'Nombre y apellido completo'], [email,'Email'], [dni,'DNI'], [tel,'WhatsApp'], [provincia,'Provincia'], [ciudad,'Ciudad']])) return;
   if(esTambienMedico && _faltaDato([[matricula,'Matrícula Nacional (M.N.)'], [especialidad,'Especialidad']])) return;
-  if(_faltaDato([[sexo, esTambienMedico ? 'Tratamiento' : 'Sexo'], [pass,'Contraseña'], [pass2,'Confirmar contraseña']])) return;
+  if(_faltaDato([[sexo, 'Sexo'], [pass,'Contraseña'], [pass2,'Confirmar contraseña']])) return;
   if(!pass || pass.length < 8){ alert('La contraseña debe tener al menos 8 caracteres.'); return; }
   if(pass !== pass2){ alert('Las contraseñas no coinciden.'); return; }
   if(!chkTerm || !chkTerm.checked){ alert('Tenés que aceptar los Términos y Condiciones, la Política de Privacidad y la Política de Cookies.'); return; }
