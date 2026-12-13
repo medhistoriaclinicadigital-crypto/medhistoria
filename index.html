@@ -24240,6 +24240,82 @@ _tarjetaAviso = function(o){
   }
   return _mpTarjetaOrig.apply(this, [o].concat([].slice.call(arguments, 1)));
 };
+
+// 13/12/2026 (orden escrita): sección «Add-ons del centro» en Administración, debajo de «Plan del centro», con el pedido de IA Extra y la marca «Ya pedido».
+// El pedido y la marca viven en el servidor (SQL 59a): sin ese SQL el botón queda apagado. No cobra ni activa nada. Textos propuestos, sin aprobar. Precios «a definir».
+function _aoPlanActivo(){
+  return !!miCentro && ((miCentro.plan_estado || 'activo') === 'activo') && /(chico|mediano|grande)/.test(String(miCentro.plan || '').toLowerCase());
+}
+function _aoBoton(texto, apagado){
+  return '<button id="ao-pedir-ia" type="button" onclick="_aoPreguntar()"' + (apagado ? ' disabled' : '') + ' style="padding:8px 16px;border:none;border-radius:8px;font-size:.8rem;font-weight:700;font-family:\'Outfit\',sans-serif;margin-top:8px;'
+    + (apagado ? 'background:#e5e7eb;color:#4b5563;cursor:default;' : 'background:linear-gradient(135deg,var(--g5),var(--g4));color:#fff;cursor:pointer;') + '">' + texto + '</button>';
+}
+function _aoFila(titulo, texto, pie){
+  return '<div style="border-top:1px solid var(--g9);padding:12px 0 4px;margin-top:10px;"><div style="font-weight:700;color:var(--g2);font-size:.92rem;">' + titulo + '</div>'
+    + '<div style="font-size:.82rem;color:var(--g3);margin-top:4px;">' + texto + '</div>' + pie + '</div>';
+}
+function _aoCuerpo(){
+  return _aoFila('🤖 IA del plan', 'Incluida en tu plan. La usan todos los médicos del centro.', '')
+    + _aoFila('📦 IA Extra', '+100 consultas de IA por mes para todo el centro.<br>Precio: <strong>a definir</strong>',
+        '<div id="ao-ia-pie">' + _aoBoton(_aoPlanActivo() ? 'Pedir IA Extra' : 'Disponible con el plan activo', true) + '</div>')
+    + _aoFila('🔔 Recordatorios automáticos', 'Recordatorios de turno por WhatsApp.<br>Precio: <strong>a definir</strong>',
+        '<span style="display:inline-block;background:#fffbeb;color:#92400e;border-radius:20px;padding:3px 12px;font-size:.74rem;font-weight:700;margin-top:8px;">Próximamente</span>');
+}
+function _aoPintar(estado){
+  var pie = document.getElementById('ao-ia-pie');
+  if(!pie) return;
+  if(!_aoPlanActivo()){ pie.innerHTML = _aoBoton('Disponible con el plan activo', true); return; }
+  if(estado === 'pedido') pie.innerHTML = _aoBoton('✓ Ya pedido', true);
+  else if(estado === 'libre') pie.innerHTML = _aoBoton('Pedir IA Extra', false);
+  else pie.innerHTML = _aoBoton('Pedir IA Extra', true) + '<div style="font-size:.76rem;color:var(--muted);margin-top:6px;">No pudimos ver tus pedidos. Probá de nuevo más tarde.</div>';
+}
+var _aoVuelta = 0;
+function _aoCargar(){
+  if(!_aoPlanActivo() || !document.getElementById('ao-ia-pie')) return;
+  var vuelta = ++_aoVuelta, centro = miCentro.id;
+  sb.rpc('estado_addons_centro', { p_centro_id: centro }).then(function(r){
+    if(vuelta !== _aoVuelta || !miCentro || miCentro.id !== centro) return;
+    if(r.error || !r.data){ if(r.error) console.warn('[add-ons]', r.error.message); _aoPintar(null); return; }
+    var ped = r.data.some(function(f){ return f.addon === 'IA Extra' && f.pendiente; });
+    _aoPintar(ped ? 'pedido' : 'libre');
+  }, function(){ _aoPintar(null); });
+}
+function _aoPreguntar(){
+  if(!_aoPlanActivo()) return;
+  _smcAbrirCartel('¿Pedir IA Extra para tu centro?', 'Son 100 consultas de IA más por mes, para todos los médicos.<br>No se cobra ahora. Te escribimos para coordinar el pago.',
+    _smcBoton('ao-no', 'Cancelar', '_smcCerrarCartel()', false) + _smcBoton('ao-si', 'Pedir', '_aoPedir()', true));
+}
+var _aoEnviando = false;
+function _aoAvisar(titulo, texto){ _smcAbrirCartel(titulo, texto, _smcBoton('ao-ok', 'Cerrar', '_smcCerrarCartel()', false)); }
+function _aoPedir(){
+  if(_aoEnviando || !_aoPlanActivo()) return;
+  _aoEnviando = true; _smcCerrarCartel();
+  var centro = miCentro.id, nombreCentro = miCentro.nombre || '';
+  var falla = function(e){
+    _aoEnviando = false;
+    console.warn('[add-ons]', e && e.message);
+    _aoAvisar('No se pudo pedir', (e && e.code === 'P0001') ? escHtml(e.message) : 'Probá de nuevo en unos minutos.');
+  };
+  sb.rpc('pedir_addon_centro', { p_centro_id: centro, p_addon: 'IA Extra' }).then(function(r){
+    if(r.error) return falla(r.error);
+    _aoEnviando = false;
+    _aoPintar('pedido');
+    if(r.data === 'ya_pedido'){ _aoAvisar('Ya estaba pedido', 'Tu pedido de IA Extra ya está registrado. Se activa cuando confirmemos el pago.'); return; }
+    // Aviso por correo a la plataforma, igual que un cambio de plan.
+    var u = usuarioActual || {};
+    fetch('https://formspree.io/f/meenywzq', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify({ asunto: '➕ PEDIDO DE ADD-ON - Centro Médico', name: u.nombre || '', email: u.email || '',
+        message: '🏥 Centro: ' + nombreCentro + ' (id: ' + centro + ')\n📦 Pide: IA Extra (+100 consultas de IA por mes)\n👤 Pedido por: ' + (u.nombre || '') + ' (' + (u.email || '') + ')' }) }).catch(function(){});
+    _aoAvisar('Pedido enviado', '✅ Recibimos tu pedido de IA Extra. Se activa cuando confirmemos el pago.');
+  }, falla);
+}
+var _aoTarjetaOrig = _admTarjeta;
+_admTarjeta = function(titulo, cuerpoHtml){
+  var html = _aoTarjetaOrig.apply(this, arguments);
+  if(titulo !== '💼 Plan del centro') return html;
+  setTimeout(_aoCargar, 0);
+  return html + _aoTarjetaOrig('➕ Add-ons del centro', _aoCuerpo());
+};
 </script>
 
 <div id="modalTelOverlay" style="display:none;position:fixed;inset:0;background:rgba(4,20,8,.85);z-index:99998;align-items:center;justify-content:center;padding:20px;">
