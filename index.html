@@ -24480,5 +24480,22 @@ new MutationObserver(function(){
   _topeReloj = setTimeout(function(){ _topeReloj = null; try{ _topePintar(); }catch(e){ console.warn('[catch]', e); } }, 60);
 }).observe(document.body, { childList: true, subtree: true });
 </script>
+<script>
+// ══ MÉDICO DEL CENTRO (NO DUEÑO): NO ABRE «INICIO DEL CENTRO» NI «MI CENTRO MÉDICO» NI FORZANDO LA PANTALLA (15/12/2026, orden escrita de la Dra.; CLAUDE.md 10.685, parte C) ══
+// Solo esconde un acceso que ya no tenía botón en el menú. No cambia la Facturación (toda dueña, médica o no, la ve completa; vale el SQL 36), ni al médico particular, ni a las dueñas.
+// Quien no tiene centro sigue usando «Mi Centro Médico» para crear el suyo o sumarse con un código. No hace falta SQL: el servidor ya no deja a un médico miembro ver ni tocar lo del dueño.
+function _cfMiembroSinPermiso(){ try{ return !!(miCentro && miCentro.id && !esDuenioDeCentro()); }catch(e){ console.warn('[catch]', e); return false; } }
+function _cfPantallaDeDuenio(id){ return id === 'inicio-centro' || id === 'centro-medico'; }
+var _showPanelCFOrig = showPanel;
+showPanel = function(id){
+  if(_cfPantallaDeDuenio(id) && _cfMiembroSinPermiso()) return _showPanelCFOrig.call(this, 'dash');
+  return _showPanelCFOrig.apply(this, arguments);
+};
+var _showPanelMobCFOrig = showPanelMob;
+showPanelMob = function(id, btn){
+  if(_cfPantallaDeDuenio(id) && _cfMiembroSinPermiso()) return showPanel('dash');
+  return _showPanelMobCFOrig.apply(this, arguments);
+};
+</script>
 </body>
 </html>
