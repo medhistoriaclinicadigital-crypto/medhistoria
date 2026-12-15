@@ -24194,5 +24194,96 @@ _vcAvisarAlEntrar = function(centro){
 };
 </script>
 
+<script>
+// ══ AVISO DE TOPE DE MÉDICOS (13/12/2026, orden escrita de la Dra., textos APROBADOS; CLAUDE.md 10.676) ══
+// Solo lo ve la dueña, en la tarjeta «Médicos del centro», en la ventana «Ver médicos» y en la pantalla de invitar. Solo informa: el tope lo controla el servidor.
+// El número de médicos sale de listar_medicos_centro (la dueña no médica no figura). Si algo no se puede leer, no se muestra nada.
+var _TOPE_TXT = {
+  queda1: 'Te queda 1 lugar para médicos ({n} de {tope}).',
+  lleno: 'Llegaste al tope de tu plan: {n} de {tope} médicos. Para sumar otro, mejorá tu plan o sacá un médico.',
+  pendiente: 'Con el pago pendiente, tu centro admite hasta {tope} médicos.',
+  grande: 'Llegaste a los {tope} médicos, el máximo del plan Grande.',
+  excedido: 'Tu centro tiene {n} médicos y hoy admite {tope}. No podés sumar más.',
+  invitaciones: 'Las invitaciones sin usar no reservan lugar.',
+  mejorar: 'Mejorar plan', transferencia: 'Ver datos de transferencia'
+};
+var _topeDatos = null, _topeVez = 0, _topeReloj = null;   // { centro, n, sinUsar }
+function _topeDuenia(){ try{ return !!(miCentro && miCentro.id && esDuenioDeCentro()); }catch(e){ console.warn('[catch]', e); return false; } }
+function _topeAviso(){
+  if(!_topeDuenia() || !_topeDatos || _topeDatos.centro !== miCentro.id) return null;
+  var tope = getLimiteMedicosCentro(), n = _topeDatos.n;
+  if(!tope || !isFinite(tope)) return null;   // plan sin tope numérico: no se avisa
+  var pendiente = (miCentro.plan_estado || 'activo') !== 'activo';
+  var grande = !pendiente && String(miCentro.plan || '').toLowerCase().indexOf('grande') >= 0;
+  var clave = null, boton = null;
+  if(n > tope){ clave = 'excedido'; boton = pendiente ? 'transferencia' : (grande ? null : 'mejorar'); }
+  else if(pendiente){ clave = 'pendiente'; boton = 'transferencia'; }
+  else if(n === tope){ clave = grande ? 'grande' : 'lleno'; boton = grande ? null : 'mejorar'; }
+  else if(n === tope - 1){ clave = 'queda1'; boton = grande ? null : 'mejorar'; }   // en Grande no hay un plan más alto para ofrecer
+  if(!clave) return null;
+  var texto = _TOPE_TXT[clave].replace('{n}', n).replace('{tope}', tope);
+  if(_topeDatos.sinUsar > 0) texto += ' ' + _TOPE_TXT.invitaciones;
+  return { clave: clave, texto: texto, boton: boton };
+}
+function _topeHtml(a){
+  return '<div style="overflow-wrap:anywhere;">⚠️ ' + escHtml(a.texto) + '</div>'
+    + (a.boton ? '<div style="margin-top:8px;">' + _admBoton(escHtml(_TOPE_TXT[a.boton]), "_topeIr('" + a.boton + "')") + '</div>' : '');
+}
+function _topeIr(que){
+  _admCerrarMedicos();   // la ventana queda por encima: se cierra antes de abrir la otra pantalla
+  if(que === 'transferencia') verDatosTransferenciaCentro(); else abrirMejorarPlan();
+}
+function _topeTarjeta(){   // la tarjeta «👨‍⚕️ Médicos del centro» de Administración: es la que tiene el botón «Ver médicos»
+  var b = document.querySelector('#adm-contenido button[onclick="_admAbrirMedicos()"]');
+  return b ? b.parentNode : null;
+}
+function _topePintar(){
+  var a = _topeAviso(), firma = a ? (a.clave + '|' + a.texto + '|' + a.boton) : '';
+  [['tope-aviso-tarjeta', _topeTarjeta(), null],
+   ['tope-aviso-ventana', document.getElementById('adm-medicos-overlay') ? document.getElementById('adm-vista-lista') : null, 'adm-medicos-sub'],
+   ['tope-aviso-invitar', document.getElementById('adm-vista-invitar'), 'adm-invitar-slot']].forEach(function(x){
+    var id = x[0], padre = x[1], ref = x[2], el = document.getElementById(id);
+    if(!a || !padre){ if(el && el.parentNode) el.parentNode.removeChild(el); return; }
+    if(el && el.getAttribute('data-firma') === firma && el.parentNode === padre) return;
+    if(el && el.parentNode) el.parentNode.removeChild(el);
+    el = document.createElement('div');
+    el.id = id; el.className = 'tope-aviso'; el.setAttribute('data-firma', firma);
+    el.style.cssText = 'background:#fffbeb;border:1.5px solid #fde68a;color:#92400e;border-radius:10px;padding:10px 14px;margin:10px 0;font-size:.85rem;font-weight:600;line-height:1.5;';
+    el.innerHTML = _topeHtml(a);
+    var antes = ref ? document.getElementById(ref) : null;
+    if(!antes) padre.appendChild(el);
+    else if(ref === 'adm-medicos-sub') padre.insertBefore(el, antes.nextSibling);
+    else padre.insertBefore(el, antes);
+  });
+}
+function _topeCargar(){
+  if(!_topeDuenia()){ _topeDatos = null; _topePintar(); return; }
+  var centro = miCentro.id, vez = ++_topeVez;
+  Promise.all([
+    Promise.resolve(sb.rpc('listar_medicos_centro', { p_device_token: _deviceToken() })),
+    Promise.resolve(sb.rpc('listar_invitaciones_correo', { p_centro_id: centro })).catch(function(e){ console.warn('[catch]', e); return null; })
+  ]).then(function(r){
+    if(vez !== _topeVez) return;
+    var m = r[0], i = r[1];
+    if(!m || m.error || !m.data){ _topeDatos = null; _topePintar(); return; }
+    var sinUsar = (i && !i.error && i.data) ? i.data.filter(function(x){ return x && x.estado === 'pendiente'; }).length : 0;
+    _topeDatos = { centro: centro, n: m.data.length, sinUsar: sinUsar };
+    _topePintar();
+  }).catch(function(e){ console.warn('[catch]', e); });
+}
+var _topeRenderOrig = _admRender;
+_admRender = function(){ var r = _topeRenderOrig.apply(this, arguments); try{ _topeCargar(); }catch(e){ console.warn('[catch]', e); } return r; };
+var _topeAbrirOrig = _admAbrirMedicos;
+_admAbrirMedicos = function(){ var r = _topeAbrirOrig.apply(this, arguments); try{ _topePintar(); _topeCargar(); }catch(e){ console.warn('[catch]', e); } return r; };
+var _topeInvitarOrig = _admInvitarDesdeVentana;
+_admInvitarDesdeVentana = function(){ var r = _topeInvitarOrig.apply(this, arguments); try{ _topePintar(); _topeCargar(); }catch(e){ console.warn('[catch]', e); } return r; };
+var _topeListaOrig = _pcCargarLista;   // después de enviar una invitación
+_pcCargarLista = function(){ var r = _topeListaOrig.apply(this, arguments); try{ _topeCargar(); }catch(e){ console.warn('[catch]', e); } return r; };
+// La tarjeta se dibuja cuando llegan los datos del servidor: se vuelve a poner el aviso cada vez que cambia la pantalla.
+new MutationObserver(function(){
+  if(!_topeDatos || _topeReloj) return;
+  _topeReloj = setTimeout(function(){ _topeReloj = null; try{ _topePintar(); }catch(e){ console.warn('[catch]', e); } }, 60);
+}).observe(document.body, { childList: true, subtree: true });
+</script>
 </body>
 </html>
