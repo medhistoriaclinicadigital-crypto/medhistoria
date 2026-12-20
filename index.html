@@ -24549,5 +24549,77 @@ showPanelMob = function(id, btn){
   }catch(e){ console.warn('[catch]', e); }
 })();
 </script>
+<script>
+// ══ AVISO AL DUEÑO POR TOPE DE PACIENTES O ARCHIVOS (20/12/2026, orden «PROGRAMÁ», CLAUDE.md 10.701). Solo AGREGA. Sin mail. ══
+// Lo ve solo el DUEÑO del centro (médica o no) mientras el plan no está activado. Los datos los da el servidor (SQL 63):
+// sin ese SQL no aparece nada. El médico miembro conserva sus avisos de siempre (10.560); las cuentas individuales no llaman a nada.
+var _AT_TXT = {
+  tope_pacientes: '⚠️ Tu centro llegó a los 35 pacientes permitidos con el plan sin activar. Para seguir sumando pacientes, activá el plan.',
+  tope_archivos: '⚠️ Tu centro llegó a los 50 archivos permitidos con el plan sin activar. Para seguir subiendo archivos, activá el plan.',
+  plan: 'Activar plan',
+  visto: 'Ya lo vi'
+};
+var _atFilas = [], _atUltima = 0;
+function _atEsDuenio(){ return !!(typeof miCentro !== 'undefined' && miCentro && miCentro.id && esDuenioDeCentro()); }
+function _atPintar(){
+  try{
+    ['panel-dash', 'panel-inicio-centro', 'panel-administracion'].forEach(function(pid){
+      var p = document.getElementById(pid); if(!p) return;
+      var vieja = p.querySelector('.mh-aviso-tope'); if(vieja) vieja.remove();
+      if(!_atEsDuenio()) return;
+      var filas = _atFilas.filter(function(a){ return String(a.centro_id) === String(miCentro.id) && _AT_TXT[a.tipo]; });
+      if(!filas.length) return;
+      var caja = document.createElement('div'); caja.className = 'mh-aviso-tope'; caja.setAttribute('role', 'status');
+      filas.forEach(function(a){
+        var fila = document.createElement('div'); fila.setAttribute('data-tope', a.tipo);
+        fila.style.cssText = 'background:#fffbeb;border:1px solid #fcd34d;border-radius:10px;padding:12px 14px;margin:0 0 10px;font-size:.88rem;color:#92400e;line-height:1.5;display:flex;flex-wrap:wrap;gap:10px;align-items:center;';
+        var tx = document.createElement('span'); tx.style.cssText = 'flex:1 1 220px;'; tx.textContent = _AT_TXT[a.tipo]; fila.appendChild(tx);
+        var b1 = document.createElement('button'); b1.type = 'button'; b1.className = 'mh-at-plan'; b1.textContent = _AT_TXT.plan;
+        b1.style.cssText = 'padding:7px 16px;background:linear-gradient(135deg,#22a050,#145a32);color:#fff;border:none;border-radius:8px;font-size:.8rem;font-weight:700;cursor:pointer;font-family:inherit;';
+        b1.addEventListener('click', function(){ try{ verDatosTransferenciaCentro(); }catch(e){ console.warn('[catch]', e); } });
+        var b2 = document.createElement('button'); b2.type = 'button'; b2.className = 'mh-at-visto'; b2.textContent = _AT_TXT.visto;
+        b2.style.cssText = 'padding:7px 16px;background:#fff;color:#92400e;border:1.5px solid #fcd34d;border-radius:8px;font-size:.8rem;font-weight:700;cursor:pointer;font-family:inherit;';
+        b2.addEventListener('click', function(){ _atVisto(a); });
+        fila.appendChild(b1); fila.appendChild(b2); caja.appendChild(fila);
+      });
+      p.insertBefore(caja, p.firstChild);
+    });
+  }catch(e){ console.warn('[catch]', e); }
+}
+function _atVisto(a){
+  _atFilas = _atFilas.filter(function(x){ return !(x.tipo === a.tipo && String(x.centro_id) === String(a.centro_id)); });
+  _atPintar();
+  try{ Promise.resolve(sb.rpc('marcar_aviso_tope_visto', { p_centro: a.centro_id, p_tipo: a.tipo })).then(function(r){ if(r && r.error) console.warn('[aviso tope]', r.error); }, function(e){ console.warn('[aviso tope]', e); }); }catch(e){ console.warn('[catch]', e); }
+}
+function _atCargar(){
+  try{
+    if(!_atEsDuenio()){ _atFilas = []; _atUltima = 0; _atPintar(); return; }
+    if(Date.now() - _atUltima < 15000){ _atPintar(); return; }
+    _atUltima = Date.now();
+    Promise.resolve(sb.rpc('mis_avisos_tope_centro')).then(function(r){
+      _atFilas = (r && !r.error && Array.isArray(r.data)) ? r.data : [];
+      _atPintar();
+    }, function(e){ console.warn('[aviso tope]', e); });
+  }catch(e){ console.warn('[catch]', e); }
+}
+(function(){
+  var cargar = cargarMiCentro;
+  cargarMiCentro = function(callback){
+    var args = [].slice.call(arguments, 1);
+    return cargar.apply(this, [function(){ _atUltima = 0; _atCargar(); if(callback) return callback.apply(this, arguments); }].concat(args));
+  };
+  var mostrar = showPanel;
+  showPanel = function(){ var r = mostrar.apply(this, arguments); _atCargar(); return r; };
+  if(typeof showPanelMob === 'function'){
+    var mostrarMob = showPanelMob;
+    showPanelMob = function(){ var r = mostrarMob.apply(this, arguments); _atCargar(); return r; };
+  }
+  // «Inicio del centro» se vuelve a dibujar entero: se repone el cartel después.
+  if(typeof _icRender === 'function'){
+    var inicio = _icRender;
+    _icRender = function(){ var r = inicio.apply(this, arguments); _atPintar(); return r; };
+  }
+})();
+</script>
 </body>
 </html>
