@@ -24302,5 +24302,57 @@ showPanelMob = function(id, btn){
   return _showPanelMobCFOrig.apply(this, arguments);
 };
 </script>
+<script>
+// ══ FACTURACIÓN: EL BOTÓN DE ARCA PARA TODOS LOS MÉDICOS (19/12/2026, orden escrita de la Dra.; CLAUDE.md 10.696) ══
+// Estas líneas ANULAN (autorizado por escrito) el bloque del 03/12 que escondía «Facturación» al médico del centro: ahora la ve, pero SOLO con «Factura Paciente».
+// «Solicitar Factura» y «Mi plan» siguen sin verse para el médico del centro que no es dueño. No se toca el servidor ni se guarda ninguna factura.
+// Dueña y médico particular: igual que antes. Suma la entrada «Facturación» en el menú «Más» del celular y el subtítulo nuevo.
+var _FA_TXT = { sub: 'Facturá a tus pacientes en el sitio oficial', subAntes: 'Facturas a obra social, prepaga y pacientes particulares', mob: 'Facturación' };
+_facturacionOcultaMiembro = function(){ return false; };
+function _faSoloPaciente(){ try{ return !!_esMiembroNoDueno(); }catch(e){ console.warn('[catch]', e); return false; } }
+(function(){ try{ var st = document.createElement('style'); st.id = 'mh-estilo-factura-miembro';
+  st.textContent = 'body.mh-factura-solo-paciente #panel-facturacion .hc-tab:not([onclick*="fact-part"]), body.mh-factura-solo-paciente #fact-suscripcion, body.mh-factura-solo-paciente #fact-miplan, body.mh-factura-solo-paciente #fact-os, body.mh-factura-solo-paciente #fact-hist{display:none !important;}';
+  (document.head || document.documentElement).appendChild(st); }catch(e){ console.warn('[catch]', e); } })();
+function _faTabPaciente(){ var l = document.querySelectorAll('#panel-facturacion .hc-tab'); for(var i = 0; i < l.length; i++){ if(/fact-part/.test(l[i].getAttribute('onclick') || '')) return l[i]; } return null; }
+function _faAplicar(){
+  try{
+    var solo = _faSoloPaciente();
+    if(document.body) document.body.classList.toggle('mh-factura-solo-paciente', solo);
+    if(solo){ var b = _faTabPaciente(); if(b) _switchFactTabFAOrig.call(window, b, 'fact-part'); }
+  }catch(e){ console.warn('[catch]', e); }
+}
+var _switchFactTabFAOrig = switchFactTab;
+switchFactTab = function(btn, id){
+  if(id !== 'fact-part' && _faSoloPaciente()){ var b = _faTabPaciente(); if(b) return _switchFactTabFAOrig.call(this, b, 'fact-part'); }
+  return _switchFactTabFAOrig.apply(this, arguments);
+};
+var _cargarMiCentroFAOrig = cargarMiCentro;
+cargarMiCentro = function(callback){
+  return _cargarMiCentroFAOrig.call(this, function(){ _faAplicar(); if(callback) return callback.apply(this, arguments); });
+};
+var _showPanelFAOrig = showPanel;
+showPanel = function(id){
+  if(id === 'facturacion') _faAplicar();
+  return _showPanelFAOrig.apply(this, arguments);
+};
+var _showPanelMobFAOrig = showPanelMob;
+showPanelMob = function(id, btn){
+  if(id === 'facturacion') _faAplicar();
+  return _showPanelMobFAOrig.apply(this, arguments);
+};
+(function(){
+  try{
+    var sub = document.querySelector('#panel-facturacion .app-page-sub');
+    if(sub && sub.textContent === _FA_TXT.subAntes) sub.textContent = _FA_TXT.sub;
+    var menu = document.getElementById('mobMoreMenu');
+    if(menu && !document.getElementById('mob-more-facturacion')){
+      var bm = document.createElement('button'); bm.className = 'mob-more-btn'; bm.id = 'mob-more-facturacion';
+      bm.setAttribute('onclick', "showPanel('facturacion');toggleMore()");
+      bm.innerHTML = '<span class="mi">💰</span>' + _FA_TXT.mob;
+      menu.insertBefore(bm, document.getElementById('mob-more-administracion') || menu.lastElementChild);
+    }
+  }catch(e){ console.warn('[catch]', e); }
+})();
+</script>
 </body>
 </html>
