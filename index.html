@@ -24621,5 +24621,51 @@ function _atCargar(){
   }
 })();
 </script>
+<script>
+// ── 20/12/2026 (10.709, orden «PROGRAMÁ» de la Dra.): TRAZABILIDAD, PIEZA 1 — el MÉDICO que imprime la historia completa, exporta o pide el resumen con IA queda anotado ──
+// Solo AGREGA un envoltorio sobre imprimirResumenTab, generarResumenCompletoIA, exportarDatos y exportarCSV; el cuerpo de cada una queda igual.
+// Se anota en accesos_hc con `registrar_accion_medico` (SQL 64): usuario, fecha y hora, paciente, acción, IP (la toma el servidor) y navegador. CADA VEZ.
+// La dueña NO médica sigue con su propio circuito (_duenioSoloLectura, SQL 54a): aquí no se toca.
+// Si el servidor contesta «no corresponde» o falla, la acción NO se hace (mismo texto ya existente _DNM_TXT_NO_ANOTO). Si la función todavía no existe en la base
+// (SQL 64 sin correr), la acción se hace como hasta hoy: así la página puede publicarse antes o después del SQL sin romper nada.
+function _medFaltaFuncion(err){ var m = String((err && (err.message || err.code)) || ''); return /PGRST202|42883|Could not find the function|does not exist/i.test(m); }
+function _medAnotar(accion, detalle, conPaciente, siga){
+  var fin = function(pid){
+    Promise.resolve(sb.rpc('registrar_accion_medico', { p_paciente_id: pid, p_accion: accion, p_detalle: detalle || null })).then(function(r){
+      if(r && !r.error && r.data === true){ siga(); }
+      else if(r && r.error && _medFaltaFuncion(r.error)){ siga(); }
+      else { console.warn('[registrar_accion_medico]', r && r.error); _dnmAviso(_DNM_TXT_NO_ANOTO); }
+    }, function(x){ console.warn('[catch]', x); _dnmAviso(_DNM_TXT_NO_ANOTO); });
+  };
+  if(!conPaciente){ fin(null); return; }
+  var p = (pacienteHCActualIdx >= 0 && pacientes[pacienteHCActualIdx]) ? pacientes[pacienteHCActualIdx] : null;
+  if(!p){ siga(); return; }
+  _audIdServidor(p, function(pid){ if(!pid){ _dnmAviso(_DNM_TXT_NO_ANOTO); return; } fin(pid); });
+}
+var _imprimirResumenTabMedOrig = imprimirResumenTab;
+imprimirResumenTab = function(){
+  var a = arguments, yo = this;
+  if(_duenioSoloLectura()) return _imprimirResumenTabMedOrig.apply(yo, a);
+  _medAnotar('impresion', { tipo: 'historia_completa' }, true, function(){ _imprimirResumenTabMedOrig.apply(yo, a); });
+};
+var _generarResumenCompletoIAMedOrig = generarResumenCompletoIA;
+generarResumenCompletoIA = function(){
+  var a = arguments, yo = this;
+  if(_duenioSoloLectura()) return _generarResumenCompletoIAMedOrig.apply(yo, a);
+  _medAnotar('resumen_ia', { funcion: 'resumen_hc' }, true, function(){ _generarResumenCompletoIAMedOrig.apply(yo, a); });
+};
+var _exportarDatosMedOrig = exportarDatos;
+exportarDatos = function(){
+  var a = arguments, yo = this;
+  if(_duenioSoloLectura()) return _exportarDatosMedOrig.apply(yo, a);
+  _medAnotar('exportacion', { tipo: 'copia_todos_los_pacientes', cantidad: (pacientes || []).length }, false, function(){ _exportarDatosMedOrig.apply(yo, a); });
+};
+var _exportarCSVMedOrig = exportarCSV;
+exportarCSV = function(){
+  var a = arguments, yo = this;
+  if(_duenioSoloLectura()) return _exportarCSVMedOrig.apply(yo, a);
+  _medAnotar('exportacion', { tipo: 'csv_pacientes', cantidad: (pacientes || []).length }, false, function(){ _exportarCSVMedOrig.apply(yo, a); });
+};
+</script>
 </body>
 </html>
