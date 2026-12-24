@@ -24472,5 +24472,28 @@ exportarCSV = function(){
   _medAnotar('exportacion', { tipo: 'csv_pacientes', cantidad: (pacientes || []).length }, false, function(){ _exportarCSVMedOrig.apply(yo, a); });
 };
 </script>
+<script>
+// ── 24/12/2026 (10.713, orden «PROGRAMÁ» de la Dra.): TRAZABILIDAD, PIEZA 2 — se anota CADA VEZ que se abre la historia de un paciente INDIVIDUAL (sin centro) ──
+// Solo AGREGA un envoltorio sobre abrirHC (el cuerpo y los envoltorios anteriores quedan igual). Se anota en accesos_hc con `registrar_apertura_individual` (SQL 65):
+// usuario, fecha y hora, paciente, acción «apertura», IP (la toma el servidor) y navegador. Los pacientes de centros NO pasan por aquí (los anota el servidor, SQL 30).
+// NO bloquea: si el servidor dice «no corresponde», falla o la función todavía no existe (SQL 65 sin correr), la historia ya está abierta como siempre y no se muestra nada.
+// LÍMITE: solo se anota si la página avisa al servidor; quien use la API a mano puede saltearlo.
+function _apAnotarApertura(){
+  var p = (pacienteHCActualIdx >= 0 && pacientes[pacienteHCActualIdx]) ? pacientes[pacienteHCActualIdx] : null;
+  if(!p || p.esDeCentro) return;
+  _audIdServidor(p, function(pid){
+    if(!pid) return;
+    Promise.resolve(sb.rpc('registrar_apertura_individual', { p_paciente_id: pid })).then(function(r){
+      if(r && r.error){ console.warn('[registrar_apertura_individual]', r.error); }
+    }, function(x){ console.warn('[catch]', x); });
+  });
+}
+var _abrirHCTraz2Orig = abrirHC;
+abrirHC = function(){
+  var r = _abrirHCTraz2Orig.apply(this, arguments);
+  try{ _apAnotarApertura(); }catch(x){ console.warn('[catch]', x); }
+  return r;
+};
+</script>
 </body>
 </html>
