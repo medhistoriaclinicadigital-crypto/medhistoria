@@ -24836,5 +24836,18 @@ switchHcTab = function(btn, id){
   return r;
 };
 </script>
+<script>
+// ── 25/12/2026 (10.723, orden «PROGRAMÁ» de la Dra.): TRAZABILIDAD, PIEZA 4 PARTE 1 — CAMBIO DE DECISIÓN: la solapa «🔎 Accesos» solo aparece en historias de pacientes SIN centro, para su médico ──
+// Solo AGREGA: redefine `_accVisible` (la usan el envoltorio de `abrirHC` y el de `switchHcTab` del bloque anterior). Los médicos de un centro y la dueña
+// (sea médica o no) no ven la solapa en pacientes del centro; los accesos de un centro los ven la dueña (parte 2, en «Administración») y el administrador.
+var _accVisibleAntes = _accVisible;
+_accVisible = function(){
+  try{
+    if(!_accVisibleAntes()) return false;
+    var p = (pacienteHCActualIdx >= 0 && pacientes[pacienteHCActualIdx]) ? pacientes[pacienteHCActualIdx] : null;
+    return !!p && !p.esDeCentro;
+  }catch(e){ return false; }
+};
+</script>
 </body>
 </html>
