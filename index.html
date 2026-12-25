@@ -24690,5 +24690,151 @@ abrirHC = function(){
   return r;
 };
 </script>
+<script>
+// ── 25/12/2026 (10.721, orden «PROGRAMÁ» de la Dra.): TRAZABILIDAD, PIEZA 4, PARTE 1 — solapa «🔎 Accesos» del MÉDICO dentro de la Historia Clínica ──
+// Solo AGREGA: un botón de solapa junto a «🕓 Historial de cambios», su panel, y un envoltorio sobre `abrirHC` y `switchHcTab` (los cuerpos quedan igual).
+// Lee con `ver_accesos_medico` (SQL 67): el médico individual ve los accesos a sus pacientes; el médico de un centro, los de TODOS los pacientes del centro.
+// La IP solo viene del servidor en las acciones propias del médico. Cada consulta queda anotada por el servidor («consulta_registro»; solo la primera página).
+// Si la función todavía no existe (SQL 67 sin correr) o falla, la solapa avisa y el resto de la historia sigue igual.
+// Textos nuevos PROPUESTOS (a confirmar por escrito por la Dra. antes de publicar): _ACC_TXT.
+var _ACC_TXT = {
+  solapa: '🔎 Accesos', titulo: 'Quién abrió esta historia', conserva: 'Este registro se conserva 10 años y no se puede modificar ni borrar.',
+  ver_mas: 'Ver más', filtros: 'Filtros', sin_resultados: 'No hay accesos en estas fechas.', ultimos7: 'Mostrando los últimos 7 días.', vos: 'Vos',
+  desde: 'Desde', hasta: 'Hasta', persona: 'Persona', accion: 'Acción', todas: 'Todas', todos: 'Todos', aplicar: 'Aplicar',
+  c_fecha: 'Fecha y hora', c_quien: 'Quién', c_acc: 'Acción', c_donde: 'Desde dónde', cargando: 'Cargando…',
+  error: 'No se pudo cargar el registro. Probá de nuevo en unos minutos.', sin_ficha: 'Guardá primero al paciente para ver su registro de accesos.',
+  acciones: { apertura: 'Abrió la historia', impresion: 'Imprimió', exportacion: 'Exportó', resumen_ia: 'Pidió resumen con IA', estudio_ver: 'Vio un estudio',
+              estudio_descarga: 'Descargó un estudio', consulta_registro: 'Consultó el registro', descarga_copia: 'Descargó una copia', lista: 'Vio el listado' }
+};
+var _acc = { pid: null, filas: [], hayMas: false, cargando: false, f: { desde: '', hasta: '', persona: '', accion: '' }, personas: {} };
+(function(){
+  var st = document.createElement('style');
+  st.textContent = '#hc-accesos .acc-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin:10px 0 14px;}'
+    + '#hc-accesos .acc-bar label{display:flex;flex-direction:column;font-size:.74rem;color:var(--muted,#5a7362);gap:3px;}'
+    + '#hc-accesos .acc-bar input,#hc-accesos .acc-bar select{padding:6px 8px;border:1px solid #cbd5e1;border-radius:7px;font-size:.85rem;}'
+    + '#hc-accesos .acc-btn{background:linear-gradient(135deg,#22a050,#1a7a42);color:#fff;border:none;border-radius:8px;padding:8px 14px;font-weight:600;cursor:pointer;font-size:.85rem;}'
+    + '#hc-accesos .acc-nota{font-size:.76rem;color:#5a7362;margin:2px 0;}'
+    + '#hc-accesos table.acc-tabla{width:100%;border-collapse:collapse;font-size:.84rem;}'
+    + '#hc-accesos .acc-tabla th{text-align:left;padding:7px 8px;background:#e3fbed;color:#0a3d1f;font-size:.76rem;}'
+    + '#hc-accesos .acc-tabla td{padding:7px 8px;border-bottom:1px solid #e2e8f0;vertical-align:top;}'
+    + '#hc-accesos .acc-tabla tr.acc-det{display:none;} #hc-accesos .acc-tabla tr.acc-det.on{display:table-row;}'
+    + '#hc-accesos .acc-tarjetas{display:none;} #hc-accesos .acc-card{border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;margin-bottom:8px;background:#fff;}'
+    + '#hc-accesos .acc-card b{display:block;font-size:.95rem;color:#0a3d1f;} #hc-accesos .acc-card span{display:block;font-size:.8rem;color:#475569;margin-top:2px;}'
+    + '#hc-accesos .acc-vos{background:#dcfce7;color:#14532d;border-radius:6px;padding:0 6px;font-size:.7rem;font-weight:700;margin-left:4px;}'
+    + '#hc-accesos #acc-filtros-btn{display:none;}'
+    + '@media (max-width:899px){#hc-accesos .acc-col-donde{display:none;} #hc-accesos .acc-tabla tr.acc-fila{cursor:pointer;}}'
+    + '@media (min-width:900px){#hc-accesos .acc-tabla tr.acc-det{display:none !important;}}'
+    + '@media (max-width:599px){#hc-accesos .acc-tabla{display:none;} #hc-accesos .acc-tarjetas{display:block;} #hc-accesos #acc-filtros-btn{display:inline-block;} #hc-accesos .acc-bar:not(.abierto){display:none;}}';
+  document.head.appendChild(st);
+})();
+function _accNavegador(ua){
+  ua = String(ua || ''); if(!ua) return '';
+  var nav = /Edg\//.test(ua) ? 'Edge' : /OPR\/|Opera/.test(ua) ? 'Opera' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : '';
+  var so = /Windows/.test(ua) ? 'Windows' : /Android/.test(ua) ? 'Android' : /iPhone|iPad|iPod/.test(ua) ? 'iOS' : /Mac OS X|Macintosh/.test(ua) ? 'Mac' : /Linux/.test(ua) ? 'Linux' : '';
+  return [nav, so].filter(Boolean).join(' · ');
+}
+function _accFecha(iso){
+  try{ var f = new Intl.DateTimeFormat('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(iso)); return f.replace(',', ' ·'); }catch(e){ return String(iso || ''); }
+}
+function _accDonde(r){ return [_accNavegador(r.r_navegador), r.r_ip || ''].filter(Boolean).join(' · ') || '—'; }
+function _accInstalar(){
+  var tabs = document.querySelector('#panel-hc .hc-tabs'); if(!tabs) return;
+  if(!document.getElementById('hc-tab-accesos')){
+    var b = document.createElement('button'); b.className = 'hc-tab'; b.id = 'hc-tab-accesos'; b.textContent = _ACC_TXT.solapa; b.setAttribute('onclick', "switchHcTab(this,'hc-accesos')");
+    tabs.appendChild(b);
+  }
+  if(!document.getElementById('hc-accesos')){
+    var ref = document.getElementById('hc-auditoria'); if(!ref) return;
+    var d = document.createElement('div'); d.id = 'hc-accesos'; d.style.display = 'none';
+    d.innerHTML = '<div style="font-weight:700;color:var(--g2);font-size:1rem;">' + escHtml(_ACC_TXT.solapa.replace('🔎 ', '🔎 ')) + ' — ' + escHtml(_ACC_TXT.titulo) + '</div>'
+      + '<div class="acc-nota">' + escHtml(_ACC_TXT.conserva) + '</div><div class="acc-nota" id="acc-nota-7"></div>'
+      + '<button class="acc-btn" id="acc-filtros-btn" onclick="_accAlternarFiltros()">' + escHtml(_ACC_TXT.filtros) + '</button>'
+      + '<div class="acc-bar" id="acc-bar">'
+      + '<label>' + escHtml(_ACC_TXT.desde) + '<input type="date" id="acc-f-desde"></label>'
+      + '<label>' + escHtml(_ACC_TXT.hasta) + '<input type="date" id="acc-f-hasta"></label>'
+      + '<label>' + escHtml(_ACC_TXT.persona) + '<select id="acc-f-persona"><option value="">' + escHtml(_ACC_TXT.todas) + '</option></select></label>'
+      + '<label>' + escHtml(_ACC_TXT.accion) + '<select id="acc-f-accion"><option value="">' + escHtml(_ACC_TXT.todas) + '</option>'
+      + ['apertura', 'impresion', 'exportacion', 'resumen_ia', 'estudio_ver', 'estudio_descarga', 'consulta_registro'].map(function(k){ return '<option value="' + k + '">' + escHtml(_ACC_TXT.acciones[k]) + '</option>'; }).join('')
+      + '</select></label>'
+      + '<button class="acc-btn" id="acc-aplicar" onclick="_accAplicar()">' + escHtml(_ACC_TXT.aplicar) + '</button></div>'
+      + '<div id="acc-lista"></div>'
+      + '<div style="text-align:center;margin:12px 0;"><button class="acc-btn" id="acc-vermas" style="display:none;" onclick="_accCargar(false)">' + escHtml(_ACC_TXT.ver_mas) + '</button></div>';
+    ref.parentNode.insertBefore(d, ref.nextSibling);
+  }
+}
+function _accAlternarFiltros(){ var b = document.getElementById('acc-bar'); if(b) b.classList.toggle('abierto'); }
+function _accVisible(){ try{ return !!(usuarioActual && usuarioActual.es_medico !== false && !_duenioSoloLectura()); }catch(e){ return false; } }
+function _accAplicar(){
+  _acc.f = { desde: (document.getElementById('acc-f-desde') || {}).value || '', hasta: (document.getElementById('acc-f-hasta') || {}).value || '',
+             persona: (document.getElementById('acc-f-persona') || {}).value || '', accion: (document.getElementById('acc-f-accion') || {}).value || '' };
+  _accCargar(true);
+}
+function _accAbrir(){
+  var p = (pacienteHCActualIdx >= 0 && pacientes[pacienteHCActualIdx]) ? pacientes[pacienteHCActualIdx] : null;
+  var lista = document.getElementById('acc-lista'); if(!lista) return;
+  if(!p){ lista.innerHTML = '<div class="acc-nota">' + escHtml(_ACC_TXT.sin_ficha) + '</div>'; return; }
+  _audIdServidor(p, function(pid){
+    if(!pid){ lista.innerHTML = '<div class="acc-nota">' + escHtml(_ACC_TXT.sin_ficha) + '</div>'; return; }
+    if(_acc.pid !== pid){ _acc = { pid: pid, filas: [], hayMas: false, cargando: false, f: { desde: '', hasta: '', persona: '', accion: '' }, personas: {} }; }
+    _accCargar(true);
+  });
+}
+function _accCargar(desdeCero){
+  if(_acc.cargando) return; _acc.cargando = true;
+  var lista = document.getElementById('acc-lista'), vm = document.getElementById('acc-vermas');
+  if(desdeCero){ _acc.filas = []; _acc.hayMas = false; if(lista) lista.innerHTML = '<div class="acc-nota">' + escHtml(_ACC_TXT.cargando) + '</div>'; }
+  var f = _acc.f, ult = _acc.filas.length ? _acc.filas[_acc.filas.length - 1] : null;
+  var args = { p_paciente_id: _acc.pid, p_desde: f.desde ? new Date(f.desde + 'T00:00:00').toISOString() : null, p_hasta: f.hasta ? new Date(f.hasta + 'T23:59:59').toISOString() : null,
+               p_persona: f.persona ? Number(f.persona) : null, p_accion: f.accion || null, p_cursor_fecha: (!desdeCero && ult) ? ult.r_fecha : null, p_cursor_id: (!desdeCero && ult) ? ult.r_id : null, p_limite: 51 };
+  Promise.resolve(sb.rpc('ver_accesos_medico', args)).then(function(r){
+    _acc.cargando = false;
+    if(!r || r.error || !Array.isArray(r.data)){ console.warn('[ver_accesos_medico]', r && r.error); if(lista) lista.innerHTML = '<div class="acc-nota" style="color:#b91c1c;">' + escHtml(_ACC_TXT.error) + '</div>'; if(vm) vm.style.display = 'none'; return; }
+    var d = r.data; _acc.hayMas = d.length > 50; if(_acc.hayMas) d = d.slice(0, 50);
+    _acc.filas = _acc.filas.concat(d);
+    d.forEach(function(x){ if(x.r_usuario_id != null) _acc.personas[x.r_usuario_id] = x.r_usuario_nombre || ('#' + x.r_usuario_id); });
+    _accPintar();
+  }, function(x){ _acc.cargando = false; console.warn('[catch]', x); if(lista) lista.innerHTML = '<div class="acc-nota" style="color:#b91c1c;">' + escHtml(_ACC_TXT.error) + '</div>'; });
+}
+function _accPintar(){
+  var lista = document.getElementById('acc-lista'), vm = document.getElementById('acc-vermas'); if(!lista) return;
+  var sel = document.getElementById('acc-f-persona');
+  if(sel){ var v = sel.value; sel.innerHTML = '<option value="">' + escHtml(_ACC_TXT.todos) + '</option>' + Object.keys(_acc.personas).map(function(k){ return '<option value="' + k + '">' + escHtml(_acc.personas[k]) + '</option>'; }).join(''); sel.value = v || _acc.f.persona || ''; }
+  var nota = document.getElementById('acc-nota-7'); if(nota) nota.textContent = (!_acc.f.desde && !_acc.f.hasta) ? _ACC_TXT.ultimos7 : '';
+  if(!_acc.filas.length){ lista.innerHTML = '<div class="acc-nota">' + escHtml(_ACC_TXT.sin_resultados) + '</div>'; if(vm) vm.style.display = 'none'; return; }
+  var ac = function(k){ return _ACC_TXT.acciones[k] || k; };
+  var quien = function(r){ return escHtml(r.r_usuario_nombre || '—') + (r.r_usuario_matricula ? ' <span style="color:#64748b">(M.P. ' + escHtml(r.r_usuario_matricula) + ')</span>' : '') + (r.r_es_mio ? '<span class="acc-vos">' + escHtml(_ACC_TXT.vos) + '</span>' : ''); };
+  var filas = _acc.filas.map(function(r, i){
+    return '<tr class="acc-fila" onclick="var n=this.nextElementSibling; if(n) n.classList.toggle(\'on\')"><td>' + escHtml(_accFecha(r.r_fecha)) + '</td><td>' + quien(r) + '</td><td>' + escHtml(ac(r.r_accion)) + '</td><td class="acc-col-donde">' + escHtml(_accDonde(r)) + '</td></tr>'
+      + '<tr class="acc-det"><td colspan="4" style="background:#f8fafc;color:#475569;">' + escHtml(_ACC_TXT.c_donde) + ': ' + escHtml(_accDonde(r)) + '</td></tr>';
+  }).join('');
+  var tarjetas = _acc.filas.map(function(r){
+    return '<div class="acc-card"><b>' + escHtml(_accFecha(r.r_fecha)) + '</b><span>' + quien(r) + '</span><span>' + escHtml(ac(r.r_accion)) + '</span><span>' + escHtml(_accDonde(r)) + '</span></div>';
+  }).join('');
+  lista.innerHTML = '<table class="acc-tabla"><thead><tr><th>' + escHtml(_ACC_TXT.c_fecha) + '</th><th>' + escHtml(_ACC_TXT.c_quien) + '</th><th>' + escHtml(_ACC_TXT.c_acc) + '</th><th class="acc-col-donde">' + escHtml(_ACC_TXT.c_donde) + '</th></tr></thead><tbody>' + filas + '</tbody></table>'
+    + '<div class="acc-tarjetas">' + tarjetas + '</div>';
+  if(vm) vm.style.display = _acc.hayMas ? 'inline-block' : 'none';
+}
+var _abrirHCAccOrig = abrirHC;
+abrirHC = function(){
+  var r = _abrirHCAccOrig.apply(this, arguments);
+  try{
+    _accInstalar();
+    var b = document.getElementById('hc-tab-accesos'); if(b) b.style.display = _accVisible() ? '' : 'none';
+    var d = document.getElementById('hc-accesos'); if(d) d.style.display = 'none';
+    _acc = { pid: null, filas: [], hayMas: false, cargando: false, f: { desde: '', hasta: '', persona: '', accion: '' }, personas: {} };
+  }catch(x){ console.warn('[catch]', x); }
+  return r;
+};
+var _switchHcTabAccOrig = switchHcTab;
+switchHcTab = function(btn, id){
+  var r = _switchHcTabAccOrig.apply(this, arguments);
+  try{
+    var d = document.getElementById('hc-accesos');
+    if(d && id !== 'hc-accesos') d.style.display = 'none';
+    if(id === 'hc-accesos' && _accVisible()) _accAbrir();
+  }catch(x){ console.warn('[catch]', x); }
+  return r;
+};
+</script>
 </body>
 </html>
