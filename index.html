@@ -25162,5 +25162,62 @@ switchAdminTab = function(btn, id){
   return r;
 };
 </script>
+<script>
+// ── 28/12/2026 (10.739, orden «PROGRAMÁ» de la Dra.): filtro «Persona» → «Médico» con BUSCADOR, en todas las pantallas de registros ──
+// Solo AGREGA: no se editó ninguna función existente. Cambia el texto del filtro (aprobado: «Médico») y, a cada desplegable `select[id$="-persona"]`
+// (solapa «Accesos» del médico individual, sección de la dueña —Accesos, Cambios y Eventos— y pestañas del administrador), le pone un campo de búsqueda al lado.
+// El desplegable original queda oculto y sigue guardando el valor que ya leen «Aplicar» y los filtros; la lista de nombres sale de sus opciones (filas ya cargadas), sin SQL.
+// Textos propuestos (la Dra. aprobó solo «Médico»): _BSC_TXT.buscar y _BSC_TXT.sin.
+var _BSC_TXT = { filtro: 'Médico', todos: 'Todos', buscar: 'Buscar…', sin: 'Sin coincidencias' };
+_ACC_TXT.persona = _BSC_TXT.filtro;
+function _bscNorm(t){ try{ return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }catch(e){ return String(t || '').toLowerCase(); } }
+function _bscMejorar(sel){
+  if(!sel || sel.getAttribute('data-bsc')) return;
+  sel.setAttribute('data-bsc', '1'); sel.style.display = 'none';
+  var lab = sel.parentNode;
+  if(lab && lab.firstChild && lab.firstChild.nodeType === 3 && /^\s*Persona\s*$/.test(lab.firstChild.nodeValue)) lab.firstChild.nodeValue = _BSC_TXT.filtro;
+  var w = document.createElement('div'); w.style.cssText = 'position:relative;';
+  var inp = document.createElement('input'); inp.type = 'search'; inp.autocomplete = 'off'; inp.placeholder = _BSC_TXT.buscar; inp.style.cssText = 'width:170px;';
+  inp.setAttribute('data-bsc-input', '1');
+  var lst = document.createElement('div');
+  lst.style.cssText = 'display:none;position:absolute;left:0;top:100%;z-index:60;min-width:200px;max-height:220px;overflow:auto;background:#fff;color:#0a3d1f;border:1px solid #cbd5e1;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.18);font-size:.85rem;margin-top:2px;';
+  w.appendChild(inp); w.appendChild(lst); sel.parentNode.insertBefore(w, sel.nextSibling);
+  var abierto = false;
+  function nombres(){
+    var o = []; for(var i = 0; i < sel.options.length; i++){ if(sel.options[i].value !== '') o.push({ v: sel.options[i].value, t: sel.options[i].text }); }
+    o.sort(function(a, b){ return a.t.localeCompare(b.t, 'es', { sensitivity: 'base' }); });
+    return o;
+  }
+  function pintar(){
+    var q = _bscNorm(inp.value), items = nombres().filter(function(x){ return !q || _bscNorm(x.t).indexOf(q) >= 0; });
+    var h = '<div data-v="" style="padding:7px 10px;cursor:pointer;border-bottom:1px solid #e2e8f0;font-weight:600;">' + escHtml(_BSC_TXT.todos) + '</div>';
+    h += items.length ? items.map(function(x){ return '<div data-v="' + escHtml(x.v) + '" style="padding:7px 10px;cursor:pointer;">' + escHtml(x.t) + '</div>'; }).join('')
+                      : '<div style="padding:7px 10px;color:#64748b;">' + escHtml(_BSC_TXT.sin) + '</div>';
+    lst.innerHTML = h;
+  }
+  function abrir(){ pintar(); lst.style.display = 'block'; abierto = true; }
+  function cerrar(){ lst.style.display = 'none'; abierto = false; }
+  function elegir(v, t){ sel.value = v; inp.value = v === '' ? '' : t; cerrar(); }
+  inp.addEventListener('focus', abrir);
+  inp.addEventListener('input', function(){ sel.value = ''; abrir(); });
+  inp.addEventListener('keydown', function(e){
+    if(e.key === 'Escape'){ cerrar(); }
+    else if(e.key === 'Enter'){ e.preventDefault(); var p = lst.querySelectorAll('div[data-v]'); var f = null; for(var i = 0; i < p.length; i++){ if(p[i].getAttribute('data-v') !== ''){ f = p[i]; break; } } if(f) elegir(f.getAttribute('data-v'), f.textContent); else if(!inp.value) elegir('', ''); }
+  });
+  lst.addEventListener('mousedown', function(e){ var d = e.target.closest ? e.target.closest('div[data-v]') : null; if(d){ e.preventDefault(); elegir(d.getAttribute('data-v'), d.textContent); } });
+  inp.addEventListener('blur', function(){ setTimeout(cerrar, 120); });
+  // si el valor del desplegable cambia por código (p. ej. el filtro se restablece), el campo lo acompaña
+  sel.addEventListener('change', function(){ var o = sel.options[sel.selectedIndex]; inp.value = (sel.value === '' || !o) ? '' : o.text; });
+}
+function _bscRevisar(){
+  try{ var l = document.querySelectorAll('select[id$="-persona"]:not([data-bsc])'); for(var i = 0; i < l.length; i++) _bscMejorar(l[i]); }catch(e){ console.warn('[catch]', e); }
+}
+(function(){
+  var pend = false;
+  var obs = new MutationObserver(function(){ if(pend) return; pend = true; setTimeout(function(){ pend = false; _bscRevisar(); }, 0); });
+  try{ obs.observe(document.body, { childList: true, subtree: true }); }catch(e){ console.warn('[catch]', e); }
+  _bscRevisar();
+})();
+</script>
 </body>
 </html>
