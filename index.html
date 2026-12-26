@@ -25024,5 +25024,72 @@ function _bscRevisar(){
   _bscRevisar();
 })();
 </script>
+<script>
+// ── 28/12/2026 (10.743, orden «PROGRAMÁ» de la Dra.): Panel Admin — BUSCADOR por NOMBRE de centro, además del filtro «Centro (N.º)» (que NO se toca) ──
+// Solo AGREGA: a las pestañas «🔎 Accesos», «🧾 Cambios» y «🏛️ Eventos» les suma un campo «Centro» que escribe y sugiere (A–Z, sin acentos, «Todos» para limpiar),
+// con el mismo diseño que el filtro «Médico». Al elegir un centro se completa el filtro por número que ya existía (así lo leen «Aplicar» y las funciones).
+// Lista: «Nombre (N.º 3)». Los nombres vienen de la función nueva admin_listar_centros (SQL 71; solo administrador con segundo factor).
+// Textos: se reutilizan «Centro», «N.º», «Buscar…», «Sin coincidencias» y «Todos». No hay textos nuevos.
+var _bscCentros = { lista: null, cargando: false, espera: [] };
+function _bscCargarCentros(cb){
+  if(_bscCentros.lista){ cb(); return; }
+  _bscCentros.espera.push(cb);
+  if(_bscCentros.cargando) return;
+  _bscCentros.cargando = true;
+  Promise.resolve(sb.rpc('admin_listar_centros')).then(function(r){
+    _bscCentros.cargando = false;
+    _bscCentros.lista = (r && !r.error && Array.isArray(r.data)) ? r.data : [];
+    var e = _bscCentros.espera; _bscCentros.espera = []; e.forEach(function(f){ try{ f(); }catch(x){ console.warn('[catch]', x); } });
+    if(!(r && !r.error && Array.isArray(r.data))) _bscCentros.lista = null;
+  }, function(){ _bscCentros.cargando = false; _bscCentros.espera = []; });
+}
+function _bscCentroMejorar(num){
+  if(!num || num.getAttribute('data-bscc')) return;
+  num.setAttribute('data-bscc', '1');
+  var lab = document.createElement('label');
+  lab.appendChild(document.createTextNode(_ACCX_TXT.centro));
+  var w = document.createElement('div'); w.style.cssText = 'position:relative;';
+  var inp = document.createElement('input'); inp.type = 'search'; inp.autocomplete = 'off'; inp.placeholder = _BSC_TXT.buscar; inp.style.cssText = 'width:190px;';
+  inp.setAttribute('data-bscc-input', '1');
+  var lst = document.createElement('div');
+  lst.style.cssText = 'display:none;position:absolute;left:0;top:100%;z-index:60;min-width:230px;max-height:220px;overflow:auto;background:#fff;color:#0a3d1f;border:1px solid #cbd5e1;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.18);font-size:.85rem;margin-top:2px;';
+  w.appendChild(inp); w.appendChild(lst); lab.appendChild(w);
+  num.parentNode.parentNode.insertBefore(lab, num.parentNode.nextSibling);
+  var puesto = false;
+  function etiqueta(c){ return (c.r_nombre && String(c.r_nombre).trim() ? c.r_nombre : (_ACCX_TXT.centro + ' ' + c.r_id)) + ' (' + _ACCX_TXT.numero + ' ' + c.r_id + ')'; }
+  function pintar(){
+    var q = _bscNorm(inp.value), todos = (_bscCentros.lista || []).map(function(c){ return { v: String(c.r_id), t: etiqueta(c) }; });
+    todos.sort(function(a, b){ return a.t.localeCompare(b.t, 'es', { sensitivity: 'base' }); });
+    var items = todos.filter(function(x){ return !q || _bscNorm(x.t).indexOf(q) >= 0; });
+    var h = '<div data-v="" style="padding:7px 10px;cursor:pointer;border-bottom:1px solid #e2e8f0;font-weight:600;">' + escHtml(_BSC_TXT.todos) + '</div>';
+    h += items.length ? items.map(function(x){ return '<div data-v="' + escHtml(x.v) + '" style="padding:7px 10px;cursor:pointer;">' + escHtml(x.t) + '</div>'; }).join('')
+                      : '<div style="padding:7px 10px;color:#64748b;">' + escHtml(_BSC_TXT.sin) + '</div>';
+    lst.innerHTML = h;
+  }
+  function abrir(){ _bscCargarCentros(function(){ pintar(); }); pintar(); lst.style.display = 'block'; }
+  function cerrar(){ lst.style.display = 'none'; }
+  function elegir(v, t){ num.value = v; puesto = v !== ''; inp.value = v === '' ? '' : t; cerrar(); }
+  inp.addEventListener('focus', abrir);
+  inp.addEventListener('input', function(){ if(puesto){ num.value = ''; puesto = false; } abrir(); });
+  inp.addEventListener('keydown', function(e){
+    if(e.key === 'Escape'){ cerrar(); }
+    else if(e.key === 'Enter'){ e.preventDefault(); var p = lst.querySelectorAll('div[data-v]'); var f = null; for(var i = 0; i < p.length; i++){ if(p[i].getAttribute('data-v') !== ''){ f = p[i]; break; } } if(f) elegir(f.getAttribute('data-v'), f.textContent); else if(!inp.value) elegir('', ''); }
+  });
+  lst.addEventListener('mousedown', function(e){ var d = e.target.closest ? e.target.closest('div[data-v]') : null; if(d){ e.preventDefault(); elegir(d.getAttribute('data-v'), d.textContent); } });
+  inp.addEventListener('blur', function(){ setTimeout(cerrar, 120); });
+  // si la Dra. escribe el número a mano, el buscador por nombre se limpia (el número manda, como siempre)
+  num.addEventListener('input', function(){ if(!puesto) inp.value = ''; else { puesto = false; inp.value = ''; } });
+  _bscCargarCentros(function(){});
+}
+function _bscCentroRevisar(){
+  try{ var l = document.querySelectorAll('input[type="number"]:not([data-bscc])'); for(var i = 0; i < l.length; i++){ if(/^(accx-ad|rgx-adc|rgx-ade)-centro$/.test(l[i].id)) _bscCentroMejorar(l[i]); } }catch(e){ console.warn('[catch]', e); }
+}
+(function(){
+  var pend = false;
+  var obs = new MutationObserver(function(){ if(pend) return; pend = true; setTimeout(function(){ pend = false; _bscCentroRevisar(); }, 0); });
+  try{ obs.observe(document.body, { childList: true, subtree: true }); }catch(e){ console.warn('[catch]', e); }
+  _bscCentroRevisar();
+})();
+</script>
 </body>
 </html>
