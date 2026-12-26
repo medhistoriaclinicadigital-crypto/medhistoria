@@ -24803,5 +24803,169 @@ switchAdminTab = function(btn, id){
   return r;
 };
 </script>
+<script>
+// ── 27/12/2026 (10.735, orden «PROGRAMÁ» de la Dra.): TRAZABILIDAD, PIEZA 4 ETAPA 2 PARTE 2 — «Registro de cambios» y «Registro de eventos» (DUEÑA en «Administración», ADMINISTRADOR en el Panel Admin) ──
+// Solo AGREGA (no modifica nada existente): un componente nuevo `_rgx…` con el mismo diseño, filtros, «Ver más», tarjetas del celular y límites que «Registro de accesos» (usa sus estilos `.accx`),
+// un envoltorio sobre `_accxSeccionDuenia` (agrega las dos secciones debajo de «Registro de accesos»; solo la dueña) y otro sobre `switchAdminTab` (dos pestañas junto a «🔎 Accesos»).
+// Funciones del servidor NUEVAS (SQL 69, aún sin correr): ver_cambios_centro, admin_ver_cambios_pantalla, ver_eventos_centro, admin_ver_eventos. Cada consulta queda anotada por el servidor.
+// Los datos del perfil del médico (DNI, matrícula, teléfono, domicilio) NO se piden ni se muestran: solo una frase «Perfil: cambió la matrícula».
+// El médico de un centro no ve nada de esto. Los eventos son los cinco que existen hoy. Textos nuevos PROPUESTOS (a confirmar por escrito antes de publicar): _RGX_TXT.
+var _RGX_TXT = {
+  sin_resultados: 'No hay registros en estas fechas.',
+  cambios: 'Registro de cambios', eventos: 'Registro de eventos', solCambios: '🧾 Cambios', solEventos: '🏛️ Eventos',
+  creo: 'Creó', modifico: 'Modificó', sobre: 'Sobre qué', campos: 'Campos', quehizo: 'Qué hizo', quepaso: 'Qué pasó', detalle: 'Detalle', tipo: 'Tipo', tipoEvento: 'Tipo de evento',
+  medico: 'Médico', computadora: 'Computadora', mas: 'y {n} más', perfil: 'Perfil: cambió ', otros: 'otros datos', y: ' y ',
+  tablas: { pacientes: 'Paciente', historias_clinicas: 'Historia clínica', evoluciones: 'Evolución', estudios: 'Estudio', recetas: 'Receta', derivaciones: 'Derivación', pedidos_estudios: 'Pedido de estudio',
+            turnos: 'Turno', videoconsultas: 'Videoconsulta', facturas: 'Factura', factura_items: 'Ítem de factura', usuarios: 'Perfil' },
+  eventos_tipos: { aparato_aprobado: 'Se aprobó una computadora', aparato_rechazado: 'Se rechazó una computadora', aparato_aprobado_en_el_equipo: 'Se aprobó una computadora desde la misma computadora',
+                   medico_sacado: 'Se sacó a un médico del centro', medico_volvio: 'Un médico volvió al centro' },
+  perfil_campos: { nombre: 'el nombre', matricula: 'la matrícula', matricula_mp: 'la matrícula provincial', matricula_jurisdiccion: 'la jurisdicción de la matrícula', dni: 'el DNI', cuil_cuit: 'el CUIL/CUIT',
+                   especialidad: 'la especialidad', refeps: 'el REFEPS', sexo: 'el sexo', telefono: 'el teléfono', domicilio_profesional: 'el domicilio profesional' }
+};
+var _rgx = {};
+function _rgxCamposTxt(r){
+  var c = Array.isArray(r.r_campos) ? r.r_campos : [];
+  if(r.r_tabla === 'usuarios'){
+    var k = c.filter(function(x){ return _RGX_TXT.perfil_campos[x]; }).map(function(x){ return _RGX_TXT.perfil_campos[x]; });
+    if(!k.length) k = [_RGX_TXT.otros];
+    return _RGX_TXT.perfil + (k.length > 1 ? k.slice(0, -1).join(', ') + _RGX_TXT.y + k[k.length - 1] : k[0]);
+  }
+  var n = c.map(function(x){ return String(x).replace(/_/g, ' '); });
+  return n.length > 6 ? n.slice(0, 6).join(', ') + ' ' + _RGX_TXT.mas.replace('{n}', String(n.length - 6)) : n.join(', ');
+}
+function _rgxMontar(host, p, cfg){
+  _rgx[p] = { cfg: cfg, filas: [], hayMas: false, cargando: false, f: { desde: '', hasta: '', persona: '', tipo: '', accion: '', centro: '' }, personas: {} };
+  host.className = (host.className || '').replace(/\baccx\b|\boscuro\b/g, '').trim() + ' accx' + (cfg.oscuro ? ' oscuro' : '');
+  var i = function(k){ return 'rgx-' + p + '-' + k; };
+  var opt = function(o){ return Object.keys(o).map(function(k){ return '<option value="' + k + '">' + escHtml(o[k]) + '</option>'; }).join(''); };
+  var esC = cfg.tipo === 'cambios';
+  host.innerHTML = '<div class="accx-nota">' + escHtml(_ACC_TXT.conserva) + '</div><div class="accx-nota" id="' + i('n7') + '"></div>'
+    + '<button class="accx-btn accx-filtros-btn" onclick="_rgxFiltros(\'' + p + '\')">' + escHtml(_ACC_TXT.filtros) + '</button>'
+    + '<div class="accx-bar" id="' + i('bar') + '">'
+    + '<label>' + escHtml(_ACC_TXT.desde) + '<input type="date" id="' + i('desde') + '"></label>'
+    + '<label>' + escHtml(_ACC_TXT.hasta) + '<input type="date" id="' + i('hasta') + '"></label>'
+    + (cfg.filtroCentro ? '<label>' + escHtml(_ACCX_TXT.centro_num) + '<input type="number" min="1" style="width:110px" id="' + i('centro') + '"></label>' : '')
+    + '<label>' + escHtml(_ACC_TXT.persona) + '<select id="' + i('persona') + '"><option value="">' + escHtml(_ACC_TXT.todas) + '</option></select></label>'
+    + '<label>' + escHtml(esC ? _RGX_TXT.tipo : _RGX_TXT.tipoEvento) + '<select id="' + i('tipo') + '"><option value="">' + escHtml(_ACC_TXT.todas) + '</option>' + opt(esC ? _RGX_TXT.tablas : _RGX_TXT.eventos_tipos) + '</select></label>'
+    + (esC ? '<label>' + escHtml(_ACC_TXT.accion) + '<select id="' + i('accion') + '"><option value="">' + escHtml(_ACC_TXT.todas) + '</option><option value="alta">' + escHtml(_RGX_TXT.creo) + '</option><option value="modificacion">' + escHtml(_RGX_TXT.modifico) + '</option></select></label>' : '')
+    + '<button class="accx-btn" onclick="_rgxAplicar(\'' + p + '\')">' + escHtml(_ACC_TXT.aplicar) + '</button></div>'
+    + '<div id="' + i('lista') + '"></div>'
+    + '<div style="text-align:center;margin:12px 0;"><button class="accx-btn" id="' + i('mas') + '" style="display:none;" onclick="_rgxCargar(\'' + p + '\', false)">' + escHtml(_ACC_TXT.ver_mas) + '</button></div>';
+  _rgxCargar(p, true);
+}
+function _rgxFiltros(p){ var b = document.getElementById('rgx-' + p + '-bar'); if(b) b.classList.toggle('abierto'); }
+function _rgxAplicar(p){
+  var g = function(k){ var e = document.getElementById('rgx-' + p + '-' + k); return e ? e.value : ''; };
+  _rgx[p].f = { desde: g('desde'), hasta: g('hasta'), persona: g('persona'), tipo: g('tipo'), accion: g('accion'), centro: g('centro') };
+  _rgxCargar(p, true);
+}
+function _rgxCargar(p, desdeCero){
+  var s = _rgx[p]; if(!s || s.cargando) return; s.cargando = true;
+  var lista = document.getElementById('rgx-' + p + '-lista'), mas = document.getElementById('rgx-' + p + '-mas');
+  if(desdeCero){ s.filas = []; s.hayMas = false; if(lista) lista.innerHTML = '<div class="accx-nota">' + escHtml(_ACC_TXT.cargando) + '</div>'; }
+  var f = s.f, ult = s.filas.length ? s.filas[s.filas.length - 1] : null, esC = s.cfg.tipo === 'cambios';
+  var args = { p_desde: f.desde ? new Date(f.desde + 'T00:00:00').toISOString() : null, p_hasta: f.hasta ? new Date(f.hasta + 'T23:59:59').toISOString() : null,
+               p_persona: f.persona ? Number(f.persona) : null,
+               p_cursor_fecha: (!desdeCero && ult) ? ult.r_fecha : null, p_cursor_id: (!desdeCero && ult) ? ult.r_id : null, p_limite: 51 };
+  if(esC){ args.p_tabla = f.tipo || null; args.p_accion = f.accion || null; } else { args.p_tipo = f.tipo || null; }
+  if(s.cfg.filtroCentro) args.p_centro_id = f.centro ? Number(f.centro) : null;
+  var falla = function(x){ s.cargando = false; console.warn('[rgx]', x); if(lista) lista.innerHTML = '<div class="accx-nota" style="color:#b91c1c;">' + escHtml(_ACC_TXT.error) + '</div>'; if(mas) mas.style.display = 'none'; };
+  Promise.resolve(sb.rpc(s.cfg.rpc, args)).then(function(r){
+    s.cargando = false;
+    if(!r || r.error || !Array.isArray(r.data)){ falla(r && r.error); return; }
+    var d = r.data; s.hayMas = d.length > 50; if(s.hayMas) d = d.slice(0, 50);
+    s.filas = s.filas.concat(d);
+    d.forEach(function(x){ if(x.r_usuario_id != null) s.personas[x.r_usuario_id] = x.r_usuario_nombre || ('#' + x.r_usuario_id); });
+    _rgxPintar(p);
+  }, falla);
+}
+function _rgxPintar(p){
+  var s = _rgx[p], lista = document.getElementById('rgx-' + p + '-lista'), mas = document.getElementById('rgx-' + p + '-mas'); if(!lista) return;
+  var esC = s.cfg.tipo === 'cambios', cc = !!s.cfg.filtroCentro;
+  var sel = document.getElementById('rgx-' + p + '-persona');
+  if(sel){ var v = sel.value; sel.innerHTML = '<option value="">' + escHtml(_ACC_TXT.todos) + '</option>' + Object.keys(s.personas).map(function(k){ return '<option value="' + k + '">' + escHtml(s.personas[k]) + '</option>'; }).join(''); sel.value = v || s.f.persona || ''; }
+  var nota = document.getElementById('rgx-' + p + '-n7'); if(nota) nota.textContent = (!s.f.desde && !s.f.hasta) ? _ACC_TXT.ultimos7 : '';
+  if(!s.filas.length){ lista.innerHTML = '<div class="accx-nota">' + escHtml(_RGX_TXT.sin_resultados) + '</div>'; if(mas) mas.style.display = 'none'; return; }
+  var quien = function(r){ return escHtml(r.r_usuario_nombre || '—') + (r.r_usuario_matricula ? ' <span style="opacity:.7">(M.P. ' + escHtml(r.r_usuario_matricula) + ')</span>' : '') + (r.r_es_mio ? '<span class="accx-vos">' + escHtml(_ACC_TXT.vos) + '</span>' : ''); };
+  var pac = function(r){ if(r.r_paciente_id == null) return '—'; return (r.r_paciente_nombre ? escHtml(r.r_paciente_nombre) + ' · ' : '') + escHtml(_ACCX_TXT.numero) + ' ' + escHtml(String(r.r_paciente_id)); };
+  var cen = function(r){ return r.r_centro_id == null ? escHtml(_ACCX_TXT.individual) : escHtml(_ACCX_TXT.centro) + ' ' + escHtml(String(r.r_centro_id)); };
+  var quehizo = function(r){ return escHtml(r.r_accion === 'alta' ? _RGX_TXT.creo : _RGX_TXT.modifico); };
+  var sobre = function(r){ return escHtml(_RGX_TXT.tablas[r.r_tabla] || r.r_tabla || '—'); };
+  var quepaso = function(r){ return escHtml(_RGX_TXT.eventos_tipos[r.r_accion] || r.r_accion || '—'); };
+  var detalle = function(r){ var t = []; if(r.r_medico_nombre) t.push(_RGX_TXT.medico + ': ' + r.r_medico_nombre); if(r.r_equipo) t.push(_RGX_TXT.computadora + ': ' + r.r_equipo); return escHtml(t.join(' · ') || '—'); };
+  var nc = esC ? (cc ? 8 : 7) : (cc ? 6 : 5);
+  var filas = s.filas.map(function(r){
+    var celdas = esC
+      ? '<td>' + quehizo(r) + '</td><td>' + sobre(r) + '</td><td>' + escHtml(_rgxCamposTxt(r)) + '</td><td>' + pac(r) + '</td>'
+      : '<td>' + quepaso(r) + '</td><td>' + detalle(r) + '</td>';
+    return '<tr class="accx-fila" onclick="var n=this.nextElementSibling; if(n) n.classList.toggle(\'on\')"><td>' + escHtml(_accFecha(r.r_fecha)) + '</td><td>' + quien(r) + '</td>' + celdas
+      + (cc ? '<td>' + cen(r) + '</td>' : '') + '<td class="accx-col-donde">' + escHtml(_accDonde(r)) + '</td></tr>'
+      + '<tr class="accx-det"><td colspan="' + nc + '">' + escHtml(_ACC_TXT.c_donde) + ': ' + escHtml(_accDonde(r)) + '</td></tr>';
+  }).join('');
+  var tarjetas = s.filas.map(function(r){
+    var lin = esC ? [quehizo(r) + ' · ' + sobre(r), escHtml(_rgxCamposTxt(r)), pac(r)] : [quepaso(r), detalle(r)];
+    return '<div class="accx-card"><b>' + escHtml(_accFecha(r.r_fecha)) + '</b><span>' + quien(r) + '</span>' + lin.map(function(x){ return '<span>' + x + '</span>'; }).join('')
+      + (cc ? '<span>' + cen(r) + '</span>' : '') + '<span>' + escHtml(_accDonde(r)) + '</span></div>';
+  }).join('');
+  var th = function(t, c){ return '<th' + (c ? ' class="' + c + '"' : '') + '>' + escHtml(t) + '</th>'; };
+  var cab = th(_ACC_TXT.c_fecha) + th(_ACC_TXT.c_quien) + (esC ? th(_RGX_TXT.quehizo) + th(_RGX_TXT.sobre) + th(_RGX_TXT.campos) + th(_ACCX_TXT.paciente) : th(_RGX_TXT.quepaso) + th(_RGX_TXT.detalle))
+          + (cc ? th(_ACCX_TXT.centro) : '') + th(_ACC_TXT.c_donde, 'accx-col-donde');
+  lista.innerHTML = '<table class="accx-tabla"><thead><tr>' + cab + '</tr></thead><tbody>' + filas + '</tbody></table><div class="accx-tarjetas">' + tarjetas + '</div>';
+  if(mas) mas.style.display = s.hayMas ? 'inline-block' : 'none';
+}
+// ── 1) DUEÑA: dos secciones debajo de «Registro de accesos» ──
+function _rgxSeccionesDuenia(){
+  var base = document.getElementById('accx-ow-sec');
+  if(!base || !(miCentro && miCentro.id && esDuenioDeCentro())) return;
+  var ref = base;
+  [['c', 'cambios', '🧾 ' + _RGX_TXT.cambios], ['e', 'eventos', '🏛️ ' + _RGX_TXT.eventos]].forEach(function(d){
+    if(document.getElementById('rgx-ow-sec-' + d[0])) { ref = document.getElementById('rgx-ow-sec-' + d[0]); return; }
+    var sec = document.createElement('div'); sec.id = 'rgx-ow-sec-' + d[0];
+    sec.style.cssText = base.style.cssText;
+    sec.innerHTML = '<div style="font-weight:700;color:var(--g2);font-size:1rem;margin-bottom:8px;">' + escHtml(d[2]) + '</div><div id="rgx-ow-host-' + d[0] + '"><button class="accx-btn" style="background:linear-gradient(135deg,#22a050,#1a7a42);color:#fff;border:none;border-radius:8px;padding:8px 14px;font-weight:600;cursor:pointer;font-size:.85rem;" onclick="_rgxAbrirDuenia(\'' + d[0] + '\')">' + escHtml(_ACCX_TXT.ver) + '</button></div>';
+    ref.parentNode.insertBefore(sec, ref.nextSibling); ref = sec;
+  });
+}
+function _rgxAbrirDuenia(k){
+  if(!(miCentro && miCentro.id && esDuenioDeCentro())) return;
+  var h = document.getElementById('rgx-ow-host-' + k); if(!h) return;
+  _rgxMontar(h, 'ow' + k, k === 'c' ? { rpc: 'ver_cambios_centro', tipo: 'cambios', oscuro: false, filtroCentro: false } : { rpc: 'ver_eventos_centro', tipo: 'eventos', oscuro: false, filtroCentro: false });
+}
+var _accxSeccionDueniaRgxOrig = _accxSeccionDuenia;
+_accxSeccionDuenia = function(){
+  var r = _accxSeccionDueniaRgxOrig.apply(this, arguments);
+  try{ _rgxSeccionesDuenia(); }catch(e){ console.warn('[catch]', e); }
+  return r;
+};
+try{ _rgxSeccionesDuenia(); }catch(e){ console.warn('[catch]', e); }
+// ── 2) ADMINISTRADOR: dos pestañas junto a «🔎 Accesos» ──
+(function(){
+  try{
+    var ref = document.getElementById('admin-tab-accesos'), refDiv = document.getElementById('at-accesos');
+    if(!ref || !refDiv || document.getElementById('at-cambios')) return;
+    var mk = function(id, txt, destino, antes){
+      var b = document.createElement('button'); b.className = 'admin-tab'; b.id = 'admin-tab-' + id; b.textContent = txt; b.setAttribute('onclick', "switchAdminTab(this,'at-" + id + "')");
+      antes.parentNode.insertBefore(b, antes.nextSibling); return b;
+    };
+    var b1 = mk('cambios', _RGX_TXT.solCambios, null, ref); mk('eventos', _RGX_TXT.solEventos, null, b1);
+    var mkd = function(id, titulo, antes){
+      var d = document.createElement('div'); d.id = 'at-' + id; d.style.display = 'none';
+      d.innerHTML = '<div style="background:#0a1a0f;border:1px solid rgba(52,196,100,.2);border-radius:14px;padding:20px;"><div style="color:#fff;font-weight:700;margin-bottom:4px;">' + escHtml(titulo) + '</div><div id="rgx-ad-host-' + id + '"></div></div>';
+      antes.parentNode.insertBefore(d, antes.nextSibling); return d;
+    };
+    var d1 = mkd('cambios', '🧾 ' + _RGX_TXT.cambios, refDiv); mkd('eventos', '🏛️ ' + _RGX_TXT.eventos, d1);
+  }catch(e){ console.warn('[catch]', e); }
+})();
+var _switchAdminTabRgxOrig = switchAdminTab;
+switchAdminTab = function(btn, id){
+  var r = _switchAdminTabRgxOrig.apply(this, arguments);
+  try{
+    ['at-cambios', 'at-eventos'].forEach(function(t){ var d = document.getElementById(t); if(d) d.style.display = (t === id) ? 'block' : 'none'; });
+    if(id === 'at-cambios'){ var h = document.getElementById('rgx-ad-host-cambios'); if(h) _rgxMontar(h, 'adc', { rpc: 'admin_ver_cambios_pantalla', tipo: 'cambios', oscuro: true, filtroCentro: true }); }
+    if(id === 'at-eventos'){ var h2 = document.getElementById('rgx-ad-host-eventos'); if(h2) _rgxMontar(h2, 'ade', { rpc: 'admin_ver_eventos', tipo: 'eventos', oscuro: true, filtroCentro: true }); }
+  }catch(e){ console.warn('[catch]', e); }
+  return r;
+};
+</script>
 </body>
 </html>
