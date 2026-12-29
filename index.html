@@ -25286,5 +25286,296 @@ function _bscCentroRevisar(){
   _bscCentroRevisar();
 })();
 </script>
+<script>
+// ── 29/12/2026 (10.807 y 10.809, órdenes «PROGRAMÁ, SOLO EN LOCAL» de la Dra.): «Avisar que no concurre» — el dueño elige desde/hasta, confirma,
+//    los turnos de esas fechas quedan «Cancelado» (a la vista, no se borran) y SOLO a esos pacientes les va el mail (el servidor arranca en SIMULADO) ──
+// Solo AGREGA. No se edita nada de arriba. Este bloque:
+//   · envuelve _avpAbrir: después de armar la lista de siempre, marca «Cancelado» / «Cancelado – llamarlo» y suma las fechas (desde / hasta) y el
+//     contacto del centro (se propone el mail del dueño; se puede cambiar);
+//   · reemplaza _avpClickAvisar (botón «Avisar que no concurre»): pide confirmación con cuántos turnos y qué fechas, cancela con la sesión del dueño
+//     (SQL 74, avisos_no_concurre_cancelar) y llama a la función avisar-no-concurre-mail.
+// _avpEnviar (el simulado de siempre) NO se toca. Si el servidor todavía no tiene el SQL 74, el botón hace exactamente lo de hoy (no cancela nada).
+// Si el SQL 74 está pero la función todavía no, los turnos quedan cancelados y se ve el texto de siempre «Por ahora no se envía nada…».
+// 10.810: también lo usa el dueño que NO es médico (excepción de la Dra. a su decisión del 23/11; lo permite el SQL 74). La pantalla ya lo dejaba: no se toca.
+// 10.811: solo se cuentan y proponen los turnos que el servidor dice que se pueden cancelar (ni «Atendido» ni de hoy con la hora ya pasada, hora de
+// Argentina); si el mail falla se dice, y al tocar de nuevo el botón se reintentan los avisos que quedaron sin mandar.
+(function(){
+  if(typeof _avpAbrir !== 'function' || typeof _avpClickAvisar !== 'function' || typeof _smcTxt !== 'function') return;
+  // Textos en pantalla APROBADOS por la Dra. el 29/12/2026 (10.810), con el singular «1 turno», «1 aviso», «1 paciente» (ver cant() más abajo):
+  window._AVP_MAIL_TXT = {
+    cancelado: 'Cancelado',
+    llamarlo: 'Cancelado – llamarlo',
+    desdeEtiqueta: 'Desde el día',
+    hastaEtiqueta: 'Hasta el día',
+    fechasFalta: 'Elegí las fechas: desde hoy en adelante, y «hasta» no puede ser antes de «desde».',
+    sinTurnosFechas: 'No hay turnos para cancelar en esas fechas.',
+    confirmar: 'Se van a cancelar {n} turnos ({fechas}). Los pacientes con mail reciben el aviso. ¿Confirmás?',
+    confirmarSi: 'Sí, cancelar',
+    confirmarNo: 'No',
+    contactoEtiqueta: 'Mail o teléfono del centro, para que el paciente responda:',
+    contactoFalta: 'Escribí un mail o un teléfono del centro.',
+    enviando: 'Cancelando y avisando…',
+    resumen: 'Listo: {c} turnos cancelados. {n} avisos enviados. {s} pacientes para llamar.',
+    agendaCambio: 'La agenda cambió mientras tanto. Cerrá esta ventana y volvé a abrirla.',
+    errorGeneral: 'No se pudieron cancelar los turnos. Probá de nuevo más tarde.',
+    errorAviso: 'Los turnos quedaron cancelados, pero no se pudieron enviar los avisos. Tocá de nuevo el botón más tarde.'
+  };
+  var T = window._AVP_MAIL_TXT;
+  var abrir0 = _avpAbrir, click0 = _avpClickAvisar;
+  window._avpFilasSrv = null;   // turnos del SQL 74 (turno_id, tiene_mail, cancelado, estado_aviso) en el mismo orden que la lista; null = el servidor no lo tiene
+  var MAIL_RE = /^[^\s@<>",;:]+@[^\s@<>",;:]+\.[^\s@<>",;:]{2,}$/, TEL_RE = /^[+0-9() -]{6,25}$/, DIA_RE = /^\d{4}-\d{2}-\d{2}$/;
+  // Singular (10.810): «{n} turnos» con n = 1 → «1 turno»; lo mismo «avisos enviados» y «pacientes para llamar».
+  function cant(txt, ph, n){
+    var SING = { '{n} turnos': '1 turno', '{c} turnos cancelados': '1 turno cancelado', '{n} avisos enviados': '1 aviso enviado', '{s} pacientes para llamar': '1 paciente para llamar' };
+    var k = ph.charAt(1);
+    Object.keys(SING).forEach(function(f){ if(f.charAt(1) === k && n === 1) txt = txt.split(f).join(SING[f]); });
+    return txt.split(ph).join(String(n));
+  }
+  function contactoOk(s){ return s.length >= 6 && s.length <= 80 && (MAIL_RE.test(s) || TEL_RE.test(s)); }
+  function hoy(){ return (typeof _fechaLocalISO === 'function') ? _fechaLocalISO() : new Date().toISOString().slice(0, 10); }
+  function dia(f){ return String(f || '').slice(0, 10); }
+  function ddmm(f){ var p = dia(f).split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : String(f || ''); }
+  // 10.811: ¿se puede cancelar? Lo dice el servidor (SQL 74, misma regla que al cancelar). Si no viniera, se usa la regla de antes.
+  function puede(x){ return (typeof x.se_puede_cancelar === 'boolean') ? x.se_puede_cancelar : (!x.cancelado && dia(x.fecha) >= hoy()); }
+  function sinMandar(x){ return !!x.cancelado && (x.estado_aviso === 'pendiente' || x.estado_aviso === 'error'); }
+  function texto(x){
+    if(!x || !x.cancelado) return '';
+    return x.tiene_mail ? T.cancelado : T.llamarlo;
+  }
+  function pintar(){
+    var srv = window._avpFilasSrv; if(!srv) return;
+    var filas = document.querySelectorAll('#avp-lista .avp-fila');
+    for(var i = 0; i < filas.length && i < srv.length; i++){
+      var m = filas[i].querySelector('.avp-marca'), t = texto(srv[i]);
+      if(!t){ if(m) m.parentNode.removeChild(m); continue; }
+      if(!m){ m = document.createElement('span'); m.className = 'avp-marca'; m.style.cssText = 'margin-left:8px;font-size:.75rem;font-weight:700;color:#b91c1c;'; filas[i].appendChild(m); }
+      m.textContent = '· ' + t;
+    }
+  }
+  // Une las filas del servidor con las de la lista (misma fecha, hora y nombre). Si no coinciden TODAS, no se usa (queda lo de hoy).
+  function unir(turnos, srv){
+    if(!Array.isArray(srv) || srv.length !== turnos.length) return null;
+    var usado = {}, out = [];
+    for(var i = 0; i < turnos.length; i++){
+      var t = turnos[i], k = -1;
+      for(var j = 0; j < srv.length; j++){
+        if(!usado[j] && String(srv[j].fecha) === String(t.fecha || '') && String(srv[j].hora) === String(t.hora || '') && String(srv[j].paciente_nombre) === String(t.paciente_nombre || '(sin nombre)')){ k = j; break; }
+      }
+      if(k < 0) return null;
+      usado[k] = true; out.push(srv[k]);
+    }
+    return out;
+  }
+  function ponerCampos(){
+    if(document.getElementById('avp-contacto')) return;
+    var res = document.getElementById('avp-resultado'); if(!res || !res.parentNode) return;
+    var srv = window._avpFilasSrv || [], h = hoy();
+    var primero = '';   // se propone el primer día con turnos sin cancelar (desde y hasta iguales)
+    srv.forEach(function(x){ var d = dia(x.fecha); if(puede(x) && d >= h && (!primero || d < primero)) primero = d; });
+    if(!primero) primero = h;
+    var est = 'padding:7px 9px;border:1px solid var(--g8);border-radius:8px;font-size:.85rem;font-family:inherit;';
+    var lab = 'display:block;font-size:.8rem;font-weight:600;color:var(--g3);margin-bottom:4px;';
+    var caja = document.createElement('div');
+    caja.id = 'avp-campos-caja'; caja.style.cssText = 'margin-top:10px;';
+    caja.innerHTML = '<div style="display:flex;gap:10px;flex-wrap:wrap;">'
+      + '<div><label for="avp-desde" style="' + lab + '">' + escHtml(T.desdeEtiqueta) + '</label><input id="avp-desde" type="date" min="' + h + '" value="' + primero + '" style="' + est + '"></div>'
+      + '<div><label for="avp-hasta" style="' + lab + '">' + escHtml(T.hastaEtiqueta) + '</label><input id="avp-hasta" type="date" min="' + h + '" value="' + primero + '" style="' + est + '"></div>'
+      + '</div>'
+      + '<div style="margin-top:10px;"><label for="avp-contacto" style="' + lab + '">' + escHtml(T.contactoEtiqueta) + '</label>'
+      + '<input id="avp-contacto" type="text" maxlength="80" autocomplete="off" style="width:100%;box-sizing:border-box;' + est + '"></div>';
+    res.parentNode.insertBefore(caja, res);
+    var inp = document.getElementById('avp-contacto');
+    var propio = (typeof usuarioActual !== 'undefined' && usuarioActual && usuarioActual.email) ? String(usuarioActual.email).trim().toLowerCase() : '';   // el mail del dueño (aprobado)
+    if(inp && contactoOk(propio)) inp.value = propio;
+  }
+  _avpAbrir = function(){
+    window._avpFilasSrv = null;
+    var r0 = abrir0.apply(this, arguments);
+    var a = _smcActual, turnos = (a && a.turnos) || [];
+    if(!a || !turnos.length || !document.getElementById('avp-lista')) return r0;
+    try{
+      Promise.resolve(sb.rpc('avisos_no_concurre_listar', { p_medico_id: a.id })).then(function(r){
+        if(_smcActual !== a || !document.getElementById('avp-lista')) return;   // ya se cerró o se abrió otra lista
+        var u = (r && !r.error) ? unir(turnos, r.data) : null;
+        if(!u) return;   // el servidor no tiene el SQL 74: queda lo de hoy
+        window._avpFilasSrv = u;
+        pintar(); ponerCampos();
+      }, function(e){ console.warn('[avisar no concurre]', e); });
+    }catch(e){ console.warn('[avisar no concurre]', e); }
+    return r0;
+  };
+  function noDisponible(err){
+    if(!err) return false;
+    var st = err.context && err.context.status;
+    return err.name === 'FunctionsFetchError' || err.name === 'FunctionsRelayError' || st === 404;
+  }
+  function quitarConfirmacion(){ var c = document.getElementById('avp-confirmar-caja'); if(c && c.parentNode) c.parentNode.removeChild(c); }
+  function boton(dis){ var b = document.getElementById('avp-enviar'); if(b) b.disabled = !!dis; }
+  // Manda los avisos pendientes (función de servidor). c = cuántos turnos se acaban de cancelar.
+  function mandar(a, c){
+    var el = document.getElementById('avp-resultado');
+    return Promise.resolve(sb.functions.invoke('avisar-no-concurre-mail', { body: { medico_id: a.id } })).then(function(r){
+      if(_smcActual !== a) return;
+      var d = r && r.data;
+      if(r && r.error && noDisponible(r.error)){ if(el) el.textContent = _SMC_TXT.avisarSimulado; return; }   // la función todavía no está publicada: queda el texto de hoy
+      if(!d || d.ok !== true || !Array.isArray(d.turnos)){ if(el) el.textContent = T.errorAviso; return; }
+      var srv = window._avpFilasSrv || [];
+      d.turnos.forEach(function(x){ srv.forEach(function(s){ if(String(s.turno_id) === String(x.turno_id)) s.estado_aviso = x.estado; }); });
+      pintar();
+      if(!el) return;
+      if(d.turnos.some(function(x){ return x.estado === 'error'; })){ el.textContent = T.errorAviso; return; }   // 10.811: el servicio de mail rechazó algún aviso
+      if(d.simulado){ el.textContent = _SMC_TXT.avisarSimulado; return; }   // modo simulado: el aviso de siempre, a la vista
+      var n = d.turnos.filter(function(x){ return x.estado === 'enviado'; }).length;
+      var s = srv.filter(function(x){ return x.cancelado && !x.tiene_mail && x._recien; }).length;
+      el.textContent = cant(cant(cant(T.resumen, '{c}', c), '{n}', n), '{s}', s);
+    }, function(e){ console.warn('[avisar no concurre]', e); if(_smcActual === a && el) el.textContent = T.errorAviso; });
+  }
+  window._avpConfirmarNo = function(){ quitarConfirmacion(); boton(false); var el = document.getElementById('avp-resultado'); if(el) el.textContent = ''; };
+  window._avpConfirmarSi = function(){
+    var a = _smcActual, p = window._avpPedido, el = document.getElementById('avp-resultado');
+    var bs = document.getElementById('avp-si'); if(bs){ if(bs.disabled) return; bs.disabled = true; }
+    quitarConfirmacion();
+    if(!a || !p || p.medico !== a.id){ boton(false); return; }
+    window._avpPedido = null;
+    if(el) el.textContent = T.enviando;
+    Promise.resolve(sb.rpc('avisos_no_concurre_cancelar', { p_medico_id: a.id, p_desde: p.desde, p_hasta: p.hasta, p_contacto: p.contacto, p_esperados: p.n })).then(function(r){
+      if(_smcActual !== a){ return; }
+      if(!r || r.error || !Array.isArray(r.data)){
+        var m = String((r && r.error && r.error.message) || '');
+        boton(false);
+        if(el) el.textContent = /la_agenda_cambio|sin_turnos/.test(m) ? T.agendaCambio : (/contacto_invalido/.test(m) ? T.contactoFalta : (/fechas_invalidas/.test(m) ? T.fechasFalta : T.errorGeneral));
+        return;
+      }
+      var srv = window._avpFilasSrv || [];
+      r.data.forEach(function(x){ srv.forEach(function(s){ if(String(s.turno_id) === String(x.turno_id)){ s.cancelado = true; s.se_puede_cancelar = false; s.tiene_mail = !!x.tiene_mail; s.estado_aviso = x.estado_aviso; s._recien = true; } }); });
+      pintar();
+      return mandar(a, r.data.length).then(function(){ boton(false); });
+    }, function(e){ console.warn('[avisar no concurre]', e); boton(false); if(_smcActual === a && el) el.textContent = T.errorGeneral; });
+  };
+  _avpClickAvisar = function(){
+    if(!window._avpFilasSrv) return click0.apply(this, arguments);   // sin SQL 74: lo de hoy
+    var a = _smcActual, el = document.getElementById('avp-resultado'), inp = document.getElementById('avp-contacto');
+    var de = document.getElementById('avp-desde'), ha = document.getElementById('avp-hasta'), btn = document.getElementById('avp-enviar');
+    if(!a || (btn && btn.disabled)) return;
+    quitarConfirmacion();
+    var desde = String((de && de.value) || ''), hasta = String((ha && ha.value) || ''), h = hoy();
+    if(!DIA_RE.test(desde) || !DIA_RE.test(hasta) || desde < h || hasta < desde){ if(el) el.textContent = T.fechasFalta; return; }
+    var contacto = String((inp && inp.value) || '').replace(/\s+/g, ' ').trim();
+    if(!contactoOk(contacto)){ if(el) el.textContent = T.contactoFalta; try{ inp && inp.focus(); }catch(e0){} return; }
+    var srv = window._avpFilasSrv;
+    var elegidos = srv.filter(function(x){ var d = dia(x.fecha); return puede(x) && d >= desde && d <= hasta && d >= h; });
+    if(!elegidos.length){
+      // Nada nuevo para cancelar, pero quedaron avisos sin mandar de este médico (por ejemplo, falló el envío): se reintentan aunque los turnos ya estén
+      // «Cancelado» (10.811: de cualquier fecha, porque el servidor manda todos los pendientes de ese médico)
+      var pend = srv.filter(sinMandar);
+      if(pend.length){ boton(true); if(el) el.textContent = T.enviando; mandar(a, 0).then(function(){ boton(false); }); return; }
+      if(el) el.textContent = T.sinTurnosFechas; return;
+    }
+    var dias = []; elegidos.forEach(function(x){ var d = dia(x.fecha); if(dias.indexOf(d) < 0) dias.push(d); }); dias.sort();
+    window._avpPedido = { medico: a.id, desde: desde, hasta: hasta, contacto: contacto, n: elegidos.length };
+    boton(true);
+    if(el) el.textContent = '';
+    var caja = document.createElement('div');
+    caja.id = 'avp-confirmar-caja';
+    caja.style.cssText = 'margin-top:10px;padding:10px 12px;border:1px solid #fca5a5;background:#fef2f2;border-radius:8px;';
+    caja.innerHTML = '<div id="avp-confirmar-texto" style="font-size:.85rem;color:#7f1d1d;margin-bottom:8px;">'
+      + escHtml(cant(T.confirmar, '{n}', elegidos.length).split('{fechas}').join(dias.map(ddmm).join(', '))) + '</div>'
+      + '<div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">'
+      + '<button type="button" id="avp-no" onclick="_avpConfirmarNo()" style="padding:6px 14px;background:#fff;color:var(--g3);border:1px solid var(--g8);border-radius:7px;font-size:.8rem;font-weight:700;cursor:pointer;font-family:inherit;">' + escHtml(T.confirmarNo) + '</button>'
+      + '<button type="button" id="avp-si" onclick="_avpConfirmarSi()" style="padding:6px 14px;background:#dc2626;color:#fff;border:none;border-radius:7px;font-size:.8rem;font-weight:700;cursor:pointer;font-family:inherit;">' + escHtml(T.confirmarSi) + '</button>'
+      + '</div>';
+    if(el && el.parentNode) el.parentNode.insertBefore(caja, el);
+  };
+})();
+</script>
+<script>
+// ── 29/12/2026 (10.809, opción A elegida por la Dra.): en la Agenda de un médico de CENTRO, un turno «cancelado» por el dueño ──
+//   · se ve «Cancelado» en rojo (junto al «✕ Cancelar» de siempre, que queda igual);
+//   · «Finalizar atención» no lo pasa a «Atendido» y tocar la etiqueta tampoco;
+//   · no cuenta en «próximos»;
+//   · si el aparato tenía guardado otro estado para ese turno sin enviar, manda el del servidor (no se vuelve a guardar encima; el SQL 74 también lo frena).
+// Médico INDIVIDUAL (sin centro): no cambia nada — cada envoltura llama a la función original tal cual.
+// Solo AGREGA: envuelve funciones de arriba sin editarlas.
+(function(){
+  var TXT_CANCELADO = 'Cancelado';   // texto nuevo en pantalla (lo decidió la Dra.: «Cancelado» en rojo)
+  function enCentro(){ return typeof miCentro !== 'undefined' && !!miCentro && !!miCentro.id; }
+  function cancelado(t){ return !!t && String(t.estado || '').toLowerCase() === 'cancelado'; }
+  window._agTurnoCanceladoCentro = function(t){ return enCentro() && cancelado(t); };
+
+  if(typeof _botonCancelarTurno === 'function'){
+    var boton0 = _botonCancelarTurno;
+    _botonCancelarTurno = function(t, idx){
+      var r = boton0.apply(this, arguments);
+      if(!window._agTurnoCanceladoCentro(t)) return r;
+      return '<span class="pac-tag tag-cancelado ag-cancelado-centro" style="white-space:nowrap;background:#fee2e2;color:#b91c1c;font-weight:700;">' + TXT_CANCELADO + '</span>' + r;
+    };
+  }
+  if(typeof marcarAtendido === 'function'){
+    var marcar0 = marcarAtendido;
+    marcarAtendido = function(i){
+      if(typeof turnos !== 'undefined' && turnos && window._agTurnoCanceladoCentro(turnos[i])) return;
+      return marcar0.apply(this, arguments);
+    };
+  }
+  if(typeof _turnoAtendidoAlFinalizar === 'function'){
+    var fin0 = _turnoAtendidoAlFinalizar;
+    _turnoAtendidoAlFinalizar = function(){
+      if(!enCentro() || typeof turnos === 'undefined' || !turnos) return fin0.apply(this, arguments);
+      var h = _fechaLocalISO();
+      var en = (typeof _hcTurnoEntrada !== 'undefined') ? _hcTurnoEntrada : null;
+      if(en && en.t && cancelado(en.t)){ _hcTurnoEntrada = null; return; }   // entró por un turno cancelado: no se marca ningún otro
+      var hayCancHoy = turnos.some(function(t){ return cancelado(t) && (!t.fecha || t.fecha === h); });
+      if(!hayCancHoy) return fin0.apply(this, arguments);   // sin cancelados hoy: exactamente lo de siempre
+      // Hay cancelados hoy: se los saca de la cuenta un momento (sin guardar nada) para que la elección sea entre los que no están cancelados
+      var guard = [];
+      turnos.forEach(function(t, k){ if(cancelado(t)) guard.push([k, t]); });
+      for(var g = guard.length - 1; g >= 0; g--) turnos.splice(guard[g][0], 1);
+      var gl = (typeof guardarLocal === 'function') ? guardarLocal : null, rt = (typeof renderTurnos === 'function') ? renderTurnos : null;
+      var pendG = false, pendR = false;
+      guardarLocal = function(){ pendG = true; };   // mientras la lista está incompleta no se guarda ni se dibuja
+      renderTurnos = function(){ pendR = true; };
+      try{ return fin0.apply(this, arguments); }
+      finally{
+        guardarLocal = gl; renderTurnos = rt;
+        guard.forEach(function(p){ turnos.splice(p[0], 0, p[1]); });
+        if(pendG && gl) try{ gl(); }catch(e1){ console.warn('[catch]', e1); }
+        if(pendR && rt) try{ rt(); }catch(e2){ console.warn('[catch]', e2); }
+      }
+    };
+  }
+  if(typeof renderTurnos === 'function'){
+    var render0 = renderTurnos;
+    renderTurnos = function(lista){
+      var r = render0.apply(this, arguments);
+      try{
+        if(!enCentro()) return r;
+        var l = lista || turnos || [], h = _fechaLocalISO();
+        var canc = l.filter(function(t){ return t && t.fecha && t.fecha > h && cancelado(t); }).length;
+        if(!canc) return r;
+        var prox = l.filter(function(t){ return t && t.fecha && t.fecha > h; }).length - canc;
+        var st = document.getElementById('agenda-stats'), chips = st ? st.children : [];
+        var chip = chips && chips[2], num = chip && chip.children && chip.children[1];
+        if(num && String(num.textContent) === String(prox + canc)) num.textContent = String(prox);   // «próximos» sin los cancelados
+      }catch(e){ console.warn('[catch]', e); }
+      return r;
+    };
+  }
+  if(typeof _turnoTomarEstadoDelServidor === 'function'){
+    var tomar0 = _turnoTomarEstadoDelServidor;
+    _turnoTomarEstadoDelServidor = function(t, remoto){
+      if(enCentro() && t && remoto && cancelado(remoto) && t._sbId){
+        try{
+          var q = _turnosPendLeer();
+          if(q && q.est && q.est[String(t._sbId)] !== undefined){ delete q.est[String(t._sbId)]; _turnosPendGuardar(q); }   // el cambio guardado en el aparato no se manda encima
+        }catch(e){ console.warn('[catch]', e); }
+        t._estPend = false;
+        if(t.estado !== remoto.estado) t.estado = remoto.estado;
+        return;
+      }
+      return tomar0.apply(this, arguments);
+    };
+  }
+})();
+</script>
 </body>
 </html>
