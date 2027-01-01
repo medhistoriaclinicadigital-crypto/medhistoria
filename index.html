@@ -3057,7 +3057,7 @@ function mhcdRechazarCookies(){
               <div style="font-size:.72rem;color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:7px;padding:6px 10px;margin-top:6px;">⚠️ Este campo puede enviarse a un servicio de IA externo. No escribas el nombre del paciente acá. Vos sos responsable de que los datos que cargues sean correctos y de revisar la respuesta antes de usarla clínicamente. MedHistoriaClinicaOnline no asume responsabilidad legal por las decisiones clínicas que el profesional adopte a partir de esta sugerencia — la decisión y la responsabilidad son siempre del médico tratante.</div>
             </div>
             <div class="fl"><label>Urgencia<select id="der-urgencia"><option>Programada</option><option>Preferencial</option><option>Urgente</option></select></div>
-            <div class="fl full"><label>Médico solicitante<input type="text" id="der-medico" placeholder="Dr. Apellido · Especialidad · Matrícula 00000"></div>
+            <div class="fl full"><label>Médico solicitante<input type="text" id="der-medico" placeholder="Dr. Apellido · Especialidad · Matrícula 00000" readonly style="background:var(--g9);cursor:not-allowed;" title="Se completa automáticamente con la cuenta que inició sesión"></div>
             <div style="background:#f0f9ff;border:1.5px solid #bae6fd;border-radius:10px;padding:12px 14px;grid-column:1/-1;margin-top:4px;">
               <div style="font-size:.72rem;font-weight:700;color:#0369a1;text-transform:uppercase;margin-bottom:8px;">📤 Contacto del paciente — completá su WhatsApp y/o su email para enviarle el documento con el botón «Enviar al paciente»</div>
               <div style="display:flex;gap:10px;flex-wrap:wrap;">
@@ -3111,7 +3111,7 @@ function mhcdRechazarCookies(){
             <div class="fl"><label>Tipo de estudio<select id="est-tipo" onchange="mostrarOtroEstudio(this)"><option>Laboratorio</option><option>Radiografía</option><option>Ecografía</option><option>TAC</option><option>RMN</option><option>ECG</option><option>Ecocardiograma</option><option>Otro</option></select></div>
             <div class="fl" id="est-otro-div" style="display:none;"><label>Especificar tipo<input type="text" id="est-otro" placeholder="Describí el tipo de estudio..."></div>
             <div class="fl"><label>Urgencia<select id="est-urgencia"><option>Programada</option><option>Preferencial</option><option>Urgente</option></select></div>
-            <div class="fl"><label>Médico solicitante<input type="text" id="est-medico" placeholder="Dr. Apellido · Matrícula 00000"></div>
+            <div class="fl"><label>Médico solicitante<input type="text" id="est-medico" placeholder="Dr. Apellido · Matrícula 00000" readonly style="background:var(--g9);cursor:not-allowed;" title="Se completa automáticamente con la cuenta que inició sesión"></div>
             <div style="background:#f0f9ff;border:1.5px solid #bae6fd;border-radius:10px;padding:12px 14px;grid-column:1/-1;margin-top:4px;">
               <div style="font-size:.72rem;font-weight:700;color:#0369a1;text-transform:uppercase;margin-bottom:8px;">📤 Contacto del paciente — completá su WhatsApp y/o su email para enviarle el documento con el botón «Enviar al paciente»</div>
               <div style="display:flex;gap:10px;flex-wrap:wrap;">
@@ -4946,7 +4946,7 @@ function mhcdRechazarCookies(){
         <div style="grid-column:1/-1"><label style="font-size:.7rem;font-weight:700;color:var(--g3);text-transform:uppercase;display:block;margin-bottom:4px;">Diagnósticos<textarea class="mi" id="hc-print-diag" style="min-height:60px;" placeholder="HTA — I10&#10;DBT tipo 2 — E11"></textarea></div>
         <div style="grid-column:1/-1"><label style="font-size:.7rem;font-weight:700;color:var(--g3);text-transform:uppercase;display:block;margin-bottom:4px;">Medicación habitual<textarea class="mi" id="hc-med" style="min-height:60px;" placeholder="Enalapril 10mg — 1 comp. cada 12 hs"></textarea></div>
         <div style="grid-column:1/-1"><label style="font-size:.7rem;font-weight:700;color:var(--g3);text-transform:uppercase;display:block;margin-bottom:4px;">Antecedentes<textarea class="mi" id="hc-obs" style="min-height:50px;" placeholder="Alergias, cirugías, antecedentes familiares..."></textarea></div>
-        <div><label style="font-size:.7rem;font-weight:700;color:var(--g3);text-transform:uppercase;display:block;margin-bottom:4px;">Médico tratante<input class="mi" id="hc-medico" type="text" placeholder="Dr. Apellido · Mat. 00000"></div>
+        <div><label style="font-size:.7rem;font-weight:700;color:var(--g3);text-transform:uppercase;display:block;margin-bottom:4px;">Médico tratante<input class="mi" id="hc-medico" type="text" placeholder="Dr. Apellido · Mat. 00000" readonly style="background:var(--g9);cursor:not-allowed;" title="Se completa automáticamente con la cuenta que inició sesión"></div>
         <div><label style="font-size:.7rem;font-weight:700;color:var(--g3);text-transform:uppercase;display:block;margin-bottom:4px;">Fecha<input class="mi" id="hc-fecha" type="date"></div>
       </div>
       <button class="mbtn" onclick="cerrarNuevoPaciente();setTimeout(function(){imprimirDoc('hc');},100)">🖨️ Imprimir Resumen HC</button>
@@ -6491,6 +6491,7 @@ function abrirPrint(){
     var el = document.getElementById(id);
     if(el && fields[id] && !el.value) el.value = fields[id];
   });
+  try{ var _hcMed825 = document.getElementById('hc-medico'); if(_hcMed825 && usuarioActual) _hcMed825.value = _medicoDePerfil(usuarioActual); }catch(eHm){ console.warn('[catch]', eHm); }   // 10.825: siempre el de la sesión
 }
 function cerrarPrint(){document.getElementById('printOverlay').classList.remove('open');}
 function cambiarPrint(t){
@@ -8435,9 +8436,31 @@ function cargarPreviewFirma(){
   if(chk){ chk.checked = yaAcepto; }
   toggleConsentimientoFirma(yaAcepto, true);
 }
+// 01/01/2027 (10.825): textos nuevos (a aprobar por la Dra. antes de publicar)
+var _FIRMA825_TXT = {
+  noBorro: 'No se pudo borrar la firma de tu cuenta. Revisá tu conexión y probá de nuevo.',
+  sinFirmaTitulo: 'Tu documento salió sin firma dibujada',
+  sinFirma1: 'Se emitió igual, con tu firma electrónica y el código QR.',
+  sinFirma2: 'Si querés que también salga tu firma dibujada, guardala en «{pantalla}».'   // {pantalla} = el nombre que muestra el menú (Argentina: «Mi Firma Electrónica»)
+};
+// Una sola vez por cuenta en este navegador; espera a que se cierre cualquier otra tarjeta para no taparla.
+function _avisoSinFirmaDibujada825(){
+  try{
+    if(!usuarioActual || usuarioActual.firma_imagen) return;
+    var k = 'medhistoria_aviso_sin_firma_' + (usuarioActual.id || usuarioActual.auth_id || '');
+    if(localStorage.getItem(k) === '1') return;
+    localStorage.setItem(k, '1');
+    var intentos = 0;
+    var mostrar = function(){ if(document.getElementById('tarjeta-aviso-overlay') && intentos++ < 120){ setTimeout(mostrar, 700); return; } var lbl = ((document.getElementById('sb-firma-lbl')||{}).textContent||'').trim() || 'Mi Firma Digital'; _tarjetaAviso({ icono: '✍️', titulo: _FIRMA825_TXT.sinFirmaTitulo, parrafos: [ _FIRMA825_TXT.sinFirma1, _FIRMA825_TXT.sinFirma2.replace('{pantalla}', lbl) ] }); };
+    setTimeout(mostrar, 900);
+  }catch(e){ console.warn('[catch]', e); }
+}
 function borrarFirmaGuardada(_c){
   if(_c !== _MH_OK){ _mhConfirmar('¿Eliminar la firma guardada?', function(ok){ if(ok) borrarFirmaGuardada(_MH_OK); }); return; }
   localStorage.removeItem('medhistoria_firma');
+  // 01/01/2027 (10.825): también se borra de la cuenta (antes quedaba en usuarios.firma_imagen y seguía saliendo). Los documentos ya emitidos no cambian.
+  if(usuarioActual){ usuarioActual.firma_imagen = null; }
+  if(usuarioActual && usuarioActual.auth_id){ sb.from('usuarios').update({firma_imagen:null}).eq('auth_id', usuarioActual.auth_id).then(function(r){ if(r && r.error) alert(_FIRMA825_TXT.noBorro); }, function(){ alert(_FIRMA825_TXT.noBorro); }); }
   cargarPreviewFirma();
   if(_firmaCanvas) _firmaCtx.clearRect(0,0,_firmaCanvas.width,_firmaCanvas.height);
   var p2=document.getElementById('paso2-ok');
@@ -17234,6 +17257,7 @@ function emitirRecetaFirmada(onOk, onFail, opts){
       _recetaFirmadaCache = em; _recetaFirmaPendiente = null;
       try{ _registrarRecetaEmitida(em); }catch(eRg){ console.warn('[catch]', eRg); }
       try{ _mostrarAvisoRecetaEmitida(em); }catch(eAv){ console.warn('[catch]', eAv); }
+      try{ _avisoSinFirmaDibujada825(); }catch(eSf){ console.warn('[catch]', eSf); }   // 10.825
       terminar(em);
     }, function(msg){ terminar(null, msg); });
   };
@@ -17376,6 +17400,7 @@ function emitirDocumentoFirmado(tipo, onOk, onFail, opts){
         try{ _registrarDocEmitido(tipo, em); }catch(eRg){ console.warn('[catch]', eRg); }
         try{ _mostrarCajaEmitidas(tipo); }catch(eAv){ console.warn('[catch]', eAv); }
       }
+      try{ _avisoSinFirmaDibujada825(); }catch(eSf){ console.warn('[catch]', eSf); }   // 10.825
       terminar(em);
     }, function(msg){ terminar(null, msg); });
   };
@@ -17758,7 +17783,7 @@ function getDatosDocumento(tipo){
     datos.contenido=(document.getElementById('der-motivo')||{}).value||'';
     datos.ant=(document.getElementById('der-ant')||{}).value||'';
     datos.esp=_especialidadDerivacion();   // con «Otra»: la especialidad escrita
-    datos.medico=((document.getElementById('der-medico')||{}).value||'').trim() || _medicoDePerfil(usuarioActual);   // vacío -> perfil de la sesión; editado a mano -> se respeta
+    datos.medico=_medicoDePerfil(usuarioActual);   // 01/01/2027 (10.825): SIEMPRE del perfil de la sesión (reemplaza 10.70: ya no se usa lo escrito en el campo)
     datos.labelContenido='MOTIVO DE DERIVACIÓN';
   } else if(tipo==='hc'){
     datos.titulo='RESUMEN DE HISTORIA CLÍNICA'; datos.icono='📋';
@@ -17771,7 +17796,7 @@ function getDatosDocumento(tipo){
     datos.diag=(document.getElementById('hc-print-diag')||{}).value||'';
     datos.contenido=(document.getElementById('hc-med')||{}).value||'';
     datos.ind=(document.getElementById('hc-obs')||{}).value||'';
-    datos.medico=((document.getElementById('hc-medico')||{}).value||'').trim() || _medicoDePerfil(usuarioActual);   // vacío -> perfil de la sesión; editado a mano -> se respeta
+    datos.medico=_medicoDePerfil(usuarioActual);   // 01/01/2027 (10.825): SIEMPRE del perfil de la sesión (reemplaza 10.70: ya no se usa lo escrito en el campo)
     datos.labelContenido='MEDICACIÓN HABITUAL';
   } else {
     datos.titulo='PEDIDO DE ESTUDIOS'; datos.icono='🔬';
@@ -17783,7 +17808,7 @@ function getDatosDocumento(tipo){
     datos.afiliado=(document.getElementById('est-afiliado')||{}).value||'';
     datos.diag=(document.getElementById('est-diag')||{}).value||'';
     datos.contenido=(document.getElementById('est-det')||{}).value||'';
-    datos.medico=((document.getElementById('est-medico')||{}).value||'').trim() || _medicoDePerfil(usuarioActual);   // vacío -> perfil de la sesión; editado a mano -> se respeta
+    datos.medico=_medicoDePerfil(usuarioActual);   // 01/01/2027 (10.825): SIEMPRE del perfil de la sesión (reemplaza 10.70: ya no se usa lo escrito en el campo)
     datos.labelContenido='ESTUDIOS SOLICITADOS';
   }
   datos.fecha=( function(){ var s = new Date().toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long',year:'numeric'}); return s.charAt(0).toUpperCase()+s.slice(1); })();
@@ -17821,7 +17846,7 @@ function enviarWhatsApp(tipo, _p){
     var pac = (document.getElementById('der-paciente')||{}).value || '';
     var mot = (document.getElementById('der-motivo')||{}).value || '';
     var esp = _especialidadDerivacion();
-    var medico = (document.getElementById('der-medico')||{}).value || '';
+    var medico = _medicoDePerfil(usuarioActual);   // 10.825: del perfil de la sesión
     var fecha = new Date().toLocaleDateString('es-AR');
     pac = pac.toUpperCase();
     texto = '🏥 *MedHistoriaClinicaOnline - Derivación Médica*\n\n'
@@ -17834,7 +17859,7 @@ function enviarWhatsApp(tipo, _p){
   } else {
     var pac = (document.getElementById('est-paciente')||{}).value || '';
     var det = (document.getElementById('est-det')||{}).value || '';
-    var medico = (document.getElementById('est-medico')||{}).value || '';
+    var medico = _medicoDePerfil(usuarioActual);   // 10.825: del perfil de la sesión
     var fecha = new Date().toLocaleDateString('es-AR');
     pac = pac.toUpperCase();
     texto = '🏥 *MedHistoriaClinicaOnline - Pedido de Estudios*\n\n'
@@ -17895,13 +17920,13 @@ function enviarEmail(tipo, _p){
     var pac = (document.getElementById('der-paciente')||{}).value || '';
     var mot = (document.getElementById('der-motivo')||{}).value || '';
     var esp = _especialidadDerivacion();
-    var medico = (document.getElementById('der-medico')||{}).value || '';
+    var medico = _medicoDePerfil(usuarioActual);   // 10.825: del perfil de la sesión
     asunto = 'Derivación Médica - MedHistoriaClinicaOnline';
    cuerpo = 'Derivación Médica\n\nPaciente: '+pac+'\nEspecialidad: '+esp+'\n\nMotivo:\n'+mot+'\n\n'+medico+'\n\n'+_firmaLeyMsg('Emitida con firma electrónica · Ley 27.553 · ')+'MedHistoriaClinicaOnline';
   } else {
     var pac = (document.getElementById('est-paciente')||{}).value || '';
     var det = (document.getElementById('est-det')||{}).value || '';
-    var medico = (document.getElementById('est-medico')||{}).value || '';
+    var medico = _medicoDePerfil(usuarioActual);   // 10.825: del perfil de la sesión
     asunto = 'Pedido de Estudios - MedHistoriaClinicaOnline';
     cuerpo = 'Pedido de Estudios\n\nPaciente: '+pac+'\n\nEstudios:\n'+det+'\n\n'+medico+'\n\n'+_firmaLeyMsg('Emitido con firma electrónica · Ley 27.553 · ')+'MedHistoriaClinicaOnline';
   }
@@ -24171,11 +24196,11 @@ function finalizarAtencion(_c){
   try{ _sincronizarMedicamentoReceta(); }catch(eSm){ console.warn('[catch]', eSm); }
   // Derivaciones
   vaciar(['der-paciente','der-dni','der-fnac','der-sexo','der-os','der-afiliado','der-plan','der-wa','der-email',
-    'der-especialidad','der-esp-otra','der-diag','der-motivo','der-ant','der-urgencia','der-medico']);
+    'der-especialidad','der-esp-otra','der-diag','der-motivo','der-ant','der-urgencia']);   // 10.825: der-medico no se vacía (es el de la sesión)
   try{ _actualizarEspOtra(); }catch(eEo){ console.warn('[catch]', eEo); }
   // Estudios
   vaciar(['est-paciente','est-dni','est-fnac','est-sexo','est-os','est-afiliado','est-plan','est-wa','est-email',
-    'est-diag','est-det','est-tipo','est-otro','est-urgencia','est-medico']);
+    'est-diag','est-det','est-tipo','est-otro','est-urgencia']);   // 10.825: est-medico no se vacía (es el de la sesión)
   var estOtroDiv = document.getElementById('est-otro-div'); if(estOtroDiv) estOtroDiv.style.display = 'none';
   // Limpiar Facturación (igual que antes)
   ['fp-paciente','fp-dni'].forEach(function(id){ var el=document.getElementById(id); if(el) el.value=''; });
@@ -24209,7 +24234,7 @@ function limpiarDerivacion(){
   showPanel('hc');
 }
 function limpiarEstudios(){
-  ['est-paciente','est-dni','est-os','est-afiliado','est-plan','est-diag','est-det','est-medico','est-wa','est-email','est-otro'].forEach(function(id){
+  ['est-paciente','est-dni','est-os','est-afiliado','est-plan','est-diag','est-det','est-wa','est-email','est-otro'].forEach(function(id){   // 10.825: sin est-medico
     var el=document.getElementById(id);if(el)el.value='';
   });
   var s=document.getElementById('est-sexo');if(s)s.selectedIndex=0;
