@@ -1595,7 +1595,7 @@ function mhcdRechazarCookies(){
           <div class="ctr-rail"><div class="ctr-num">6</div></div>
           <div>
             <div class="ctr-head"><h4>Pacientes compartidos</h4><span class="ctr-tag all">Todo el equipo</span></div>
-            <p>Una vez aprobado el equipo, el panel de <span class="ctr-ui">Pacientes</span> tiene dos pestañas: <span class="ctr-ui">Mis pacientes</span> y <span class="ctr-ui">🏥 Pacientes del centro</span>. No hay que "compartir" nada a mano.</p>
+            <p>Si trabajás en un centro médico, entrá en <span class="ctr-ui">Pacientes</span>: ahí están todos.</p>
             <ul>
               <li>Todo paciente nuevo que cargue cualquier médico del equipo desde <span class="ctr-ui">Historia Clínica</span> queda automáticamente en <span class="ctr-ui">🏥 Pacientes del centro</span>, visible para todos.</li>
               <li>Cualquier médico del equipo puede abrir, editar o continuar la atención de esa misma ficha.</li>
@@ -1614,7 +1614,7 @@ function mhcdRechazarCookies(){
               <tr><td>Un médico ve <span class="ctr-mono" style="font-size:.8em;">"Acceso no disponible desde este dispositivo"</span></td><td>Ese equipo no está aprobado. Entrá con tu cuenta desde ese equipo y tocá <span class="ctr-ui">Aprobar este equipo</span> (Paso 3).</td></tr>
               <tr><td>El enlace de invitación venció o ya se usó</td><td>Cada invitación sirve una sola vez y vence a las 48&nbsp;hs. Reenviá la invitación desde <span class="ctr-ui">Inicio del centro</span> → <span class="ctr-ui">Administración</span>.</td></tr>
               <tr><td>Un médico no ve el botón para invitar ni "Computadoras del centro"</td><td>Esas acciones son solo para quien creó el centro. El resto del equipo solo ve y carga pacientes.</td></tr>
-              <tr><td>No encuentra al paciente que cargó un colega</td><td>Revisá que esté parado en la pestaña <span class="ctr-ui">🏥 Pacientes del centro</span>, no en <span class="ctr-ui">Mis pacientes</span>.</td></tr>
+              <tr><td>No encuentra al paciente que cargó un colega</td><td>Buscalo por nombre o DNI en <span class="ctr-ui">Pacientes</span>.</td></tr>
             </table>
           </div>
         </div>
@@ -4625,10 +4625,9 @@ function mhcdRechazarCookies(){
           <summary style="cursor:pointer;font-weight:700;color:var(--g3);font-size:.88rem;">❓ ¿Cómo funciona esto? (tocá para ver la guía)</summary>
           <div style="font-size:.83rem;color:var(--g3);line-height:1.75;margin-top:12px;">
             <p style="margin:0 0 10px;"><strong>1. Crear el centro.</strong> Lo crea quien lo administra, sea médico o no, registrándose desde la portada con una cuenta nueva solo para el centro. Quien lo crea es el dueño.</p>
-            <p style="margin:0 0 10px;"><strong>2. Agregar a los demás médicos.</strong> Escribís el mail de cada médico y tocás "Agregar". <strong>Importante:</strong> el médico tiene que haber completado su propio registro completo en la app antes (nombre, matrícula, etc.) — no alcanza con que exista solo el mail. Si te dice "no encontramos ningún médico registrado", pedile que primero termine de crear su cuenta y complete su perfil en la app, y después lo agregás.</p>
-            <p style="margin:0 0 10px;"><strong>3. Pacientes compartidos.</strong> Cuando un médico del centro carga un paciente nuevo, automáticamente queda visible para todos los médicos del centro — no hace falta que cada uno lo cargue por separado. Vas a ver un cartelito 🏥 azul en esos pacientes, para diferenciarlos de los que sean solo tuyos.</p>
+            <p style="margin:0 0 10px;"><strong>2. Invitar a los demás médicos.</strong> En Médicos del centro tocá «Ver médicos» y después «Invitar médicos», escribí su correo y tocá «Enviar invitación». El médico crea su cuenta desde ese correo y queda en tu centro.</p>
+            <p style="margin:0 0 10px;"><strong>3. Pacientes del centro.</strong> Los pacientes son del centro. Cuando un médico carga uno nuevo, lo ven todos los médicos del centro.</p>
             <p style="margin:0 0 10px;"><strong>4. Cada médico firma lo suyo.</strong> Aunque el paciente sea compartido, cada médico usa su propia firma y su propio usuario — nunca se mezclan ni se pierde quién hizo cada cambio.</p>
-            <p style="margin:0;color:#b45309;"><strong>⚠️ Nota:</strong> por ahora, esta función es nueva. Si algún médico del centro tiene problemas para guardar cambios en secciones puntuales de la Historia Clínica de un paciente compartido (Antecedentes, Examen físico, Diagnóstico), escribinos a <a href="mailto:consultas@medhistoriaclinicaonline.com" style="color:#b45309;">consultas@medhistoriaclinicaonline.com</a> para revisarlo — todavía estamos terminando de ajustar esas partes.</p>
           </div>
         </details>
 
@@ -15321,7 +15320,7 @@ function renderPacientes(lista){
     var idEsc = escJs(_idPac(p));
     var _repetido = _cuentaNombres[_normNombrePac(p.nombre)] > 1;
     var _distinguir = _repetido ? ('<div style="font-size:.72rem;color:#b45309;margin-bottom:4px;">👥 Hay otro paciente con este nombre'+(p.fnac?' · nac. '+escHtml(p.fnac):'')+(p.tel?' · tel. '+escHtml(p.tel):'')+'</div>') : '';
-    var centroBadge = p.esDeCentro ? '<span style="background:#eef2ff;color:#4338ca;border-radius:10px;padding:2px 8px;font-size:.7rem;font-weight:600;margin-left:4px;" title="Paciente compartido del centro médico">🏥 '+escHtml(p.centroNombre||'Centro')+'</span>' : '';
+    var centroBadge = ''; // 31/12/2026 (10.819, orden escrita de la Dra.): se saca el cartelito «🏥 nombre del centro»; todos los pacientes de un médico de centro son del centro.
     return '<div class="pac-card">'
       +'<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px;">'
       +'<div style="font-weight:700;font-size:.9rem;color:var(--g2);">'+escHtml(_nombreVisible(p.nombre))+'</div>'
