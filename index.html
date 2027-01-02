@@ -21373,6 +21373,12 @@ function _avpEnviar(mensajes){
   // SIMULADO: no envía nada (sin WhatsApp, sin mail, sin red). Reemplazar por el envío real cuando se conecten los mensajes automáticos.
   return Promise.resolve({ simulado: true, enviados: 0, total: (mensajes || []).length });
 }
+// 02/01/2027 (10.839): «2027-01-07» → «07/01/2027» y «09:00:00» → «09:00» (solo para mostrar en la lista).
+function _avpFechaHora(f, h){
+  var fs = String(f || ''), hs = String(h || '');
+  var mf = /^(\d{4})-(\d{2})-(\d{2})/.exec(fs), mh = /^(\d{1,2}):(\d{2})/.exec(hs);
+  return (mf ? mf[3] + '/' + mf[2] + '/' + mf[1] : fs) + ' ' + (mh ? ('0' + mh[1]).slice(-2) + ':' + mh[2] : hs);
+}
 function _avpAbrir(){
   if(!_smcActual) return;
   var a = _smcActual, lista = _avpArmar();
@@ -21380,7 +21386,7 @@ function _avpAbrir(){
   if(!lista.length){ cuerpo += '<div style="margin-top:8px;color:var(--muted);">' + escHtml(_SMC_TXT.avisarSinTurnos) + '</div>'; }
   else {
     cuerpo += '<div id="avp-lista" style="margin-top:8px;max-height:240px;overflow-y:auto;border:1px solid var(--g9);border-radius:8px;">'
-      + lista.map(function(x){ return '<div class="avp-fila" style="padding:6px 10px;border-bottom:1px solid var(--g9);font-size:.84rem;"><strong>' + escHtml(x.paciente) + '</strong> <span style="color:var(--muted);">' + escHtml(String(x.fecha) + ' ' + String(x.hora)) + '</span></div>'; }).join('')
+      + lista.map(function(x){ return '<div class="avp-fila" style="padding:6px 10px;border-bottom:1px solid var(--g9);font-size:.84rem;"><strong>' + escHtml(x.paciente) + '</strong> <span style="color:var(--muted);">' + escHtml(_avpFechaHora(x.fecha, x.hora)) + '</span></div>'; }).join('')
       + '</div>';
   }
   cuerpo += '<div id="avp-resultado" style="margin-top:10px;color:var(--g3);"></div>';
