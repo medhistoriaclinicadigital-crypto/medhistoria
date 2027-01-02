@@ -940,7 +940,7 @@ document.addEventListener('DOMContentLoaded', function(){
         opciones = Object.assign({}, opciones || {}, { headers: enc });
       }
     }catch(eFa){ console.warn('[catch]', eFa); }
-    return fetch(url, opciones);
+    return (typeof _ce830Fetch === 'function') ? _ce830Fetch(url, opciones) : fetch(url, opciones);   // 01/01/2027 (10.830): clave del equipo
   }
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { storage: window.sessionStorage }, global: { fetch: _fetchConAparato } });
   // Subir a mano cada vez que cambie el texto de Términos/Privacidad/Cookies
@@ -21959,6 +21959,211 @@ avisoRecordatoriosTurno = function(idx){
 // existe para el add-on Recordatorios Automáticos (ayuda «Recordatorios de turno (servicio adicional)»). Así no queda un botón que al tocarlo no responde.
 // Solo visual. Dueño e individuales: igual.
 (function(){ try{ var st = document.createElement('style'); st.id = 'mh-estilo-miembro-sin-addons'; st.textContent = 'body.mh-miembro-no-dueno [onclick^="avisoRecordatoriosTurno("]{display:none !important;}'; (document.head || document.documentElement).appendChild(st); }catch(e){ console.warn('[catch]', e); } })();
+// ═══ 01/01/2027 (CLAUDE.md 10.830): CLAVE DEL EQUIPO NO COPIABLE (Centros Médicos, opción B) ═══
+// Cada computadora o tablet APROBADA del centro tiene una clave propia creada por el navegador y marcada «no exportable» (no se puede sacar ni copiar).
+// Cada 10 minutos la página firma un desafío con esa clave (Edge Function «equipo-clave») y recibe un PASE que viaja en el encabezado «x-device-pase»
+// de los pedidos a la base (y como device_pase en los pedidos de estudios). Con el interruptor del servidor APAGADO nada se exige (igual que antes).
+// La dueña entra siempre. Textos PROVISORIOS (a aprobar por la Dra.): _CE830_TXT.
+var _CE830_TXT = {
+  revisionTitulo: 'Equipo para revisar',
+  revisionMedico: 'Este equipo está en revisión. Pedile a la dueña del centro que lo confirme.',
+  revisionDuenia: 'Este equipo ya estaba aprobado, pero ahora se presenta distinto (otro navegador o datos borrados). Puede ser una copia hecha desde otra computadora. Si es tu equipo, confirmalo.',
+  revisionDueniaArchivado: 'Este equipo no se usó en más de 90 días y quedó archivado. Si es tu equipo, confirmalo para que vuelva a andar.',
+  botonConfirmar: 'Es mi equipo',
+  botonBloquear: 'Bloquear',
+  botonAhoraNo: 'Ahora no',
+  confirmado: 'Listo: este equipo quedó confirmado.',
+  bloqueado: 'Listo: quedó bloqueado.',
+  noVerifico: 'No se pudo verificar este equipo. Probá de nuevo.',
+  cartelTitulo: 'Equipos para revisar',
+  cartelExplica: 'Para confirmar un equipo, entrá con tu cuenta desde ese mismo equipo y tocá «Es mi equipo».',
+  motivoOtraClave: 'Se presentó distinto (otro navegador o datos borrados).',
+  motivoArchivado: 'Sin uso hace más de 90 días (archivado).',
+  motivoSinClave: 'No se usó desde que se activó la clave del equipo y pasó el plazo de 30 días.',
+  desde: 'Desde el',
+  ipadTitulo: 'Instalá MedHistoria en esta tablet',
+  ipad1: 'Para que esta tablet no pierda su aprobación, agregá MedHistoria a la pantalla de inicio: tocá el botón Compartir y después «Agregar a inicio».',
+  ipad2: 'Después abrí siempre MedHistoria desde ese ícono. La primera vez, la dueña del centro tiene que aprobar la tablet de nuevo.'
+};
+var _ce830 = { activo: false, exigir: null, pase: null, vence: 0, usuario: null, prom: null, fallas: 0, timer: null, avisos: {} };
+try{ var _ce830ex = localStorage.getItem('mhcd_ce_exigir'); if(_ce830ex === '1') _ce830.exigir = true; else if(_ce830ex === '0') _ce830.exigir = false; }catch(eCe0){ console.warn('[catch]', eCe0); }
+function _ce830B64url(b){ var s = ''; for(var i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+function _ce830Db(){
+  return new Promise(function(res, rej){
+    var r = indexedDB.open('mh_clave_equipo', 1);
+    r.onupgradeneeded = function(){ try{ r.result.createObjectStore('claves'); }catch(e){ console.warn('[catch]', e); } };
+    r.onsuccess = function(){ res(r.result); }; r.onerror = function(){ rej(r.error); };
+  });
+}
+function _ce830Guardada(tok){
+  return _ce830Db().then(function(db){ return new Promise(function(res){ var g = db.transaction('claves', 'readonly').objectStore('claves').get(tok); g.onsuccess = function(){ res(g.result || null); }; g.onerror = function(){ res(null); }; }); });
+}
+function _ce830Guardar(tok, v){
+  return _ce830Db().then(function(db){ return new Promise(function(res, rej){ var tx = db.transaction('claves', 'readwrite'); tx.objectStore('claves').put(v, tok); tx.oncomplete = function(){ res(v); }; tx.onerror = function(){ rej(tx.error); }; }); });
+}
+// La clave de ESTE navegador para ESTE código de equipo (se crea la primera vez; la privada es NO exportable).
+function _ce830Clave(tok){
+  return _ce830Guardada(tok).then(function(v){
+    if(v && v.priv && v.pub) return v;
+    return crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign', 'verify']).then(function(par){
+      return crypto.subtle.exportKey('jwk', par.publicKey).then(function(j){
+        var nv = { priv: par.privateKey, pub: { kty: 'EC', crv: 'P-256', x: j.x, y: j.y }, creada: Date.now() };
+        try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(eP){ console.warn('[catch]', eP); }
+        return _ce830Guardar(tok, nv);
+      });
+    });
+  });
+}
+function _ce830Reset(){ _ce830.pase = null; _ce830.vence = 0; _ce830.fallas = 0; if(_ce830.timer){ clearTimeout(_ce830.timer); _ce830.timer = null; } }
+function _ce830Programar(ms){ if(_ce830.timer) clearTimeout(_ce830.timer); _ce830.timer = setTimeout(function(){ _ce830.timer = null; if(_ce830.activo) _ce830Pase(); }, Math.max(1000, ms)); }
+// Pide un pase (accion 'pase') o confirma el equipo (accion 'confirmar', solo la dueña frente al equipo).
+function _ce830Pase(accion){
+  if(!accion && _ce830.prom) return _ce830.prom;
+  var tok = _deviceToken();
+  var p = _ce830Clave(tok).then(function(v){
+    return sb.functions.invoke('equipo-clave', { body: { accion: 'desafio', device_token: tok } }).then(function(d){
+      var dd = d && d.data;
+      if(!dd || !dd.ok || !dd.desafio) return dd || { ok: false, estado: 'interno' };
+      return crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, v.priv, new TextEncoder().encode('MHPASE1|' + dd.desafio + '|' + tok)).then(function(f){
+        return sb.functions.invoke('equipo-clave', { body: { accion: accion || 'pase', device_token: tok, desafio: dd.desafio, clave_publica: v.pub, firma: _ce830B64url(new Uint8Array(f)), descripcion: _descripcionDispositivo() } })
+          .then(function(r){ return (r && r.data) || { ok: false, estado: 'interno' }; });
+      });
+    });
+  }).then(function(res){ return _ce830Resultado(res || { ok: false, estado: 'interno' }, accion); }, function(e){ console.warn('[clave equipo]', e); return _ce830Resultado({ ok: false, estado: 'interno' }, accion); });
+  if(!accion){ _ce830.prom = p; p.then(function(){ _ce830.prom = null; }, function(){ _ce830.prom = null; }); }
+  return p;
+}
+function _ce830Resultado(res, accion){
+  _ce830.intentado = true;
+  if(typeof res.exigir === 'boolean'){ _ce830.exigir = res.exigir; try{ localStorage.setItem('mhcd_ce_exigir', res.exigir ? '1' : '0'); }catch(eS){ console.warn('[catch]', eS); } }
+  if(res.ok && res.pase){
+    _ce830.pase = res.pase; _ce830.fallas = 0;
+    var v = Date.parse(res.vence); _ce830.vence = isNaN(v) ? Date.now() + 9 * 60000 : Math.min(v, Date.now() + 10 * 60000);
+    _ce830Programar(_ce830.vence - Date.now() - 90000);   // se renueva un minuto y medio antes de vencer
+    if(_ce830.exigir) _ce830AvisoIpad();
+    return res;
+  }
+  if(res.estado === 'para_revisar'){ _ce830.pase = null; _ce830.vence = 0; if(_ce830.exigir && !accion) _ce830AvisoRevision(res); return res; }
+  if(res.estado === 'no_aplica' || res.estado === 'sesion' || res.estado === 'no_duenio'){ if(res.estado === 'no_aplica') _ce830.activo = false; return res; }
+  // Falla (función caída, red, desafío vencido…): reintentos automáticos, cada vez más espaciados (15 s, 30 s, 1 min… hasta 5 min).
+  _ce830.fallas++;
+  _ce830Programar(Math.min(300000, 15000 * Math.pow(2, _ce830.fallas - 1)));
+  if(_ce830.fallas >= 3 && _ce830.exigir && !_ce830.avisos.falla){ _ce830.avisos.falla = 1; _ce830Tarjeta({ icono: '⚠️', titulo: _CE830_TXT.noVerifico, parrafos: [] }); }
+  return res;
+}
+// Pase vigente para un pedido. Con el interruptor prendido (o la primera vez, sin saberlo todavía) espera el pase hasta 8 s; apagado, no demora nada.
+// Si el último intento falló, no se espera: el pedido sale con lo que haya y los reintentos siguen solos (la base decide; cerrado para los médicos).
+function _ce830PaseVigente(){
+  if(_ce830.pase && _ce830.vence - Date.now() > 60000) return Promise.resolve(_ce830.pase);
+  var actual = _ce830.pase && _ce830.vence > Date.now() ? _ce830.pase : null;
+  if(_ce830.fallas > 0) return Promise.resolve(actual);
+  var p = _ce830Pase();
+  if(_ce830.exigir === false || (_ce830.exigir === null && _ce830.intentado)) return Promise.resolve(actual);
+  return Promise.race([p.then(function(){ return _ce830.pase; }), new Promise(function(res){ setTimeout(function(){ res(_ce830.pase && _ce830.vence > Date.now() ? _ce830.pase : null); }, 8000); })]);
+}
+function _ce830Tarjeta(o){
+  var intentos = 0;
+  var mostrar = function(){ if(document.getElementById('tarjeta-aviso-overlay') && intentos++ < 120){ setTimeout(mostrar, 700); return; } _tarjetaAviso(o); };
+  setTimeout(mostrar, 600);
+}
+function _ce830AvisoRevision(res){
+  if(_ce830.avisos.revision) return; _ce830.avisos.revision = 1;
+  if(res.es_duenio){
+    var bot = [{ texto: _CE830_TXT.botonConfirmar, accion: _ce830Confirmar }];
+    if(res.clave_id) bot.push({ texto: _CE830_TXT.botonBloquear, accion: function(){ _ce830Bloquear(res.clave_id); } });
+    bot.push({ texto: _CE830_TXT.botonAhoraNo });
+    _ce830Tarjeta({ icono: '🖥️', titulo: _CE830_TXT.revisionTitulo, parrafos: [ res.motivo === 'archivado' ? _CE830_TXT.revisionDueniaArchivado : _CE830_TXT.revisionDuenia ], botones: bot });
+  } else {
+    _ce830Tarjeta({ icono: '🔒', titulo: _CE830_TXT.revisionTitulo, parrafos: [ _CE830_TXT.revisionMedico ] });
+  }
+}
+function _ce830Confirmar(){
+  _ce830Pase('confirmar').then(function(r){
+    if(r && r.ok){ _ce830.avisos.revision = 0; _tarjetaAviso({ icono: '✅', titulo: _CE830_TXT.confirmado, discreta: true }); try{ if(typeof _admRender === 'function' && document.getElementById('adm-contenido')) _admRender(); }catch(e){ console.warn('[catch]', e); } }
+    else _tarjetaAviso({ icono: '⚠️', titulo: _CE830_TXT.noVerifico, parrafos: [] });
+  });
+}
+function _ce830Bloquear(id){
+  Promise.resolve(sb.rpc('bloquear_clave_equipo', { p_clave_id: id })).then(function(r){
+    if(r && !r.error && r.data){ _tarjetaAviso({ icono: '✅', titulo: _CE830_TXT.bloqueado, discreta: true }); _ce830CartelAdm(); }
+    else _tarjetaAviso({ icono: '⚠️', titulo: _CE830_TXT.noVerifico, parrafos: [] });
+  }, function(){ _tarjetaAviso({ icono: '⚠️', titulo: _CE830_TXT.noVerifico, parrafos: [] }); });
+}
+// iPad / tablet con iPadOS en Safari sin instalar: Safari borra los datos de la página tras 7 días sin uso (y con ellos la clave). Aviso una vez por equipo.
+function _ce830AvisoIpad(){
+  try{
+    var ua = navigator.userAgent || '';
+    var ipad = /iPad/.test(ua) || (/Macintosh/.test(ua) && (navigator.maxTouchPoints || 0) > 1);
+    var instalada = (window.navigator.standalone === true) || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+    if(!ipad || instalada || localStorage.getItem('mhcd_ce_aviso_ipad') === '1') return;
+    localStorage.setItem('mhcd_ce_aviso_ipad', '1');
+    _ce830Tarjeta({ icono: '📲', titulo: _CE830_TXT.ipadTitulo, parrafos: [ _CE830_TXT.ipad1, _CE830_TXT.ipad2 ] });
+  }catch(e){ console.warn('[catch]', e); }
+}
+// Cartel en Administración (solo la dueña; el servidor devuelve algo solo con el interruptor prendido). Va ARRIBA del contenido, en su propia caja.
+function _ce830CartelAdm(){
+  try{
+    var cont = document.getElementById('adm-contenido');
+    if(!cont || !cont.parentNode || !(typeof esDuenioDeCentro === 'function' && esDuenioDeCentro())) return;
+    var caja = document.getElementById('ce830-cartel');
+    if(!caja){ caja = document.createElement('div'); caja.id = 'ce830-cartel'; caja.style.cssText = 'display:none;max-width:720px;background:#fffbeb;border:1.5px solid #f59e0b;border-radius:14px;padding:14px 18px;margin-bottom:14px;font-size:.88rem;color:#78350f;'; cont.parentNode.insertBefore(caja, cont); }
+    Promise.resolve(sb.rpc('listar_equipos_para_revisar')).then(function(r){
+      var filas = (r && !r.error && r.data) ? r.data : [];
+      caja.innerHTML = '';
+      if(!filas.length){ caja.style.display = 'none'; return; }
+      var el = function(tag, css, txt){ var e = document.createElement(tag); if(css) e.style.cssText = css; if(txt) e.textContent = txt; return e; };
+      caja.appendChild(el('div', 'font-weight:700;font-size:1rem;margin-bottom:4px;', '🖥️ ' + _CE830_TXT.cartelTitulo));
+      caja.appendChild(el('div', 'margin-bottom:10px;', _CE830_TXT.cartelExplica));
+      filas.forEach(function(f){
+        var fila = el('div', 'display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:space-between;background:#fff;border:1px solid #fde68a;border-radius:10px;padding:8px 12px;margin-top:6px;');
+        var izq = el('div', 'flex:1;min-width:200px;');
+        izq.appendChild(el('div', 'font-weight:600;color:#451a03;', f.descripcion || 'Equipo'));
+        var mot = f.motivo === 'archivado' ? _CE830_TXT.motivoArchivado : (f.motivo === 'sin_clave' ? _CE830_TXT.motivoSinClave : _CE830_TXT.motivoOtraClave);
+        var fecha = ''; try{ if(f.desde) fecha = ' ' + _CE830_TXT.desde + ' ' + new Date(f.desde).toLocaleDateString('es-AR') + '.'; }catch(eF){ console.warn('[catch]', eF); }
+        izq.appendChild(el('div', 'font-size:.8rem;', mot + fecha));
+        fila.appendChild(izq);
+        if(f.clave_id && f.motivo !== 'sin_clave'){ var b = el('button', 'padding:6px 14px;background:#fff;color:#b91c1c;border:1.5px solid #fca5a5;border-radius:8px;font-size:.82rem;font-weight:700;cursor:pointer;', _CE830_TXT.botonBloquear); b.onclick = function(){ _ce830Bloquear(f.clave_id); }; fila.appendChild(b); }
+        caja.appendChild(fila);
+      });
+      caja.style.display = '';
+    }, function(e){ console.warn('[catch]', e); });
+  }catch(e){ console.warn('[catch]', e); }
+}
+try{ if(typeof _admRender === 'function'){ var _ce830AdmRenderOrig = _admRender; _admRender = function(){ var r = _ce830AdmRenderOrig.apply(this, arguments); _ce830CartelAdm(); return r; }; } }catch(eAr){ console.warn('[catch]', eAr); }
+try{ sb.auth.onAuthStateChange(function(ev, ses){ var u = ses && ses.user ? ses.user.id : null; if(ev === 'SIGNED_OUT' || u !== _ce830.usuario){ _ce830Reset(); _ce830.avisos = {}; if(!u) _ce830.activo = false; } _ce830.usuario = u; }); }catch(eAu){ console.warn('[catch]', eAu); }
+// Lo llama _fetchConAparato (único punto por donde pasan los pedidos de la página).
+function _ce830Fetch(url, opciones){
+  var dir = '';
+  try{ dir = (typeof url === 'string') ? url : ((url && url.url) ? url.url : String(url || '')); }catch(eD){ dir = ''; }
+  var esRest = dir.indexOf('/rest/v1/') !== -1;
+  var esEstudio = /\/functions\/v1\/estudio-(signed-url|gestion-centro)/.test(dir);
+  // verificar_dispositivo: se mira la respuesta. Si este equipo está aprobado para el centro, se activa la clave del equipo.
+  if(/\/rest\/v1\/rpc\/verificar_dispositivo/.test(dir)){
+    return fetch(url, opciones).then(function(resp){
+      try{ resp.clone().json().then(function(j){ var f = Array.isArray(j) ? j[0] : j; var est = f && f.estado;
+        if(est === 'aprobado'){ if(!_ce830.activo){ _ce830.activo = true; if(!(_ce830.pase && _ce830.vence - Date.now() > 60000)) _ce830Pase(); } }
+        else if(est){ _ce830.activo = false; _ce830Reset(); } }, function(){}); }catch(eV){ console.warn('[catch]', eV); }
+      return resp;
+    });
+  }
+  if(!_ce830.activo || !(esRest || esEstudio) || /\/rest\/v1\/rpc\/(aprobar_este_equipo|portada_de_este_equipo)/.test(dir)) return fetch(url, opciones);
+  return _ce830PaseVigente().then(function(pase){
+    if(pase){
+      try{
+        if(esRest){
+          var enc = new Headers((opciones && opciones.headers) || {}); enc.set('x-device-pase', pase);
+          opciones = Object.assign({}, opciones || {}, { headers: enc });
+        } else if(opciones && typeof FormData !== 'undefined' && opciones.body instanceof FormData){
+          opciones.body.set('device_pase', pase);
+        } else if(opciones && typeof opciones.body === 'string'){
+          var cu = JSON.parse(opciones.body); if(cu && typeof cu === 'object'){ cu.device_pase = pase; opciones = Object.assign({}, opciones, { body: JSON.stringify(cu) }); }
+        }
+      }catch(eP){ console.warn('[catch]', eP); }
+    }
+    return fetch(url, opciones);
+  });
+}
+// ═══ fin 10.830 ═══
 </script>
 
 <!-- ÁREA DE IMPRESIÓN -->
